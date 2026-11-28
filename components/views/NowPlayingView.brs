@@ -115,7 +115,7 @@ sub draw()
         uiLabel(m.top, "Play/pause on the remote. Rewind and fast forward change track; left and right seek.", 26, false, "sub", 96, 824)
     end if
     if m.groups.Count() > 0 then uiLabel(m.top, uiPick(m.details, "* shows the album art.", "* shows the file details."), 26, false, "sub", 96, 864)
-    upNext(now.upNext)
+    upNext(now.upNext, now.station <> invalid)
     tick()
     refocus(focused)
 end sub
@@ -183,11 +183,12 @@ sub offAir(now as object)
     m.controls.stop = uiButton(m.top, "stop", "Stop", "s", x, y + 122, true, "stop")
 end sub
 
-sub upNext(songs as object)
-    if songs.Count() = 0 then return
+sub upNext(songs as object, station as boolean)
+    if songs.Count() = 0 and station then return
     uiLabel(m.top, "Up next", 36, true, "text", 1220, 226)
     y = 298
-    ' A station's ten rows close up to stay on screen; a queue shows six.
+    if songs.Count() = 0 then uiLabel(m.top, "Nothing after this", 30, false, "dim", 1220, y)
+    ' Rows past seven, as a station's ten or a queue's eight, close up to stay on screen.
     pitch = 96
     if songs.Count() > 7 then pitch = 742 \ songs.Count()
     for each s in songs

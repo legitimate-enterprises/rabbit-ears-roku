@@ -404,7 +404,7 @@ sub publish()
     end if
     upNext = []
     for i = m.index + 1 to m.queue.Count() - 1
-        if upNext.Count() < 6 then upNext.Push(m.queue[i])
+        if upNext.Count() < 8 then upNext.Push(m.queue[i])
     end for
     m.top.now = { song: m.queue[m.index], from: m.from, upNext: upNext, playing: m.heldMs = invalid and m.audio.state <> "paused", shuffle: m.shuffle, repeat: m.repeat, audio: audio }
 end sub
