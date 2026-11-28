@@ -198,6 +198,8 @@ function deliver(req as object) as object
     end if
     ' The scene answers by showing Who's watching, from whichever view asked.
     if reply.code = 403 and apiLocked(apiResult(reply.code, reply.text)) then m.global.locked = true
+    ' And by signing in again once the server forgets a device that had a token.
+    if reply.code = 401 and m.global.token <> "" and apiSignedOut(apiResult(reply.code, reply.text)) then m.global.signedOut = true
     return reply
 end function
 

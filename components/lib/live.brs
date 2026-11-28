@@ -31,8 +31,7 @@ end function
 ' Whether a batch changes what the browsing views show. This device's own
 ' playback does not, since the app reloads after it; nor a start, which
 ' moves no watch state; nor Watch together, which details asks about; nor
-' a household's change, which the app reads /me for and acts on only when
-' the profile's Hide kids' content moved.
+' a household's change, which the app reads /me for.
 function liveMoves(events as object, deviceId as dynamic) as boolean
     if events.Count() = 0 then return true
     for each e in events

@@ -3,8 +3,9 @@ sub init()
     m.top.backgroundColor = uiColor("ground")
     ' stateVersion rises whenever the profile's watch state may have moved;
     ' views that show it reload. locked holds while Who's watching shows.
-    m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, locked: false })
+    m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, locked: false, signedOut: false })
     m.global.observeFieldScoped("locked", "onLocked")
+    m.global.observeFieldScoped("signedOut", "onSignedOutHere")
     ' The server's live events: stationVersion and playlistVersion rise as
     ' stateVersion does, and live holds each batch as { events }, for the
     ' player and details to read their own from.
@@ -71,8 +72,7 @@ sub onMe(event as object)
             home()
         end if
     else if apiSignedOut(r)
-        sessionClear()
-        root("SignInView", {})
+        forgotten()
     else
         d = CreateObject("roSGNode", "StandardMessageDialog")
         d.title = "Can't reach your server"
@@ -114,6 +114,22 @@ end sub
 sub pick(params as object)
     root("WhoView", params)
     m.global.locked = true
+end sub
+
+' The server signed this device out, as when it was removed elsewhere.
+sub onSignedOutHere()
+    if not m.global.signedOut then return
+    m.global.signedOut = false
+    forgotten()
+end sub
+
+' Once however many replies say so: the first clears the token.
+sub forgotten()
+    if m.global.token = "" then return
+    sessionClear()
+    m.global.me = {}
+    m.global.locked = false
+    root("SignInView", {})
 end sub
 
 sub onLocked()
