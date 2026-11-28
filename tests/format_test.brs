@@ -172,3 +172,9 @@ sub testPersonColorIsTheIdsLastByteOfTheEight()
     assertEqual(formatPersonColor(uid(7)), "0x4A6B2EFF")
     assertEqual(formatPersonColor("019ac3e0-5b2a-7c3d-8e4f-0000000000ff"), "0x4A6B2EFF", "0xff is 255")
 end sub
+
+sub testChannelCaptionCountsUnwatchedFirst()
+    assertEqual(formatChannelCaption({ videoCount: 40, unwatchedCount: 3 }), "3 unwatched")
+    assertEqual(formatChannelCaption({ videoCount: 40, unwatchedCount: 0 }), "40 videos")
+    assertEqual(formatChannelCaption({ videoCount: 1, unwatchedCount: 0 }), "1 video")
+end sub

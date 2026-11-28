@@ -56,7 +56,7 @@ sub show(sections as object)
                 c.shortDescriptionLine1 = formatCountOf(x.albumCount, "album")
             else if s.kind = "channels"
                 c.title = x.title
-                c.shortDescriptionLine1 = formatCountOf(x.videoCount, "video")
+                c.shortDescriptionLine1 = formatChannelCaption(x)
             else if s.kind = "videos"
                 c.title = x.title
                 c.shortDescriptionLine1 = formatVideoCaption(x, today, true)

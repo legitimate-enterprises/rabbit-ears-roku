@@ -229,7 +229,7 @@ sub addTiles(root as object, rows as object)
         if m.chip = "albums" or m.chip = "songs" then t.caption = x.artistName
         if m.chip = "songs" then t.artId = x.albumId
         if m.chip = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, badge: "" }
-        if m.chip = "channels" then t.caption = formatCountOf(x.videoCount, "video")
+        if m.chip = "channels" then t.caption = formatChannelCaption(x)
         if m.chip = "playlists" then t = { title: x.name, caption: playlistCaption(x), artId: x.artItemId, badge: "" }
         if m.chip = "videos" or m.chip = "unwatched"
             t.caption = formatVideoCaption(x, today, true)
