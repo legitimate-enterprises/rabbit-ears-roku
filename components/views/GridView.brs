@@ -21,7 +21,9 @@ sub init()
 end sub
 
 sub onParams()
-    m.sort = libraryStoredSort(CreateObject("roRegistrySection", "RabbitEars").Read(sortKey()))
+    r = CreateObject("roRegistrySection", "RabbitEars")
+    m.sort = libraryStoredSort(r.Read(sortKey()))
+    m.chip = libraryStoredChip(m.top.params.kind, isAdult(), r.Read(chipKey()))
     m.x = 96
     m.columns = 7
     makeGrid(false)
@@ -104,12 +106,15 @@ sub loadStations()
     netLoad("list", { op: "listStations", params: {}, query: { kind: { movie: "movies", show: "tv" }[m.top.params.kind] } }, "onStations")
 end sub
 
-function barTabs() as object
-    adult = false
+function isAdult() as boolean
     for each p in m.global.me.profiles
-        if p.id = m.global.profileId and p.kind = "adult" then adult = true
+        if p.id = m.global.profileId and p.kind = "adult" then return true
     end for
-    return libraryBar(m.top.params.kind, adult, m.chip)
+    return false
+end function
+
+function barTabs() as object
+    return libraryBar(m.top.params.kind, isAdult(), m.chip)
 end function
 
 function barSelects() as object
@@ -292,6 +297,11 @@ function sortKey() as string
     return "grid." + m.top.params.kind + ".sort"
 end function
 
+' So is its filter chip; a view, as Playlists, is not kept.
+function chipKey() as string
+    return "grid." + m.top.params.kind + ".chip"
+end function
+
 function sortName(sort as string) as string
     return { added: "Recently added", title: "Title", watched: "Last watched", year: "Released" }[sort]
 end function
@@ -361,6 +371,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if chip = "library" then chip = "all"
         batchStop()
         m.chip = chip
+        if libraryStoredChip(m.top.params.kind, isAdult(), chip) = chip
+            r = CreateObject("roRegistrySection", "RabbitEars")
+            r.Write(chipKey(), chip)
+            r.Flush()
+        end if
         if m.chip = "playlists" then loadPlaylists()
         if m.chip = "collections" then netLoad("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
         if m.chip = "stations" then loadStations()

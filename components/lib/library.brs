@@ -391,6 +391,22 @@ function libraryBar(screen as string, adult as boolean, chip as string) as objec
     return { views: views, view: view, chips: chips }
 end function
 
+' A tab's remembered chip, while its bar still offers it: a filter of
+' Movies or TV, which always open on their library, or any view or chip of
+' Music or YouTube; else the tab's first.
+function libraryStoredChip(screen as string, adult as boolean, stored as string) as string
+    first = { music: "albums", youtube: "videos" }[screen]
+    if first = invalid then first = "all"
+    bar = libraryBar(screen, adult, first)
+    offered = []
+    offered.Append(bar.chips)
+    if screen = "music" or screen = "youtube" then offered.Append(bar.views)
+    for each c in offered
+        if c.id = stored then return stored
+    end for
+    return first
+end function
+
 ' The grid's chips: "all", "unwatched", "progress", "favorites" or "kids".
 ' Favorites keeps the ids in favorites, as libraryFavoriteIds gives them;
 ' Kids keeps what the server marks kidsContent, a title's override or its

@@ -21,7 +21,15 @@ end sub
 
 sub onParams()
     m.music = m.top.params.kind = "music"
-    m.chip = uiPick(m.music, "albums", "videos")
+    ' The tab and each chip's sort are this device's, kept across launches.
+    r = CreateObject("roRegistrySection", "RabbitEars")
+    m.chip = libraryStoredChip(m.top.params.kind, isAdult(), r.Read(storeKey("chip")))
+    for each chip in m.sorts
+        stored = r.Read(storeKey(chip + ".sort"))
+        for each s in sortsOf(chip)
+            if s[0] = stored then m.sorts[chip] = stored
+        end for
+    end for
     m.current = m.chip
     m.bar = m.top.CreateChild("Group")
     m.bar.translation = [0, 172]
@@ -97,13 +105,26 @@ sub onMedia(event as object)
     fill(r.data.rest)
 end sub
 
-function barTabs() as object
-    adult = false
+function isAdult() as boolean
     for each p in m.global.me.profiles
-        if p.id = m.global.profileId and p.kind = "adult" then adult = true
+        if p.id = m.global.profileId and p.kind = "adult" then return true
     end for
-    return libraryBar(m.top.params.kind, adult, m.chip)
+    return false
 end function
+
+function barTabs() as object
+    return libraryBar(m.top.params.kind, isAdult(), m.chip)
+end function
+
+function storeKey(name as string) as string
+    return "media." + m.top.params.kind + "." + name
+end function
+
+sub store(name as string, value as string)
+    r = CreateObject("roRegistrySection", "RabbitEars")
+    r.Write(storeKey(name), value)
+    r.Flush()
+end sub
 
 ' Each chip's sorts as [value, name], first the default; [] for none.
 function sortsOf(chip as string) as object
@@ -271,6 +292,7 @@ end sub
 
 sub onSort(event as object)
     m.sorts[m.chip] = m.options[event.getData()].sort
+    store(m.chip + ".sort", m.sorts[m.chip])
     closeMenu()
     load()
 end sub
@@ -302,6 +324,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK" and m.current <> "grid"
         ' Unwatched, the one filter of videos, turns off as it turns on.
         if m.current = "unwatched" and m.chip = "unwatched" then m.chip = "videos" else m.chip = m.current
+        store("chip", m.chip)
         m.items = []
         m.note = ""
         if m.grid <> invalid then m.grid.content = invalid

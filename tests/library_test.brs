@@ -677,3 +677,15 @@ sub testEmptyListingsSayWhatIsMissing()
     assertEqual(libraryEmptyText("music", "albums"), "", "Music's own tabs say nothing")
     assertEqual(libraryEmptyText("youtube", "channels"), "")
 end sub
+
+sub testStoredChipIsOneTheBarStillOffers()
+    assertEqual(libraryStoredChip("movie", true, "kids"), "kids")
+    assertEqual(libraryStoredChip("movie", false, "kids"), "all", "a kid has no Kids chip")
+    assertEqual(libraryStoredChip("show", true, "playlists"), "all", "a view, not a filter, opens as the library")
+    assertEqual(libraryStoredChip("show", true, ""), "all", "none stored yet")
+    assertEqual(libraryStoredChip("music", false, "stations"), "stations")
+    assertEqual(libraryStoredChip("music", false, "videos"), "albums")
+    assertEqual(libraryStoredChip("youtube", false, "unwatched"), "unwatched")
+    assertEqual(libraryStoredChip("youtube", false, "channels"), "channels")
+    assertEqual(libraryStoredChip("youtube", false, "albums"), "videos")
+end sub
