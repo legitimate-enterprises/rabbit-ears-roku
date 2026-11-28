@@ -1,0 +1,132 @@
+' The options key's menu on a tile, as Apple TV's long press: Play, Go to
+' details for a tile that plays, Mark, Dismiss and the star, or an album's
+' Play, Shuffle and star. The view calls itemMenuKey first in its
+' onKeyEvent and itemMenu with the focused tile's target, { item, kind,
+' unwatched, inProgress, details, play, open, favorite }: play and open
+' are the navigations Play and Go to details make, play invalid for an
+' album, and favorite whether it is starred, invalid to ask the server.
+' Whatever the menu changes, the views that show watch state read it again.
+
+sub itemMenu(target as object)
+    itemMenuClose()
+    m.menuTarget = target
+    starrable = favoriteCall(target.kind, m.global.profileId, target.item.id, true) <> invalid
+    if not starrable or target.favorite <> invalid
+        itemMenuShow(target.favorite)
+        return
+    end if
+    netLoad("favorite", { profileId: m.global.profileId, kind: target.kind, itemId: target.item.id }, "onItemMenuFavorite")
+end sub
+
+' A failed answer leaves the star out rather than guess it.
+sub onItemMenuFavorite(event as object)
+    r = event.getData()
+    on = invalid
+    if r.ok then on = r.data.on
+    itemMenuShow(on)
+end sub
+
+sub itemMenuShow(favorite as dynamic)
+    t = m.menuTarget
+    t.favorite = favorite
+    m.menuRows = libraryItemMenu(t)
+    options = []
+    for each row in m.menuRows
+        options.Push({ label: row.label, checked: false, disabled: false })
+    end for
+    title = t.item.title
+    if t.kind <> "video" and t.kind <> "album" then title = itemTitle(t.item)
+    m.menuNode = m.top.CreateChild("OptionMenu")
+    m.menuNode.heading = title
+    m.menuNode.options = options
+    m.menuNode.translation = [(1920 - 660) \ 2, 300]
+    m.menuNode.observeFieldScoped("chosen", "onItemMenuChosen")
+    m.menuNode.observeFieldScoped("cancelled", "itemMenuClose")
+    m.menuNode.setFocus(true)
+end sub
+
+' The options key closes the menu it opened; true while the menu has the key.
+function itemMenuKey(key as string) as boolean
+    if m.menuNode = invalid then return false
+    if key = "options" then itemMenuClose()
+    return true
+end function
+
+sub itemMenuClose()
+    if m.menuNode = invalid then return
+    m.top.removeChild(m.menuNode)
+    m.menuNode = invalid
+    if m.current <> invalid then uiFocus(m.current)
+end sub
+
+sub onItemMenuChosen(event as object)
+    id = m.menuRows[event.getData()].id
+    t = m.menuTarget
+    itemMenuClose()
+    profileId = m.global.profileId
+    itemId = t.item.id
+    if id = "play" and t.kind = "album"
+        netLoad("album", { albumId: itemId, profileId: profileId }, "onItemMenuAlbum")
+        m.menuShuffle = false
+    else if id = "shuffle"
+        netLoad("album", { albumId: itemId, profileId: profileId }, "onItemMenuAlbum")
+        m.menuShuffle = true
+    else if id = "play"
+        m.top.navigate = t.play
+    else if id = "details"
+        m.top.navigate = t.open
+    else if (id = "watched" or id = "unwatched") and (t.kind = "show" or t.kind = "season")
+        netLoad("markAll", { profileId: profileId, itemIds: [itemId], watched: id = "watched" }, "onItemMenuDone")
+    else if id = "watched" or id = "unwatched"
+        netCall("putWatchState", { profileId: profileId, itemId: itemId }, {}, { watched: id = "watched", positionMs: 0 }, "onItemMenuDone")
+    else if id = "dismiss"
+        netCall("dismissWatchState", { profileId: profileId, itemId: itemId }, {}, invalid, "onItemMenuDone")
+    else if id = "favorite"
+        c = favoriteCall(t.kind, profileId, itemId, t.favorite <> true)
+        netCall(c.op, c.params, {}, invalid, "onItemMenuDone")
+    end if
+end sub
+
+sub onItemMenuDone(event as object)
+    if event.getData().ok then m.global.stateVersion = m.global.stateVersion + 1
+end sub
+
+' An album plays from its first song, or shuffled from a random one.
+sub onItemMenuAlbum(event as object)
+    r = event.getData()
+    if not r.ok or r.data.songs.Count() = 0 then return
+    songs = r.data.songs
+    index = 0
+    if m.menuShuffle then index = Rnd(songs.Count()) - 1
+    m.global.music.command = { op: "play", songs: songs, index: index, from: r.data.album.title, shuffle: m.menuShuffle, playlistId: invalid, more: invalid }
+end sub
+
+' A movie, show, season or episode's target, from states keyed by item id
+' and progress keyed by show id. A show plays its next episode, and opens
+' its details when the server names none; a season always opens them.
+' plays is true for a tile that plays when selected.
+function itemMenuTitle(item as object, states as object, progress as object, favorite = invalid as dynamic, plays = false as boolean) as object
+    open = { to: "details", item: item }
+    play = { to: "player", item: item }
+    if item.kind = "show"
+        p = progress[item.id.ToStr()]
+        play = open
+        if p <> invalid and p.nextEpisodeId <> invalid then play = { to: "player", item: { id: p.nextEpisodeId } }
+    else if item.kind = "season"
+        play = open
+    end if
+    standing = libraryStanding(item, states, progress)
+    inProgress = item.kind <> "show" and item.kind <> "season" and standing.inProgress
+    return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: play, open: open, favorite: favorite }
+end function
+
+' A YouTube video's target; it carries its own watch state.
+function itemMenuVideo(v as object, favorite = invalid as dynamic) as object
+    unwatched = 1
+    if v.watched then unwatched = 0
+    return { item: v, kind: "video", unwatched: unwatched, inProgress: v.positionMs > 0, details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite }
+end function
+
+function itemMenuAlbum(album as object, favorite = invalid as dynamic) as object
+    return { item: album, kind: "album", details: false, favorite: favorite }
+end function

@@ -260,8 +260,40 @@ sub onPick(event as object)
     end if
 end sub
 
+' The options key's target for an entry of Continue watching or Next up,
+' which carries its own state.
+function entryTarget(e as object, plays as boolean) as object
+    if e.video then return itemMenuVideo(e.item)
+    states = {}
+    if e.state <> invalid then states[e.item.id.ToStr()] = e.state
+    t = itemMenuTitle(e.item, states, m.data.progress, invalid, plays)
+    if plays then t.play = libraryNextUpRoute(e)
+    return t
+end function
+
+' The focused tile's target, or the hero's; invalid on a station or See all.
+function focusedTarget() as dynamic
+    if m.current = "resume" or m.current = "details" then return entryTarget(m.data.hero, false)
+    if m.current <> "rows" or m.rows = invalid then return invalid
+    at = m.rows.rowItemFocused
+    if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return invalid
+    if at[0] = m.stationRow then return invalid
+    if at[0] = m.alsoRow then return entryTarget(m.data.also[at[1]], false)
+    if at[0] = m.nextUpRow then return entryTarget(m.data.nextUp[at[1]], true)
+    item = m.rowItems[at[0]][at[1]]
+    if item.DoesExist("seeAll") then return invalid
+    if at[0] = m.videoRow then return itemMenuVideo(item)
+    return itemMenuTitle(item, m.data.states, m.data.progress)
+end function
+
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if itemMenuKey(key) then return true
+    if key = "options"
+        t = focusedTarget()
+        if t <> invalid then itemMenu(t)
+        return t <> invalid
+    end if
     if key = "OK" and m.current = "resume"
         m.top.navigate = { to: "player", item: m.heroItem, editionId: m.heroEditionId }
         return true

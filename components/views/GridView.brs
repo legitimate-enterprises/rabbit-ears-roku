@@ -356,6 +356,12 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if itemMenuKey(key) then return true
+    if key = "options" and m.current = "grid" and m.grid.content <> invalid and m.listed = "" and m.items.Count() > 0
+        item = m.items[m.grid.itemFocused]
+        itemMenu(itemMenuTitle(item, m.data.states, m.data.progress, m.data.favorites.DoesExist(item.id.ToStr())))
+        return true
+    end if
     if key = "OK" and m.current = "sort"
         openSorts()
         return true

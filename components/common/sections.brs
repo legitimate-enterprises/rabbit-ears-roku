@@ -105,3 +105,25 @@ sub onPick(event as object)
         m.top.navigate = n
     end if
 end sub
+
+' The options key on a tile of a title, video or album opens its menu;
+' starred says every tile is a favorite, as on Favorites. True when the key
+' is taken.
+function sectionsMenuKey(key as string, starred as boolean) as boolean
+    if itemMenuKey(key) then return true
+    if key <> "options" or m.current <> "results" or m.sections.Count() = 0 then return false
+    at = m.results.rowItemFocused
+    if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return true
+    s = m.sections[at[0]]
+    x = s.items[at[1]]
+    favorite = invalid
+    if starred then favorite = true
+    if s.kind = "videos"
+        itemMenu(itemMenuVideo(x, favorite))
+    else if s.kind = "albums"
+        itemMenu(itemMenuAlbum(x, favorite))
+    else if s.kind = "movies" or s.kind = "shows"
+        itemMenu(itemMenuTitle(x, m.states, m.progress, favorite))
+    end if
+    return true
+end function

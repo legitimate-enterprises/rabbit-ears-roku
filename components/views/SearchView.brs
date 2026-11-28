@@ -62,6 +62,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if sectionsMenuKey(key, false) then return true
     ' An empty list would hold focus without drawing a ring.
     if key = "right" and m.sections.Count() = 0 then return true
     return uiArrow(key)

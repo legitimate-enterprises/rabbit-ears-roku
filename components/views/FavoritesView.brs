@@ -32,7 +32,7 @@ sub onFavorites(event as object)
     m.progress = r.data.progress
     sections = libraryFavoriteSections(r.data.favorites, r.data.items)
     show(sections)
-    if sections.Count() = 0 then m.none.text = "Nothing starred yet. Favorite is beside a title's Play."
+    if sections.Count() = 0 then m.none.text = "Nothing starred yet. Favorite is beside a title's Play or in its menu."
 end sub
 
 sub onFocus()
@@ -42,5 +42,6 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if sectionsMenuKey(key, true) then return true
     return uiArrow(key)
 end function

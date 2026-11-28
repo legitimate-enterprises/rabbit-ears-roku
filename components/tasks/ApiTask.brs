@@ -63,6 +63,8 @@ sub work()
         result = loadStation(a)
     else if r.load = "favorites"
         result = loadFavorites(a)
+    else if r.load = "favorite"
+        result = done({ on: favoriteOf(a.profileId, a.kind, a.itemId) })
     else
         result = loadItem(a)
     end if
