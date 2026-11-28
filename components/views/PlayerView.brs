@@ -1113,8 +1113,7 @@ sub onNoticeGone()
     if m.stream <> invalid and m.menu = invalid then drawOverlay()
 end sub
 
-' In sync with Helga at the top right, who paused in the middle, and while
-' paused what Play and Back do.
+' In sync with Helga at the top right, and who paused in the middle.
 sub togetherOverlay()
     if m.notice <> "" then notice(m.notice, "")
     if m.tg = invalid or m.tg.status <> "joined" then return
@@ -1125,7 +1124,6 @@ sub togetherOverlay()
     chip = uiChip(m.overlay, "In sync with " + name, "ok", "users", 64, 28)
     chip.translation = [1824 - Int(chip.boundingRect().width), 72]
     if m.tg.playing then return
-    uiLabel(m.overlay, "Play resumes for both. Back leaves Watch together.", 26, false, "sub", 96, 968)
     paused = togetherPausedBy(m.tg, me)
     if paused <> "" then notice(paused, "pause")
 end sub
