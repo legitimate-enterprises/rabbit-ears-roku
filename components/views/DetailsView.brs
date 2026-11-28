@@ -316,7 +316,10 @@ sub drawShow(item as object)
     if n = 1 then seasons = "1 season"
     rating = ""
     if item.metadata <> invalid and item.metadata.contentRating <> invalid then rating = item.metadata.contentRating
-    parts = [{ text: formatRuntime(runtimeOf(item)) }, { text: seasons }, { text: formatYear(item) }, { text: rating }]
+    ' A show's year is when it began: 2019–.
+    year = formatYear(item)
+    if year <> "" then year = year + "–"
+    parts = [{ text: formatRuntime(runtimeOf(item)) }, { text: seasons }, { text: year }, { text: rating }]
     nextEp = m.d.next
     label = "Play"
     if nextEp <> invalid
