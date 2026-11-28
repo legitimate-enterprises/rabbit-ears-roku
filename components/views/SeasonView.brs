@@ -22,10 +22,10 @@ sub draw()
     end for
     factsLine([{ text: m.episodes.Count().ToStr() + " episodes" }, { text: unwatched.ToStr() + " unwatched" }, { text: formatYear(season) }], 96, y)
     m.focus = libraryNextEpisode(m.episodes, m.d.states)
-    m.allWatched = m.focus < 0
+    m.allWatched = allWatched(m.episodes, m.d.states)
     row = []
     m.layout = [[]]
-    if not m.allWatched
+    if m.focus >= 0
         e = m.episodes[m.focus]
         label = "Play E" + e.episodeNumber.ToStr()
         if libraryInProgress(m.d.states[e.id.ToStr()]) then label = "Resume E" + e.episodeNumber.ToStr()

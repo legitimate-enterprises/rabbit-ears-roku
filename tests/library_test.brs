@@ -18,7 +18,27 @@ sub testNextEpisodeStartsAtTheTop()
     for each e in episodes()
         all[e.id.ToStr()] = { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }
     end for
-    assertEqual(libraryNextEpisode(episodes(), all), -1, "all watched")
+    assertEqual(libraryNextEpisode(episodes(), all), 0, "all watched starts again at the first")
+    assertEqual(libraryNextEpisode([], {}), -1, "no episodes")
+end sub
+
+sub testNextEpisodeResumesAnyInProgressBeforeMovingOn()
+    states = { "2": { watched: false, positionMs: 9000, lastPlayedAt: "2025-02-01T00:00:00Z" }, "3": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-05T00:00:00Z" } }
+    assertEqual(libraryNextEpisode(episodes(), states), 1, "an older episode in progress beats a newer one watched")
+end sub
+
+sub testNextEpisodeFallsBackToTheFirstUnwatched()
+    states = { "1": { watched: false, positionMs: 0 }, "4": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-05T00:00:00Z" } }
+    assertEqual(libraryNextEpisode(episodes(), states), 0, "none unwatched after the latest watched")
+end sub
+
+sub testNextEpisodeLeavesOutSpecials()
+    eps = [{ id: 1, seasonNumber: 0 }, { id: 2, seasonNumber: 1 }, { id: 3, seasonNumber: 1 }]
+    assertEqual(libraryNextEpisode(eps, {}), 1, "the first regular episode")
+    started = { "1": { watched: false, positionMs: 9000, lastPlayedAt: "2025-02-05T00:00:00Z" } }
+    assertEqual(libraryNextEpisode(eps, started), 1, "a special in progress is not resumed")
+    specials = [{ id: 1, seasonNumber: 0 }, { id: 5, seasonNumber: 0 }]
+    assertEqual(libraryNextEpisode(specials, { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-05T00:00:00Z" } }), 1, "specials alone are a season of their own")
 end sub
 
 sub testEpisodeAfterIsTheNextInItsSeason()

@@ -35,25 +35,50 @@ function libraryProgressLine(e as object) as string
     return line
 end function
 
-' Index of the episode to resume or play next: the one in progress after
-' the latest played, else the first unwatched after it; -1 when every
-' episode after it is watched. states is keyed by item id.
+' Index of the episode Play or Resume starts, as Apple TV picks it, among
+' the regular episodes unless there are only specials: the latest played
+' in progress, else the first unwatched after the latest watched, else the
+' first unwatched, else the first; -1 without episodes. states is keyed by
+' item id.
 function libraryNextEpisode(episodes as object, states as object) as integer
-    last = -1
-    lastAt = ""
+    regular = []
     for i = 0 to episodes.Count() - 1
-        w = states[episodes[i].id.ToStr()]
-        if w <> invalid and (w.watched or libraryInProgress(w)) and w.lastPlayedAt <> invalid and w.lastPlayedAt > lastAt
-            last = i
-            lastAt = w.lastPlayedAt
+        n = episodes[i].seasonNumber
+        if n = invalid or n <> 0 then regular.Push(i)
+    end for
+    if regular.Count() = 0
+        for i = 0 to episodes.Count() - 1
+            regular.Push(i)
+        end for
+    end if
+    if regular.Count() = 0 then return -1
+    started = -1
+    startedAt = ""
+    watched = -1
+    watchedAt = ""
+    for k = 0 to regular.Count() - 1
+        w = states[episodes[regular[k]].id.ToStr()]
+        if w <> invalid
+            at = ""
+            if w.lastPlayedAt <> invalid then at = w.lastPlayedAt
+            if libraryInProgress(w) and (started < 0 or at > startedAt)
+                started = k
+                startedAt = at
+            end if
+            if w.watched and (watched < 0 or at > watchedAt)
+                watched = k
+                watchedAt = at
+            end if
         end if
     end for
-    if last >= 0 and libraryInProgress(states[episodes[last].id.ToStr()]) then return last
-    for i = last + 1 to episodes.Count() - 1
-        w = states[episodes[i].id.ToStr()]
-        if w = invalid or not w.watched then return i
+    if started >= 0 then return regular[started]
+    for each from in [watched + 1, 0]
+        for k = from to regular.Count() - 1
+            w = states[episodes[regular[k]].id.ToStr()]
+            if w = invalid or not w.watched then return regular[k]
+        end for
     end for
-    return -1
+    return regular[0]
 end function
 
 ' The episode after itemId among its season's episodes, in order; invalid
