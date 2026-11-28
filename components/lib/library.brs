@@ -298,6 +298,37 @@ function libraryStanding(item as object, states as object, progress as object) a
     return out
 end function
 
+' A title tile's caption, runtime first: 2h 46m · 2024, or 58m · 4
+' seasons; an episode's leads with its code, S4 E1 · 49m. progress is
+' ShowProgress keyed by show id.
+function libraryCaption(item as object, progress as object) as string
+    runtime = ""
+    if item.metadata <> invalid and item.metadata.runtimeMinutes <> invalid and item.metadata.runtimeMinutes > 0 then runtime = formatRuntime(item.metadata.runtimeMinutes)
+    if item.kind = "episode"
+        if runtime = "" then return formatEpisodeCode(item)
+        return formatEpisodeCode(item) + " · " + runtime
+    end if
+    parts = []
+    if runtime <> "" then parts.Push(runtime)
+    if item.kind = "show"
+        p = progress[item.id.ToStr()]
+        if p <> invalid then parts.Push(formatCountOf(p.seasons, "season"))
+    else if formatYear(item) <> ""
+        parts.Push(formatYear(item))
+    end if
+    return parts.Join(" · ")
+end function
+
+' A title tile's TileItem badge: "dot" for an unwatched movie, "6 new" for
+' a show with unwatched episodes, else "".
+function libraryBadge(item as object, states as object, progress as object) as string
+    if item.kind <> "movie" and item.kind <> "show" then return ""
+    unwatched = libraryStanding(item, states, progress).unwatched
+    if unwatched = 0 then return ""
+    if item.kind = "movie" then return "dot"
+    return unwatched.ToStr() + " new"
+end function
+
 ' The browse tabs: Home, Favorites and Search always, and each of TV,
 ' Movies, Music and YouTube when kinds, the kinds of the server's libraries,
 ' has its own; every one while kinds is invalid, as before the server has

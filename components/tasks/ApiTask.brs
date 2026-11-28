@@ -41,8 +41,8 @@ sub work()
         result.rest = apiNextBatch(a.op, a.params, a.query, result.nextOffset)
         ' The profile's states cover every later batch too.
         if a.statesFor <> invalid and result.ok then result.states = decorStates(a.statesFor)
-    else if r.load = "states"
-        result = statesById(a.profileId)
+    else if r.load = "decor"
+        result = done({ states: decorStates(a.profileId), progress: decorProgress(a.profileId) })
     else if r.load = "rest"
         result = sendAll(a.op, a.params, a.query, 0, a.offset)
     else if r.load = "playOrder"
@@ -239,6 +239,13 @@ function decorStates(profileId as string, parentId = invalid as dynamic) as obje
     return {}
 end function
 
+' Show progress that only decorates a screen, as its badges: none when it fails.
+function decorProgress(profileId as string) as object
+    r = progressById(profileId)
+    if r.ok then return r.data
+    return {}
+end function
+
 function done(data as object) as object
     return { ok: true, status: 200, data: data, code: "", message: "" }
 end function
@@ -382,7 +389,7 @@ function loadHome(a as object) as object
     for each w in states.data
         if shown.DoesExist(w.itemId.ToStr()) then titleStates[w.itemId.ToStr()] = w
     end for
-    return done({ hero: home.hero, onNow: onNow, also: home.also, nextUp: home.nextUp, occasions: libraryHomeOccasions(active, lists), recent: recent, videos: videos, states: titleStates })
+    return done({ hero: home.hero, onNow: onNow, also: home.also, nextUp: home.nextUp, occasions: libraryHomeOccasions(active, lists), recent: recent, videos: videos, states: titleStates, progress: progress.data })
 end function
 
 ' A library's titles with what its chips, badges and captions read: watch
@@ -824,7 +831,7 @@ function loadFavorites(a as object) as object
             if item.ok then items[f.itemId.ToStr()] = item.data
         end if
     end for
-    return done({ favorites: r.data, items: items, states: decorStates(a.profileId) })
+    return done({ favorites: r.data, items: items, states: decorStates(a.profileId), progress: decorProgress(a.profileId) })
 end function
 
 ' item, a getItem result for a season or episode, with its show's title;

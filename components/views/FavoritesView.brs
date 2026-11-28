@@ -29,6 +29,7 @@ sub onFavorites(event as object)
         return
     end if
     m.states = r.data.states
+    m.progress = r.data.progress
     sections = libraryFavoriteSections(r.data.favorites, r.data.items)
     show(sections)
     if sections.Count() = 0 then m.none.text = "Nothing starred yet. Favorite is beside a title's Play."

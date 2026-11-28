@@ -55,14 +55,14 @@ sub addProgressRow(rows as object, title as string, entries as object, plays = f
 end sub
 
 ' One row of poster tiles: Recently added and each occasion. states, keyed
-' by item id, holds the titles' watch states.
-sub addTitleRow(rows as object, title as string, items as object, states as object)
+' by item id, holds the titles' watch states, and progress, keyed by show
+' id, the shows'.
+sub addTitleRow(rows as object, title as string, items as object, states as object, progress as object)
     row = rows.CreateChild("ContentNode")
     row.title = title
     for each t in items
-        caption = formatYear(t)
-        if t.kind = "movie" and t.metadata <> invalid then caption = formatRuntime(t.metadata.runtimeMinutes)
-        c = tile(t, itemTitle(t), caption, "poster", 220, 330)
+        c = tile(t, itemTitle(t), libraryCaption(t, progress), "poster", 220, 330)
+        c.badge = libraryBadge(t, states, progress)
         done = libraryResumeFraction({ item: t, state: states[t.id.ToStr()], video: false })
         if done <> invalid then c.addFields({ progress: done })
         row.appendChild(c)
@@ -181,7 +181,7 @@ sub onHome(event as object)
         heights.Push(412)
     end if
     for each o in r.data.occasions
-        addTitleRow(rows, o.title, o.items, r.data.states)
+        addTitleRow(rows, o.title, o.items, r.data.states, r.data.progress)
         addSeeAllTile(rows.getChild(rows.getChildCount() - 1), 220, 330)
         entries = []
         entries.Append(o.items)
@@ -190,7 +190,7 @@ sub onHome(event as object)
         sizes.Push([220, 410])
         heights.Push(480)
     end for
-    addTitleRow(rows, "Recently added", r.data.recent, r.data.states)
+    addTitleRow(rows, "Recently added", r.data.recent, r.data.states, r.data.progress)
     m.rowItems.Push(r.data.recent)
     sizes.Push([220, 410])
     heights.Push(480)

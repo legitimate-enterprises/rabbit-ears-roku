@@ -148,23 +148,6 @@ sub onGrid(event as object)
     end for
 end sub
 
-' Captions lead with runtime: 2h 46m · 2024, or 58m · 4 seasons.
-function caption(item as object) as string
-    parts = []
-    if item.metadata <> invalid and item.metadata.runtimeMinutes <> invalid then parts.Push(formatRuntime(item.metadata.runtimeMinutes))
-    if item.kind = "show"
-        p = m.data.progress[item.id.ToStr()]
-        if p <> invalid and p.seasons = 1 then parts.Push("1 season")
-        if p <> invalid and p.seasons > 1 then parts.Push(p.seasons.ToStr() + " seasons")
-    else if item.kind = "episode"
-        parts.Push(formatEpisodeCode(item))
-    else
-        year = formatYear(item)
-        if year <> "" then parts.Push(year)
-    end if
-    return parts.Join(" · ")
-end function
-
 sub fill()
     listing = { playlists: m.playlists, collections: m.collections, stations: m.stations }[m.chip]
     if listing <> invalid
@@ -190,15 +173,9 @@ sub fill()
     for each item in m.items
         c = root.CreateChild("ContentNode")
         c.title = itemTitle(item)
-        c.shortDescriptionLine1 = caption(item)
+        c.shortDescriptionLine1 = libraryCaption(item, m.data.progress)
         c.hdPosterUrl = uiArtUrl(item, "poster")
-        badge = ""
-        unwatched = libraryStanding(item, m.data.states, m.data.progress).unwatched
-        if unwatched > 0
-            if item.kind = "show" then badge = unwatched.ToStr() + " new"
-            if item.kind = "movie" then badge = "dot"
-        end if
-        c.addFields({ itemId: item.id, artWidth: m.width, artHeight: h, badge: badge, glyph: item.kind })
+        c.addFields({ itemId: item.id, artWidth: m.width, artHeight: h, badge: libraryBadge(item, m.data.states, m.data.progress), glyph: item.kind })
         done = libraryResumeFraction({ item: item, state: m.data.states[item.id.ToStr()], video: false })
         if done <> invalid then c.addFields({ progress: done })
     end for

@@ -6,6 +6,7 @@
 sub sectionsInit(x as integer, w as integer, from as string)
     m.sections = []
     m.states = {}
+    m.progress = {}
     m.from = from
     m.results = m.top.CreateChild("RowList")
     m.results.itemComponentName = "TileItem"
@@ -66,10 +67,10 @@ sub show(sections as object)
                 c.shortDescriptionLine1 = x.artistName
             else
                 c.title = itemTitle(x)
-                c.shortDescriptionLine1 = formatYear(x)
-                if x.kind = "episode" then c.shortDescriptionLine1 = formatEpisodeCode(x)
+                c.shortDescriptionLine1 = libraryCaption(x, m.progress)
+                c.badge = libraryBadge(x, m.states, m.progress)
                 ' Favorites name a season's or episode's show, as showTitle.
-                if x.kind = "episode" and x.showTitle <> invalid then c.shortDescriptionLine1 = x.showTitle + " · " + c.shortDescriptionLine1
+                if x.kind = "episode" and x.showTitle <> invalid then c.title = x.showTitle
                 if x.kind = "season" and x.showTitle <> invalid
                     c.title = x.showTitle
                     c.shortDescriptionLine1 = uiPick(x.seasonNumber = 0, "Specials", "Season " + x.seasonNumber.ToStr())

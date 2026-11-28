@@ -8,7 +8,7 @@ sub init()
     m.keyboard.translation = [96, 200]
     m.keyboard.observeFieldScoped("text", "onText")
     sectionsInit(680, 1240, "Search")
-    netLoad("states", { profileId: m.global.profileId }, "onStates")
+    netLoad("decor", { profileId: m.global.profileId }, "onStates")
     m.wait = m.top.CreateChild("Timer")
     m.wait.duration = 0.3
     m.wait.observeFieldScoped("fire", "onWait")
@@ -20,7 +20,9 @@ end sub
 
 sub onStates(event as object)
     r = event.getData()
-    if r.ok then m.states = r.data
+    if not r.ok then return
+    m.states = r.data.states
+    m.progress = r.data.progress
 end sub
 
 sub onText()

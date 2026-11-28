@@ -646,3 +646,22 @@ sub testFavoritesChipKeepsTheProfilesFavorites()
     assertEqual(ids(libraryFilter(movies, "favorites", {}, {})), [], "none without favorites")
     assertEqual(ids(libraryFilter(movies, "all", {}, {}, favorites)).Count(), 3)
 end sub
+
+sub testTileCaptionLeadsWithRuntime()
+    progress = { "2": { showId: 2, seasons: 4 }, "3": { showId: 3, seasons: 1 } }
+    assertEqual(libraryCaption({ id: 1, kind: "movie", parsedYear: 2024, metadata: { runtimeMinutes: 166 } }, progress), "2h 46m · 2024")
+    assertEqual(libraryCaption({ id: 2, kind: "show", parsedYear: 2019, metadata: { runtimeMinutes: 58 } }, progress), "58m · 4 seasons")
+    assertEqual(libraryCaption({ id: 3, kind: "show", parsedYear: 2019 }, progress), "1 season")
+    assertEqual(libraryCaption({ id: 4, kind: "show", parsedYear: 2019 }, progress), "", "a show without progress has no count")
+    assertEqual(libraryCaption({ id: 5, kind: "episode", seasonNumber: 4, episodeNumber: 1, metadata: { runtimeMinutes: 49 } }, progress), "S4 E1 · 49m")
+end sub
+
+sub testTileBadgeIsADotOrANewCount()
+    states = { "1": { watched: true, positionMs: 0 } }
+    progress = { "3": { showId: 3, unwatched: 6, inProgress: false }, "4": { showId: 4, unwatched: 0, inProgress: false } }
+    assertEqual(libraryBadge({ id: 1, kind: "movie" }, states, progress), "", "watched")
+    assertEqual(libraryBadge({ id: 2, kind: "movie" }, states, progress), "dot", "never played")
+    assertEqual(libraryBadge({ id: 3, kind: "show" }, states, progress), "6 new")
+    assertEqual(libraryBadge({ id: 4, kind: "show" }, states, progress), "")
+    assertEqual(libraryBadge({ id: 5, kind: "episode" }, states, progress), "", "only movies and shows are marked")
+end sub
