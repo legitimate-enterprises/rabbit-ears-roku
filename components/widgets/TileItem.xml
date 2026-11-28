@@ -4,6 +4,7 @@
     <script type="text/brightscript" uri="TileItem.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/badges.brs" />
     <interface>
         <field id="itemContent" type="node" onChange="draw" />
         <field id="itemHasFocus" type="boolean" onChange="onFocus" />

@@ -215,6 +215,10 @@ const files = {
   "order.png": icon(52, (x, y) =>
     lines(x, y, [[8, 20, 8, 4], [4, 8, 8, 4], [8, 4, 12, 8], [16, 4, 16, 20], [12, 16, 16, 20], [16, 20, 20, 16]]),
   ),
+  // A list its rules choose: a four-point sparkle.
+  "smart.png": icon(52, (x, y) =>
+    lines(x, y, [[12, 3, 14, 10], [14, 10, 21, 12], [21, 12, 14, 14], [14, 14, 12, 21], [12, 21, 10, 14], [10, 14, 3, 12], [3, 12, 10, 10], [10, 10, 12, 3]]),
+  ),
   // Favorite off and on.
   "star.png": icon(52, (x, y) => Math.min(...starEdges.map(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by, 1.1)))),
   "star-fill.png": icon(52, starFill),

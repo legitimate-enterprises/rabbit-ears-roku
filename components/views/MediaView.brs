@@ -247,7 +247,7 @@ sub addTiles(root as object, rows as object)
             c.hdPosterUrl = uiArtUrl(x, "poster", t.artId)
             colorId = t.artId
         end if
-        c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, badge: t.badge, glyph: m.chip, round: shapeOf(m.chip) = "round", shared: m.chip = "playlists" and x.shared })
+        c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, badge: t.badge, glyph: m.chip, round: shapeOf(m.chip) = "round", shared: m.chip = "playlists" and x.shared, smart: m.chip = "playlists" and x.smart = true })
         if m.chip = "videos" or m.chip = "unwatched"
             done = libraryResumeFraction({ item: x, state: x, video: true })
             if done <> invalid then c.addFields({ progress: done })

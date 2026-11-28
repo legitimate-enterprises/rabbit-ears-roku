@@ -237,13 +237,13 @@ sub addTiles(root as object, rows as object)
                 c.hdPosterUrl = uiArtUrl(x, "poster", x.artItemId)
                 colorId = x.artItemId
             end if
-            c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, badge: "", glyph: "playlist", shared: x.shared })
+            c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, badge: "", glyph: "playlist", shared: x.shared, smart: x.smart = true })
         else
             c = root.CreateChild("ContentNode")
             c.title = x.name
             c.shortDescriptionLine1 = collectionCaption(x)
             c.hdPosterUrl = uiCollectionArtUrl(x, "poster")
-            c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, badge: "", glyph: "collection", ordered: collectionOrdered(x) })
+            c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, badge: "", glyph: "collection", ordered: collectionOrdered(x), smart: x.smart = true })
         end if
     end for
 end sub

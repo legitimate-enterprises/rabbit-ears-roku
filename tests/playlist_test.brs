@@ -121,10 +121,9 @@ sub testPlayOrderRowsCarryTheirEdition()
     assertEqual(r.playables[1].editionId, invalid, "none named: the server's default")
 end sub
 
-sub testSmartListsAreMarkedInTheirCaption()
-    assertEqual(playlistCaption({ kind: "music", itemCount: 48, smart: true }), "48 songs · Smart")
-    assertEqual(playlistCaption({ kind: "tv", itemCount: 12, access: "read", ownerName: "Ana", smart: true }), "12 episodes · Shared by Ana · Smart")
-    assertEqual(playlistCaption({ kind: "music", itemCount: 48, smart: false }), "48 songs")
-    assertEqual(collectionCaption({ movieCount: 3, smart: true }), "3 movies · Smart")
-    assertEqual(collectionCaption({ movieCount: 3, smart: false }), "3 movies")
+sub testSmartCaptionClosesAListsOwnScreenFacts()
+    assertEqual(smartCaption("48 songs", true), "48 songs · Smart")
+    assertEqual(smartCaption("12 episodes · Shared by Ana", true), "12 episodes · Shared by Ana · Smart")
+    assertEqual(smartCaption("3 movies", false), "3 movies")
+    assertEqual(smartCaption("3 movies", invalid), "3 movies")
 end sub

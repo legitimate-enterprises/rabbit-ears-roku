@@ -28,7 +28,7 @@ sub onMovies(event as object)
     title = uiLabel(m.top, c.name, 60, true, "text", 96, 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
-    uiFacts(m.top, [{ text: collectionCaption(c) }], 96, y)
+    uiFacts(m.top, [{ text: smartCaption(collectionCaption(c), c.smart) }], 96, y)
     y = y + 56
     if libraryShuffles(m.movies)
         m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 96, y, true, "shuffle")

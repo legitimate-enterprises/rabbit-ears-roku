@@ -39,7 +39,7 @@ sub onEntries(event as object)
     title = uiLabel(m.top, list.name, 60, true, "text", 96, 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
-    uiFacts(m.top, [{ text: playlistCaption(list) }, { text: formatDuration(list.durationMs) }], 96, y)
+    uiFacts(m.top, [{ text: smartCaption(playlistCaption(list), list.smart) }, { text: formatDuration(list.durationMs) }], 96, y)
     if m.entries.Count() = 0
         uiLabel(m.top, "Nothing in this playlist yet.", 28, false, "dim", 704, 196)
         return

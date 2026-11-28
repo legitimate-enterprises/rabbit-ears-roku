@@ -2,12 +2,12 @@
 ' A tile tunes in; TVs have no station page.
 
 ' The art of what is on, else of what is next, else the plain tile with
-' the station's name; captioned by stationTileLines.
+' the station's name; captioned by stationLines.
 function stationTile(s as object, w as integer, h as integer, homeRow = false as boolean) as object
     c = CreateObject("roSGNode", "ContentNode")
     c.title = s.name
     if homeRow then c.title = stationOnNowName(s)
-    lines = stationTileLines(s)
+    lines = stationLines(s.kind, s.onAir)
     if lines.Count() > 0 then c.shortDescriptionLine1 = lines[0]
     if lines.Count() > 1 then c.shortDescriptionLine2 = lines[1]
     art = stationArt(s.onAir)
@@ -18,7 +18,7 @@ function stationTile(s as object, w as integer, h as integer, homeRow = false as
         c.hdPosterUrl = m.global.server + art.path
         colorId = art.id
     end if
-    c.addFields({ itemId: colorId, artWidth: w, artHeight: h, badge: "", plain: c.hdPosterUrl = "", glyph: s.kind })
+    c.addFields({ itemId: colorId, artWidth: w, artHeight: h, badge: "", plain: c.hdPosterUrl = "", glyph: s.kind, smart: s.smart = true })
     ' Home's On now plays when selected, and shows how far through the program it is.
     if homeRow
         c.addFields({ plays: true })
