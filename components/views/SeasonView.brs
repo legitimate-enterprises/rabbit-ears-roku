@@ -33,9 +33,11 @@ sub draw()
         row.Push(m.controls.play)
         m.layout[0].Push("play")
     end if
-    m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 0, 0, true, "shuffle")
-    row.Push(m.controls.shuffle)
-    m.layout[0].Push("shuffle")
+    if libraryShuffles(m.episodes)
+        m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 0, 0, true, "shuffle")
+        row.Push(m.controls.shuffle)
+        m.layout[0].Push("shuffle")
+    end if
     uiRow(row, 96, y + 62, 20)
     m.controls.watched = uiButton(m.top, "watched", uiPick(m.allWatched, "Mark all unwatched", "Mark all watched"), "s", 0, 0, true)
     m.favorite = m.d.favorite

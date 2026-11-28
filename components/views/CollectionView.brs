@@ -30,7 +30,7 @@ sub onMovies(event as object)
     y = 476 + Int(title.boundingRect().height) + 12
     uiFacts(m.top, [{ text: collectionCaption(c) }], 96, y)
     y = y + 56
-    if m.movies.Count() > 0
+    if libraryShuffles(m.movies)
         m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 96, y, true, "shuffle")
         y = y + 88
     end if
@@ -54,7 +54,8 @@ sub onMovies(event as object)
     list.drawFocusFeedback = false
     list.observeFieldScoped("itemSelected", "onMovie")
     m.controls.movies = list
-    m.layout = [["shuffle", "movies"]]
+    m.layout = [["movies"]]
+    if m.controls.shuffle <> invalid then m.layout = [["shuffle", "movies"]]
     root = CreateObject("roSGNode", "ContentNode")
     addRows(root, m.movies)
     list.content = root

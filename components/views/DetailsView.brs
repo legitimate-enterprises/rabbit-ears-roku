@@ -341,8 +341,14 @@ sub drawShow(item as object)
         m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play")
         row.Push(m.controls.play)
     end if
-    m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 0, 0, false, "shuffle")
-    row.Push(m.controls.shuffle)
+    buttons = []
+    if nextEp <> invalid then buttons.Push("play")
+    if libraryShuffles(all)
+        m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 0, 0, false, "shuffle")
+        row.Push(m.controls.shuffle)
+        buttons.Push("shuffle")
+    end if
+    buttons.Append(["watched", "favorite"])
     m.controls.watched = uiButton(m.top, "watched", uiPick(m.allWatched, "Mark all unwatched", "Mark all watched"), "s", 0, 0, false, "check")
     row.Push(m.controls.watched)
     row.Push(favoriteControl(m.top))
@@ -373,8 +379,7 @@ sub drawShow(item as object)
         seasonRow.Push(id)
         sx = sx + 198
     end for
-    m.layout = [["play", "shuffle", "watched", "favorite"], seasonRow]
-    if nextEp = invalid then m.layout[0] = ["shuffle", "watched", "favorite"]
+    m.layout = [buttons, seasonRow]
     related = relatedRows(y + 430)
     castRow(y + 430 + related, related > 0)
     m.current = m.layout[0][0]

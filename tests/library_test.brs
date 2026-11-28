@@ -709,3 +709,9 @@ sub testStoredChipIsOneTheBarStillOffers()
     assertEqual(libraryStoredChip("youtube", false, "channels"), "channels")
     assertEqual(libraryStoredChip("youtube", false, "albums"), "videos")
 end sub
+
+sub testShuffleIsOfferedWhileSomethingCanPlay()
+    assertTrue(libraryShuffles([{ id: 1, unavailable: true }, { id: 2 }]))
+    assertTrue(not libraryShuffles([{ id: 1, unavailable: true }]), "every file missing")
+    assertTrue(not libraryShuffles([]), "nothing in it")
+end sub

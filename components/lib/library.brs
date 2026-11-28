@@ -668,6 +668,14 @@ function libraryNextUpRoute(e as object) as object
     return { to: "player", item: e.item, editionId: editionId }
 end function
 
+' Whether Shuffle is offered for items: one of them has a file.
+function libraryShuffles(items as object) as boolean
+    for each item in items
+        if item.unavailable = invalid or not item.unavailable then return true
+    end for
+    return false
+end function
+
 ' Shuffle's rows for items, the episodes of the show series or of one of
 ' its seasons, or with series invalid a collection's movies: every title
 ' whose files are not all missing, watched or not, as { id, title } in one
