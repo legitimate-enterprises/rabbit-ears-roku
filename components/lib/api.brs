@@ -214,7 +214,7 @@ function apiNames() as object
         "videoId", "videoToolbox", "watchFiles", "watchTogetherId"
         "anchorDate", "customOrder", "daysAfter", "daysBefore", "firstDate", "keywordIds", "lastDate"
         "occasionId", "sampleRateHz", "actingProfileId", "apiMax", "apiMin", "apiVersion", "changedAt", "createdBy"
-        "fileModifiedAt", "modifiedBy", "ownPlaylistId", "schemaMax", "schemaMin"
+        "fileModifiedAt", "modifiedBy", "ownPlaylistId", "schemaMax", "schemaMin", "appVersion", "minLength", "osVersion"
     ]
     for each name in names
         m.apiNames[LCase(name)] = name
