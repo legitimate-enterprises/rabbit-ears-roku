@@ -17,6 +17,13 @@ sub init()
     ' The last local check, as lib/home.brs reads it.
     m.global.addFields({ home: { url: "", at: 0 } })
     m.global.observeFieldScoped("cacheVersion", "onCached")
+    ' An ApiTask sets clientError to an error to report, and reportDue once
+    ' a request succeeded.
+    m.global.addField("clientError", "assocarray", true)
+    m.global.addField("reportDue", "boolean", true)
+    m.global.observeFieldScoped("clientError", "onClientError")
+    m.global.observeFieldScoped("reportDue", "onReportDue")
+    m.report = reportState()
     m.live = { cursor: "", waitMs: 1000 }
     m.stale = false
     m.liveTimer = m.top.CreateChild("Timer")
@@ -185,6 +192,26 @@ sub onPreferences(event as object)
     moved = liveHideMoved(m.global.me, r.data)
     m.global.me = r.data
     if moved then m.global.hideVersion = m.global.hideVersion + 1
+end sub
+
+' Only a signed-in device reports, and sends.
+sub onClientError(event as object)
+    if m.global.token = "" then return
+    now = CreateObject("roDateTime")
+    seconds = now.AsSeconds()
+    reportTake(m.report, event.getData(), reportUuid(seconds, now.GetMilliseconds(), CreateObject("roDeviceInfo").GetRandomUUID()), now.ToISOString(), seconds)
+end sub
+
+sub onReportDue()
+    if m.global.token = "" then return
+    batch = reportNext(m.report)
+    if batch = invalid then return
+    body = reportBody(CreateObject("roAppInfo").GetVersion(), CreateObject("roDeviceInfo").GetOSVersion(), batch)
+    netCall("reportClientErrors", {}, {}, body, "onErrorsSent")
+end sub
+
+sub onErrorsSent(event as object)
+    reportSent(m.report, event.getData().status)
 end sub
 
 ' Views read again what a refresh changed, as on a resync.

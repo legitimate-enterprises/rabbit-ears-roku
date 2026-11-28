@@ -4,17 +4,34 @@ sub init()
     m.top.functionName = "work"
 end sub
 
+' An error raised while answering, as a reply that lacks what the code
+' reads, is reported and answers as an unreadable reply. A success has the
+' scene send the errors it holds, after this answer and on its own task.
 sub work()
-    r = m.top.request
+    try
+        m.top.response = answer(m.top.request)
+        if m.top.response.ok = true and m.top.request.op <> "reportClientErrors" then m.global.reportDue = true
+        refresh()
+    catch e
+        reportError(e.message, reportTrace(e))
+        if m.top.response.Count() = 0 then m.top.response = { ok: false, status: 200, data: invalid, code: "http", message: "The server's answer could not be read." }
+    end try
+end sub
+
+' Hands the scene an error to report, with the load or operation asked as
+' its context.
+sub reportError(message as dynamic, detail as string)
+    context = m.top.request.load
+    if context = invalid then context = m.top.request.op
+    m.global.clientError = { context: context, message: message, detail: detail }
+end sub
+
+function answer(r as object) as object
     ' shortcut: cachefs: is RAM the system shares, evicts when another app
     ' needs it, and empties at reboot, so a launch after one waits on the
     ' server; no other Roku store holds more than the registry's 32 KB.
     m.cache = cacheContext("cachefs:/", cacheSlot, deliver, m.global.cacheExpired)
-    if r.load = invalid
-        m.top.response = send(r.op, r.params, r.query, r.body)
-        refresh()
-        return
-    end if
+    if r.load = invalid then return send(r.op, r.params, r.query, r.body)
     a = r.args
     if r.load = "home"
         result = loadHome(a)
@@ -69,9 +86,8 @@ sub work()
     else
         result = loadItem(a)
     end if
-    m.top.response = result
-    refresh()
-end sub
+    return result
+end function
 
 ' Asks the server behind the answers read from what is kept; the scene has
 ' views read again when any changed.
@@ -182,7 +198,9 @@ function send(op as string, params = {} as object, query = {} as object, body = 
             m.global.cacheExpired = m.cache.expired
         end if
     end if
-    return apiResult(reply.code, reply.text, reply.retryAfter)
+    r = apiResult(reply.code, reply.text, reply.retryAfter)
+    if reportWorth(op, r) then reportError(r.message, op + " " + r.status.ToStr() + " " + r.code)
+    return r
 end function
 
 ' The server's reply to one apiRequest with its waitMs.
@@ -700,7 +718,10 @@ function loadBif(a as object) as object
     bytes = CreateObject("roByteArray")
     bytes.ReadFile(file, 0, bifHeaderBytes(head))
     index = bifIndex(bytes)
-    if index = invalid then return apiResult(0, "")
+    if index = invalid
+        reportError("The previews could not be read.", "bif " + bytes.Count().ToStr() + " bytes")
+        return apiResult(0, "")
+    end if
     for n = 0 to index.frames.Count() - 1
         frame = index.frames[n]
         bytes.ReadFile(file, frame.offset, frame.length)

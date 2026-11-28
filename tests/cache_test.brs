@@ -167,7 +167,7 @@ end sub
 
 sub testAWriteThatNeverReachedTheServerOrOnlyAskedMarksNothing()
     assertTrue(not cacheMarks("putWatchState", -28), "never reached")
-    for each op in ["reportPlaybackPosition", "reportPlaybackEvent", "reportPlaybackThroughput", "updatePlaybackNetwork", "updatePlaybackDisplay", "updatePlaybackAudioRoute", "checkPlayability"]
+    for each op in ["reportPlaybackPosition", "reportPlaybackEvent", "reportPlaybackThroughput", "updatePlaybackNetwork", "updatePlaybackDisplay", "updatePlaybackAudioRoute", "checkPlayability", "reportClientErrors"]
         assertTrue(not cacheMarks(op, 204), op)
     end for
     assertTrue(cacheMarks("startPlayback", 201), "a session started")

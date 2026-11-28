@@ -25,11 +25,11 @@ end function
 
 ' Whether a write's answer of code has the next read of everything kept ask
 ' first: any the server sent, except to the player's periodic reports,
-' whose effect on watch state comes as a live event, and to the questions
-' asked by POST.
+' whose effect on watch state comes as a live event, to the questions
+' asked by POST, and to the app's error reports.
 function cacheMarks(op as string, code as integer) as boolean
     if code <= 0 then return false
-    return not { reportplaybackposition: true, reportplaybackevent: true, reportplaybackthroughput: true, updateplaybacknetwork: true, updateplaybackdisplay: true, updateplaybackaudioroute: true, checkplayability: true, startlocalcheck: true }.DoesExist(LCase(op))
+    return not { reportplaybackposition: true, reportplaybackevent: true, reportplaybackthroughput: true, updateplaybacknetwork: true, updateplaybackdisplay: true, updateplaybackaudioroute: true, checkplayability: true, startlocalcheck: true, reportclienterrors: true }.DoesExist(LCase(op))
 end function
 
 ' The reply to the GET req of op: the kept answer when there is one the

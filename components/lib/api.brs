@@ -79,6 +79,7 @@ function apiOperations() as object
         listStations: ["GET", "/stations"]
         getStation: ["GET", "/stations/{stationId}"]
         startStationPlayback: ["POST", "/stations/{stationId}/playback"]
+        reportClientErrors: ["POST", "/client-errors"]
     }
 end function
 
