@@ -329,6 +329,16 @@ function libraryBadge(item as object, states as object, progress as object) as s
     return unwatched.ToStr() + " new"
 end function
 
+' What a browse tab of kind shows in place of an empty chip's tiles; ""
+' for a chip that shows nothing.
+function libraryEmptyText(kind as string, chip as string) as string
+    text = { collections: "No collections yet.", playlists: "No playlists yet.", stations: "No stations yet.", videos: "No videos yet.", unwatched: "Nothing unwatched." }[chip]
+    if text <> invalid then return text
+    if kind = "movie" then return "No movies match."
+    if kind = "show" then return "No shows match."
+    return ""
+end function
+
 ' The browse tabs: Home, Favorites and Search always, and each of TV,
 ' Movies, Music and YouTube when kinds, the kinds of the server's libraries,
 ' has its own; every one while kinds is invalid, as before the server has

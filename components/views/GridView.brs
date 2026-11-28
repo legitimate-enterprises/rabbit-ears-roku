@@ -29,6 +29,7 @@ sub onParams()
     m.bar = m.top.CreateChild("Group")
     m.bar.translation = [0, 172]
     drawBar()
+    m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300 + barRowY())
     m.global.observeFieldScoped("stateVersion", "onListingVersion")
     m.global.observeFieldScoped("stationVersion", "onListingVersion")
     m.global.observeFieldScoped("playlistVersion", "onListingVersion")
@@ -180,6 +181,7 @@ sub fill()
         if done <> invalid then c.addFields({ progress: done })
     end for
     m.grid.content = root
+    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.chip), "")
 end sub
 
 ' The profile's playlists of this tab's kind or the collections it may see,
@@ -195,6 +197,8 @@ sub fillListing(items as object)
     root = CreateObject("roSGNode", "ContentNode")
     addTiles(root, m.items)
     m.grid.content = root
+    ' Until the chip's list has answered, an empty one is not known to be empty.
+    m.empty.text = uiPick(m.items.Count() = 0 and m.totals.DoesExist(m.chip), libraryEmptyText(m.top.params.kind, m.chip), "")
     if at > 0 and at < m.items.Count() then m.grid.jumpToItem = at
 end sub
 

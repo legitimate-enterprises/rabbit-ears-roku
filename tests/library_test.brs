@@ -665,3 +665,15 @@ sub testTileBadgeIsADotOrANewCount()
     assertEqual(libraryBadge({ id: 4, kind: "show" }, states, progress), "")
     assertEqual(libraryBadge({ id: 5, kind: "episode" }, states, progress), "", "only movies and shows are marked")
 end sub
+
+sub testEmptyListingsSayWhatIsMissing()
+    assertEqual(libraryEmptyText("movie", "all"), "No movies match.")
+    assertEqual(libraryEmptyText("show", "kids"), "No shows match.")
+    assertEqual(libraryEmptyText("movie", "collections"), "No collections yet.")
+    assertEqual(libraryEmptyText("show", "playlists"), "No playlists yet.")
+    assertEqual(libraryEmptyText("music", "stations"), "No stations yet.")
+    assertEqual(libraryEmptyText("youtube", "videos"), "No videos yet.")
+    assertEqual(libraryEmptyText("youtube", "unwatched"), "Nothing unwatched.")
+    assertEqual(libraryEmptyText("music", "albums"), "", "Music's own tabs say nothing")
+    assertEqual(libraryEmptyText("youtube", "channels"), "")
+end sub

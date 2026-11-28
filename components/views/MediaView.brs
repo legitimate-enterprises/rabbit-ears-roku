@@ -37,6 +37,7 @@ sub onParams()
         m.global.observeFieldScoped("stateVersion", "onStateVersion")
         drawBar()
     end if
+    m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300 + barRowY())
     load()
 end sub
 
@@ -178,6 +179,7 @@ sub fill(rest as dynamic)
     m.grid.content = root
     if m.keep <> invalid and m.keep > 0 and m.keep < m.items.Count() then m.grid.jumpToItem = m.keep
     m.keep = invalid
+    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.chip), "")
     countNote()
 end sub
 
