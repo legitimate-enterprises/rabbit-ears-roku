@@ -77,20 +77,32 @@ function musicStreamFormat(stream as object) as string
     return format
 end function
 
-' The queue index a step of 1 or -1 lands on: -1 past the end without
-' repeat; previous on the first song restarts it.
-function musicAdvance(index as integer, count as integer, repeat as boolean, stepBy as integer) as integer
+' The queue index a step of 1 or -1 lands on, under repeat "off", "all"
+' or "one": -1 past the end without repeat; previous on the first song
+' restarts it. Repeat one holds only a song that ended on its own, ended.
+function musicAdvance(index as integer, count as integer, repeat as string, stepBy as integer, ended = false as boolean) as integer
     if count = 0 then return -1
+    if ended and repeat = "one" then return index
     i = index + stepBy
     if i >= count
-        if repeat then return 0
+        if repeat <> "off" then return 0
         return -1
     end if
     if i < 0
-        if repeat then return count - 1
+        if repeat <> "off" then return count - 1
         return 0
     end if
     return i
+end function
+
+' What one press of Repeat moves to.
+function musicRepeatAfter(repeat as string) as string
+    return { off: "all", all: "one", one: "off" }[repeat]
+end function
+
+function musicRepeatLabel(repeat as string) as string
+    if repeat = "one" then return "Repeat one"
+    return "Repeat"
 end function
 
 ' What follows a song that would not play, from the failed reply r and the

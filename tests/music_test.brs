@@ -64,13 +64,27 @@ sub testStreamFormatFollowsWhatIsDelivered()
 end sub
 
 sub testAdvanceStopsAtTheEndUnlessRepeating()
-    assertEqual(musicAdvance(0, 3, false, 1), 1)
-    assertEqual(musicAdvance(2, 3, false, 1), -1)
-    assertEqual(musicAdvance(2, 3, true, 1), 0)
-    assertEqual(musicAdvance(1, 3, false, -1), 0)
-    assertEqual(musicAdvance(0, 3, false, -1), 0, "previous on the first restarts it")
-    assertEqual(musicAdvance(0, 3, true, -1), 2)
-    assertEqual(musicAdvance(0, 0, true, 1), -1, "an empty queue")
+    assertEqual(musicAdvance(0, 3, "off", 1), 1)
+    assertEqual(musicAdvance(2, 3, "off", 1), -1)
+    assertEqual(musicAdvance(2, 3, "all", 1), 0)
+    assertEqual(musicAdvance(1, 3, "off", -1), 0)
+    assertEqual(musicAdvance(0, 3, "off", -1), 0, "previous on the first restarts it")
+    assertEqual(musicAdvance(0, 3, "all", -1), 2)
+    assertEqual(musicAdvance(0, 0, "all", 1), -1, "an empty queue")
+end sub
+
+sub testRepeatOneHoldsOnlyASongThatEndsOnItsOwn()
+    assertEqual(musicAdvance(1, 3, "one", 1, true), 1, "ended")
+    assertEqual(musicAdvance(1, 3, "one", 1), 2, "Next moves on")
+    assertEqual(musicAdvance(2, 3, "one", 1), 0, "and wraps, as Repeat does")
+    assertEqual(musicAdvance(0, 3, "one", -1), 2)
+    assertEqual(musicAdvance(2, 3, "all", 1, true), 0)
+    assertEqual(musicAdvance(2, 3, "off", 1, true), -1)
+end sub
+
+sub testRepeatCyclesOffAllOne()
+    assertEqual([musicRepeatAfter("off"), musicRepeatAfter("all"), musicRepeatAfter("one")], ["all", "one", "off"])
+    assertEqual([musicRepeatLabel("off"), musicRepeatLabel("all"), musicRepeatLabel("one")], ["Repeat", "Repeat", "Repeat one"])
 end sub
 
 sub testShuffleKeepsTheCurrentSongFirst()

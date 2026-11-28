@@ -14,7 +14,7 @@ sub init()
     m.from = ""
     m.playlistId = invalid
     m.shuffle = false
-    m.repeat = false
+    m.repeat = "off"
     m.stream = invalid
     m.failures = 0
     m.station = invalid
@@ -96,7 +96,7 @@ sub onCommand(event as object)
     else if c.op = "shuffle"
         reorder(not m.shuffle)
     else if c.op = "repeat"
-        m.repeat = not m.repeat
+        m.repeat = musicRepeatAfter(m.repeat)
         publish()
     end if
 end sub
@@ -230,7 +230,7 @@ sub onState()
     if state = "finished" and m.station <> invalid
         onStationEnd()
     else if state = "finished"
-        jump(musicAdvance(m.index, m.queue.Count(), m.repeat, 1))
+        jump(musicAdvance(m.index, m.queue.Count(), m.repeat, 1, true))
     else if state = "error" and m.stream <> invalid
         ' The server moves down the plan, or answers 409 when none is left.
         netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, { kind: "client_failure", positionMs: nowMs(), reason: Left(m.audio.errorMsg + " (" + m.audio.errorCode.ToStr() + ")", 500) }, "onFailover")
@@ -395,7 +395,7 @@ sub publish()
     audio = invalid
     if m.stream <> invalid then audio = m.stream.audio
     if m.station <> invalid
-        m.top.now = { song: m.onAir.song, station: m.station.name, imageUrl: m.station.imageUrl, lines: m.onAir.lines, from: "", upNext: m.onAir.upNext, playing: true, shuffle: false, repeat: false, audio: audio }
+        m.top.now = { song: m.onAir.song, station: m.station.name, imageUrl: m.station.imageUrl, lines: m.onAir.lines, from: "", upNext: m.onAir.upNext, playing: true, shuffle: false, repeat: "off", audio: audio }
         return
     end if
     if m.index < 0

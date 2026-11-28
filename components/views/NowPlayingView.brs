@@ -90,7 +90,7 @@ sub draw()
         m.controls.stop = uiButton(m.top, "stop", "Stop", "s", x, 683, true, "stop")
     else
         m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", uiPick(now.shuffle, "p", "s"), 0, 0, true, "shuffle")
-        m.controls.repeat = uiButton(m.top, "repeat", "Repeat", uiPick(now.repeat, "p", "s"), 0, 0, true, "repeat")
+        m.controls.repeat = uiButton(m.top, "repeat", musicRepeatLabel(now.repeat), uiPick(now.repeat <> "off", "p", "s"), 0, 0, true, "repeat")
         m.controls.stop = uiButton(m.top, "stop", "Stop", "s", 0, 0, true, "stop")
         uiRow([m.controls.shuffle, m.controls.repeat, m.controls.stop], x, 683, 20)
     end if
