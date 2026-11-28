@@ -61,7 +61,9 @@ function facts(rows as object, x as integer, y as integer, bottom as integer, sh
             else
                 l = uiLabel(m.top, r[1], 26, false, "text", x + 220, y)
                 if r[2] <> invalid
-                    uiLabel(m.top, r[2], 26, true, r[3], x + 220 + l.boundingRect().width + 14, y)
+                    vx = x + 220 + l.boundingRect().width + 14
+                    v = uiLabel(m.top, r[2], 26, true, r[3], vx, y)
+                    uiLabel(m.top, " on this device", 26, false, "text", vx + v.boundingRect().width, y)
                 end if
                 y = y + 46
             end if
