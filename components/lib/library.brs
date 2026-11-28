@@ -189,6 +189,12 @@ function libraryWashColors(colors as dynamic) as object
     return out
 end function
 
+' An occasion's Home row: its first titles in the server's order for the
+' UTC day, so the row changes daily.
+function libraryOccasionRowQuery(occasionId as dynamic) as object
+    return { occasionId: occasionId, sort: "daily", limit: 20 }
+end function
+
 ' Whether the home load, as ApiTask's loadHome answers it, has no row and
 ' no hero to show.
 function libraryHomeEmpty(home as object) as boolean

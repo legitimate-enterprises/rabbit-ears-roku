@@ -350,7 +350,7 @@ function loadHome(a as object) as object
     r = send("listActiveOccasions", { profileId: a.profileId }, { date: formatToday() })
     if r.ok
         for each o in r.data.items
-            r = send("listItems", {}, { occasionId: o.id, limit: 20 })
+            r = send("listItems", {}, libraryOccasionRowQuery(o.id))
             if not r.ok then exit for
             active.Push(o)
             lists.Push(r.data.items)

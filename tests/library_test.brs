@@ -442,7 +442,7 @@ end sub
 sub testActiveOccasionsAskForTheDeviceDateAndEachOneItsTitles()
     r = apiRequest("listActiveOccasions", { profileId: 3 }, { date: "2026-12-05" })
     assertEqual(r.path, "/api/v2/profiles/3/occasions?date=2026-12-05")
-    assertEqual(apiRequest("listItems", {}, { occasionId: 8, limit: 20 }).path, "/api/v2/items?limit=20&occasionId=8")
+    assertEqual(apiRequest("listItems", {}, libraryOccasionRowQuery(8)).path, "/api/v2/items?limit=20&occasionId=8&sort=daily")
 end sub
 
 sub testCrewLinesGroupEachJobInCreditOrder()
