@@ -1,9 +1,5 @@
 sub init()
-    m.profile = invalid
-    for each p in m.global.me.profiles
-        if p.id = m.global.profileId then m.profile = p
-    end for
-    if m.profile = invalid then m.profile = m.global.me.account
+    readProfile()
     m.tabs = libraryTabs(sectionsRead())
     m.global.observeFieldScoped("libraryVersion", "onLibraryVersion")
     m.global.observeFieldScoped("hideVersion", "onHideChanged")
@@ -13,6 +9,7 @@ sub init()
     m.hideError = ""
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("serverName", "onServerName")
+    m.global.observeFieldScoped("me", "onMe")
     m.page = m.top.CreateChild("Group")
     m.bar = m.top.CreateChild("Group")
     show(0)
@@ -53,6 +50,25 @@ sub onLibraries(event as object)
     end for
     show(m.tab)
     if m.onBar then focusBar() else focusPage()
+end sub
+
+sub readProfile()
+    m.profile = invalid
+    for each p in m.global.me.profiles
+        if p.id = m.global.profileId then m.profile = p
+    end for
+    if m.profile = invalid then m.profile = m.global.me.account
+end sub
+
+' The bar follows the profile's name and color as the household changes;
+' signing out empties me.
+sub onMe()
+    if uiDetached()
+        m.global.unobserveFieldScoped("me")
+    else if m.global.me.profiles <> invalid
+        readProfile()
+        drawBar()
+    end if
 end sub
 
 sub onServerName()

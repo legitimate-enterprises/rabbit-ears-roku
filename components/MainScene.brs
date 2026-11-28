@@ -158,14 +158,17 @@ sub tell(events as object)
     if liveNames(events, "household") then netCall("getMe", {}, {}, invalid, "onPreferences")
 end sub
 
-' A profile's Hide kids' content saved on another device applies here as
-' the profile menu's own toggle does: the tabs rebuild as the server now answers.
+' The household as another device left it: names, colors, PINs and new
+' profiles show at once. A profile's Hide kids' content saved there applies
+' here as the profile menu's own toggle does: the tabs rebuild as the server
+' now answers.
 sub onPreferences(event as object)
     r = event.getData()
     if not r.ok or m.global.locked or m.global.me.activeProfileId = invalid then return
-    if not liveHideMoved(m.global.me, r.data) then return
+    if r.data.activeProfileId <> m.global.me.activeProfileId then return
+    moved = liveHideMoved(m.global.me, r.data)
     m.global.me = r.data
-    m.global.hideVersion = m.global.hideVersion + 1
+    if moved then m.global.hideVersion = m.global.hideVersion + 1
 end sub
 
 ' Views read again what a refresh changed, as on a resync.
