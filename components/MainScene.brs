@@ -75,9 +75,9 @@ sub onMe(event as object)
         root("SignInView", {})
     else
         d = CreateObject("roSGNode", "StandardMessageDialog")
-        d.title = "Can't reach the server"
+        d.title = "Can't reach your server"
         d.message = [m.global.server]
-        d.buttons = ["Try again", "Sign in again"]
+        d.buttons = ["Try again", "Sign out"]
         d.observeFieldScoped("buttonSelected", "onRetry")
         m.top.dialog = d
         beacons("StandardMessageDialog")
@@ -98,6 +98,8 @@ sub onRetry(event as object)
     if event.getData() = 0
         netCall("getMe", {}, {}, invalid, "onMe")
     else
+        ' The server can't be told, so this device forgets its token alone.
+        sessionClear()
         root("SignInView", {})
     end if
 end sub
