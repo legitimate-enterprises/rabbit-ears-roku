@@ -132,3 +132,12 @@ function stationOnNowProgress(onAir as object) as dynamic
     if done > 1 then done = 1.0
     return done
 end function
+
+' A tile's caption lines, with the Smart mark closing the last.
+function stationTileLines(s as object) as object
+    lines = stationLines(s.kind, s.onAir)
+    if s.smart = invalid or not s.smart then return lines
+    if lines.Count() = 0 then return ["Smart"]
+    lines[lines.Count() - 1] = smartCaption(lines[lines.Count() - 1], true)
+    return lines
+end function

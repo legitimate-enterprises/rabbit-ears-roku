@@ -1,18 +1,24 @@
 ' A profile's playlists and those shared with it as the TV plays them; TVs
 ' never edit them.
 
+' A caption's mark for a list whose contents come from rules.
+function smartCaption(text as string, smart as dynamic) as string
+    if smart = invalid or not smart then return text
+    return formatParts([text, "Smart"])
+end function
+
 ' 48 songs, 12 episodes, 3 movies: what the play order holds, and whose it
 ' is when someone else's.
 function playlistCaption(p as object) as string
     noun = { music: "song", tv: "episode", movies: "movie" }[p.kind]
     text = formatCountOf(p.itemCount, noun)
     if p.access <> invalid and p.access <> "owner" and p.ownerName <> invalid then text = text + " · Shared by " + p.ownerName
-    return text
+    return smartCaption(text, p.smart)
 end function
 
 ' 3 movies: what a collection holds for this profile.
 function collectionCaption(c as object) as string
-    return formatCountOf(c.movieCount, "movie")
+    return smartCaption(formatCountOf(c.movieCount, "movie"), c.smart)
 end function
 
 ' Whether the household put the collection's movies in its own order; the

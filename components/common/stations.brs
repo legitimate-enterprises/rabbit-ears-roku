@@ -2,12 +2,12 @@
 ' A tile tunes in; TVs have no station page.
 
 ' The art of what is on, else of what is next, else the plain tile with
-' the station's name; captioned by stationLines.
+' the station's name; captioned by stationTileLines.
 function stationTile(s as object, w as integer, h as integer, homeRow = false as boolean) as object
     c = CreateObject("roSGNode", "ContentNode")
     c.title = s.name
     if homeRow then c.title = stationOnNowName(s)
-    lines = stationLines(s.kind, s.onAir)
+    lines = stationTileLines(s)
     if lines.Count() > 0 then c.shortDescriptionLine1 = lines[0]
     if lines.Count() > 1 then c.shortDescriptionLine2 = lines[1]
     art = stationArt(s.onAir)

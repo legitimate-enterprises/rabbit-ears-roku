@@ -142,3 +142,10 @@ sub testHomesOnNowBarIsTheLivePositionOverTheProgramsLength()
     now.durationMs = 0
     assertEqual(stationOnNowProgress({ status: "on_air", positionMs: 0, now: now }), invalid, "no length")
 end sub
+
+sub testSmartStationMarksItsLastCaptionLine()
+    onAir = { status: "off_air", next: invalid }
+    assertEqual(stationTileLines({ kind: "movies", onAir: onAir, smart: true }), ["Off the air · Smart"])
+    assertEqual(stationTileLines({ kind: "movies", onAir: onAir, smart: false }), ["Off the air"])
+    assertEqual(stationTileLines({ kind: "movies", onAir: { status: "on_air" }, smart: true }), ["Smart"])
+end sub

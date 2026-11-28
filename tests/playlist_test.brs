@@ -120,3 +120,11 @@ sub testPlayOrderRowsCarryTheirEdition()
     assertEqual(r.playables[0].editionId, 32, "the row's edition plays")
     assertEqual(r.playables[1].editionId, invalid, "none named: the server's default")
 end sub
+
+sub testSmartListsAreMarkedInTheirCaption()
+    assertEqual(playlistCaption({ kind: "music", itemCount: 48, smart: true }), "48 songs · Smart")
+    assertEqual(playlistCaption({ kind: "tv", itemCount: 12, access: "read", ownerName: "Ana", smart: true }), "12 episodes · Shared by Ana · Smart")
+    assertEqual(playlistCaption({ kind: "music", itemCount: 48, smart: false }), "48 songs")
+    assertEqual(collectionCaption({ movieCount: 3, smart: true }), "3 movies · Smart")
+    assertEqual(collectionCaption({ movieCount: 3, smart: false }), "3 movies")
+end sub
