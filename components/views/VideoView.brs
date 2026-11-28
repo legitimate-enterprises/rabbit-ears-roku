@@ -48,8 +48,12 @@ sub redraw()
     still = uiArt(m.top, v, "poster", 96, 96, 640, 360, "", "video")
     uiProgress(still, 0, 354, 640, libraryResumeFraction({ item: v, state: v, video: true }))
     x = 792
-    uiRound(m.top, v.channelId, x, 96, 36, "channel", m.global.server + libraryChannelArtPath(v))
-    uiLabel(m.top, v.channelTitle, 28, true, "accent", x + 48, 98)
+    ' The channel's name opens its page.
+    link = uiPanel(m.top, "channel", 12, x - 12, 88, 0, 52, "ground")
+    uiRound(link, v.channelId, 12, 8, 36, "channel", m.global.server + libraryChannelArtPath(v))
+    name = uiLabel(link, v.channelTitle, 28, true, "accent", 60, 10)
+    link.GetChild(0).width = 72 + Int(name.boundingRect().width)
+    m.rings.channel.width = link.GetChild(0).width + 20
     title = uiLabel(m.top, v.title, 68, true, "text", x, 140, 1032)
     title.maxLines = 2
     y = 140 + Int(title.boundingRect().height) + 12
@@ -71,6 +75,7 @@ sub redraw()
     after = dismissButtons(v)
     after.Push(favoriteControl(m.top))
     extra = togetherRow(row, x, y + 62, 1000, after)
+    m.layout.Unshift(["channel"])
     y = y + 178 + extra
     if v.overview <> invalid
         l = uiLabel(m.top, v.overview, 28, false, "sub", x, y, 1000)
@@ -152,6 +157,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         favoriteToggle("video", v.id)
     else if key = "OK" and m.current = "watched"
         netCall("putWatchState", { profileId: m.global.profileId, itemId: v.id }, {}, { watched: not v.watched, positionMs: 0 }, "onMarked")
+    else if key = "OK" and m.current = "channel"
+        m.top.navigate = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
     else if key = "OK" and Left(m.current, 1) = "m"
         m.top.navigate = { to: "details", view: "VideoView", video: m.d.more[m.current.Mid(1).ToInt()] }
     else
