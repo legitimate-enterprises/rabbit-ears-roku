@@ -32,3 +32,9 @@ sub testUnlockErrorsReadAsTheAppleBoardsWord()
     assertEqual(profileUnlockError({ ok: false, status: 403, code: "pin_required", message: "needs" }), "This profile needs its PIN.")
     assertEqual(profileUnlockError({ ok: false, status: 0, code: "network", message: "Can't reach the server." }), "Can't reach the server.")
 end sub
+
+sub testAFailedHideSaysWhyUnderIt()
+    rows = profilePreferences(false, { remember: false, skipPin: false }, "Can't reach the server.")
+    assertEqual([rows[0].detail, rows[0].detailTone], ["Can't reach the server.", "accent"])
+    assertEqual(profilePreferences(false, { remember: false, skipPin: false })[0].detailTone, invalid)
+end sub

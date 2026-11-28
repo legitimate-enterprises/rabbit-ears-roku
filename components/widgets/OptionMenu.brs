@@ -34,7 +34,9 @@ sub draw()
             uiLabel(row, o.label, 26, true, "text", 62, 22)
         else
             uiLabel(row, o.label, 26, true, "text", 62, 8)
-            uiLabel(row, o.detail, 24, false, "sub", 62, 40)
+            tone = "sub"
+            if o.detailTone <> invalid then tone = o.detailTone
+            uiLabel(row, o.detail, 24, false, tone, 62, 40)
         end if
         if o.verdict <> invalid
             v = uiLabel(row, o.verdict, 24, true, o.tone, 0, 0, 0)

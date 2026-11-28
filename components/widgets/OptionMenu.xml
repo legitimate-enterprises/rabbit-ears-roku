@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The boards' menus: rows of { label, detail, verdict, tone, checked, disabled }. OK sets chosen to the row index; back sets cancelled. Rows past maxHeight scroll. -->
+<!-- The boards' menus: rows of { label, detail, detailTone, verdict, tone, checked, disabled }. OK sets chosen to the row index; back sets cancelled. Rows past maxHeight scroll. -->
 <component name="OptionMenu" extends="Group">
     <script type="text/brightscript" uri="OptionMenu.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />

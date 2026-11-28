@@ -10,6 +10,7 @@ sub init()
     m.views = {}
     m.tab = 0
     m.onBar = false
+    m.hideError = ""
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("serverName", "onServerName")
     m.page = m.top.CreateChild("Group")
@@ -155,7 +156,7 @@ end sub
 ' Back from Preferences returns to the profile menu.
 sub openPreferences()
     m.prefs = true
-    showMenu("Preferences", profilePreferences(libraryHides(m.global.me.profiles, m.profile.id), rememberRead(m.global.me)))
+    showMenu("Preferences", profilePreferences(libraryHides(m.global.me.profiles, m.profile.id), rememberRead(m.global.me), m.hideError))
 end sub
 
 sub showMenu(heading as string, options as object)
@@ -197,9 +198,15 @@ sub onProfileChosen(event as object)
 end sub
 
 ' The profile keeps the choice, and every tab loads again as the server now
-' answers; a failed save leaves the menu as it was.
+' answers; a failed save leaves the toggle as it was and says why under it.
 sub onHideSaved(event as object)
-    if not event.getData().ok then return
+    r = event.getData()
+    m.hideError = ""
+    if not r.ok
+        m.hideError = r.message
+        if m.menu <> invalid and m.prefs then openPreferences()
+        return
+    end if
     who = m.global.me
     for each p in who.profiles
         if p.id = m.profile.id then p.AddReplace("hideKidsContent", m.hide)
