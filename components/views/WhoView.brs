@@ -3,6 +3,7 @@ sub init()
     m.global.observeFieldScoped("serverName", "brandUpdate")
     m.pin = ""
     m.pinFor = invalid
+    m.error = invalid
     draw()
     ' Until a profile is picked the server answers this device nothing
     ' but the picker's own calls.
@@ -21,6 +22,7 @@ sub ask(p as object)
     m.pinFor = p
     m.pin = ""
     m.pinError = invalid
+    m.pinLocked = false
     m.current = "5"
     draw()
 end sub
@@ -81,6 +83,11 @@ sub draw()
         if m.global.me.household <> invalid and p.id = m.global.me.household.adultId then owner = p.name
     end for
     line = uiLabel(m.top, "This TV is in " + owner + "'s household.", 26, false, "dim", 0, 0)
+    if m.error <> invalid
+        e = uiLabel(m.top, m.error, 28, false, "accent", 0, 730)
+        e.width = 1920
+        e.horizAlign = "center"
+    end if
     m.controls.switch = uiButton(m.top, "switch", "Sign in as someone else", "s", 0, 0, true)
     w = line.boundingRect().width + 28 + m.controls.switch.boundingRect().width
     uiRow([line, m.controls.switch], (1920 - w) \ 2, 790, 28)
@@ -111,6 +118,7 @@ sub pad()
         for c = 0 to 2
             k = keys[r][c]
             key = uiPanel(dialog, k, 14, 56 + c * 154, 324 + r * 98, 140, 84, "glass")
+            if m.pinLocked then key.opacity = 0.45
             if k = "delete"
                 uiImage(key, "backspace.png", 52, 24, 36, 36, uiColor("text"))
             else
@@ -123,14 +131,20 @@ sub pad()
         end for
     end for
     note = "Forgot it? An adult in your household can reset it."
-    if m.pinError <> invalid then note = m.pinError
-    l = uiLabel(dialog, note, 24, false, "dim", 56, 724, 448)
+    tone = "dim"
+    if m.pinError <> invalid
+        note = m.pinError
+        tone = "accent"
+    end if
+    l = uiLabel(dialog, note, 24, false, tone, 56, 724, 448)
     l.horizAlign = "center"
     m.layout = keys
     if m.controls[m.current] = invalid then m.current = "5"
 end sub
 
 sub unlock(p as object, pin as string)
+    m.choosing = p
+    m.error = invalid
     body = {}
     if pin <> "" then body = { pin: pin }
     netCall("unlockProfile", { profileId: p.id }, {}, body, "onUnlocked")
@@ -142,20 +156,29 @@ sub onUnlocked(event as object)
         netCall("getMe", {}, {}, invalid, "onMe")
         return
     end if
+    ' The server has the last word: a PIN set since the list loaded asks for it.
+    if m.pinFor = invalid and r.code = "pin_required"
+        ask(m.choosing)
+        return
+    end if
     m.pin = ""
-    if r.code = "pin_locked"
-        m.pinError = "Too many wrong PINs. Try again in 15 minutes."
-    else if r.status = 403
-        m.pinError = "That PIN is wrong."
+    if m.pinFor = invalid
+        m.error = profileUnlockError(r)
     else
-        m.pinError = r.message
+        m.pinError = profileUnlockError(r)
+        m.pinLocked = r.code = "pin_locked"
     end if
     draw()
 end sub
 
 sub onMe(event as object)
     r = event.getData()
-    if not r.ok then return
+    if not r.ok
+        m.pinFor = invalid
+        m.error = r.message
+        draw()
+        return
+    end if
     m.global.me = r.data
     m.global.profileId = r.data.activeProfileId
     m.global.locked = false
@@ -166,6 +189,7 @@ sub onSelect(id as string)
     if id = "switch"
         netCall("signOut", {}, {}, invalid, "onSignedOut")
     else if m.pinFor <> invalid
+        if m.pinLocked then return
         if id = "delete"
             if m.pin <> "" then m.pin = Left(m.pin, Len(m.pin) - 1)
         else if id = "done"
@@ -173,6 +197,8 @@ sub onSelect(id as string)
             return
         else if Len(m.pin) < 4
             m.pin = m.pin + id
+            ' The fourth digit submits, as OK does.
+            if Len(m.pin) = 4 then unlock(m.pinFor, m.pin)
         end if
         draw()
     else

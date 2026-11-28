@@ -25,3 +25,10 @@ sub testSkipPinOnlyWhileRemembered()
     assertEqual(labels(rows), ["Hide kids' content", "Remember profile"])
     assertEqual([rows[0].checked, rows[1].checked], [false, false])
 end sub
+
+sub testUnlockErrorsReadAsTheAppleBoardsWord()
+    assertEqual(profileUnlockError({ ok: false, status: 403, code: "pin_locked", message: "locked" }), "Too many tries. Try again in 15 minutes.")
+    assertEqual(profileUnlockError({ ok: false, status: 403, code: "forbidden", message: "no" }), "Wrong PIN.")
+    assertEqual(profileUnlockError({ ok: false, status: 403, code: "pin_required", message: "needs" }), "This profile needs its PIN.")
+    assertEqual(profileUnlockError({ ok: false, status: 0, code: "network", message: "Can't reach the server." }), "Can't reach the server.")
+end sub
