@@ -222,3 +222,17 @@ sub testTraceNamesWhereItFailed()
     assertEqual(reportTrace(e), "error 236 at loaddetails (pkg:/components/tasks/ApiTask.brs:523) < work (pkg:/components/tasks/ApiTask.brs:20)")
     assertEqual(reportTrace({ number: 1, message: "x" }), "error 1")
 end sub
+
+sub testANewTokenForgetsWhatTheLastOneHeld()
+    state = reportState()
+    took(state, shown("in flight"))
+    reportNext(state)
+    took(state, shown("held"))
+    reportForget(state)
+    assertEqual([state.held.Count(), state.sending], [0, invalid], "nothing held or in flight")
+    ' The old batch's answer, even one that would keep it, brings nothing back.
+    reportSent(state, 503)
+    assertEqual(state.held.Count(), 0, "after the old answer")
+    assertTrue(took(state, shown("held")), "the same error is taken again for the new session")
+    assertEqual(reportNext(state).Count(), 1)
+end sub

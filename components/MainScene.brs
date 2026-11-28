@@ -23,6 +23,7 @@ sub init()
     m.global.addField("reportDue", "boolean", true)
     m.global.observeFieldScoped("clientError", "onClientError")
     m.global.observeFieldScoped("reportDue", "onReportDue")
+    m.global.observeFieldScoped("token", "onToken")
     m.report = reportState()
     m.live = { cursor: "", waitMs: 1000 }
     m.stale = false
@@ -208,6 +209,13 @@ sub onReportDue()
     if batch = invalid then return
     body = reportBody(CreateObject("roAppInfo").GetVersion(), CreateObject("roDeviceInfo").GetOSVersion(), batch)
     netCall("reportClientErrors", {}, {}, body, "onErrorsSent")
+end sub
+
+' Signing out, being signed out by the server, and signing in anew all
+' change the token.
+sub onToken()
+    reportForget(m.report)
+    netDrop("onErrorsSent")
 end sub
 
 sub onErrorsSent(event as object)

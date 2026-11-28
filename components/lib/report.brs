@@ -72,6 +72,15 @@ sub reportSent(state as object, status as integer)
     state.sending = invalid
 end sub
 
+' Once the token is cleared or replaced, nothing taken under the last one
+' goes with the next, which may be another server or household; the batch
+' in flight has its answer ignored. The hourly count stays.
+sub reportForget(state as object)
+    state.held = []
+    state.sending = invalid
+    state.seen = {}
+end sub
+
 ' reportClientErrors' body. app is roAppInfo's major.minor.build and os is
 ' roDeviceInfo's GetOSVersion().
 function reportBody(app as string, os as object, entries as object) as object
