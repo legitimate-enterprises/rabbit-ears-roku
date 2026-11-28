@@ -104,7 +104,7 @@ sub draw()
     uiRect(m.bar, 0, 0, m.barWidth, 8, "0xFFFFFF40")
     m.fill = uiRect(m.bar, 0, 0, 0, 8, uiColor("accent"))
     if now.station <> invalid
-        uiLabel(m.top, "The station sets the order. Songs cannot be skipped.", 26, false, "sub", 96, 824)
+        uiLabel(m.top, "On " + now.station + ". The station sets the order; songs cannot be skipped.", 26, false, "sub", 96, 824, 1012)
     else
         m.knob = m.bar.CreateChild("Group")
         m.knob.focusable = true
