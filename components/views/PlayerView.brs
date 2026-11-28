@@ -388,10 +388,16 @@ sub drawOverlay()
     m.rings = {}
     uiRect(m.overlay, 0, 0, 1920, 260, "0x00000080")
     uiImage(m.overlay, "fade.png", 0, 640, 1920, 440, "0x000000FF")
-    uiLabel(m.overlay, m.info.title, 44, true, "text", 96, 72)
-    subtitle = m.info.subtitle
-    if m.tg <> invalid and m.tg.status = "joined" and not m.tg.playing then subtitle = uiPick(subtitle = "", "Paused", subtitle + " · Paused")
-    uiLabel(m.overlay, subtitle, 28, false, "sub", 96, 130)
+    title = uiLabel(m.overlay, m.info.title, 44, true, "text", 96, 72)
+    m.pausedTag = m.overlay.CreateChild("Group")
+    m.pausedTag.translation = [96 + Int(title.boundingRect().width) + 24, 80]
+    tag = uiShape(m.pausedTag, 12, 0, 0, 0, 40, uiColor("tag"))
+    l = uiLabel(m.pausedTag, "Paused", 24, true, "text", 14, 0)
+    l.height = 40
+    l.vertAlign = "center"
+    tag.width = Int(l.boundingRect().width) + 28
+    markPaused()
+    uiLabel(m.overlay, m.info.subtitle, 28, false, "sub", 96, 130)
     m.clock = uiLabel(m.overlay, "", 28, false, "text", 96, 888)
     m.left = uiLabel(m.overlay, "", 28, false, "text", 1824 - 120, 888)
     m.left.width = 120
@@ -453,7 +459,16 @@ end sub
 
 ' The clock, remaining time and the bar, at the scrub position while
 ' scrubbing.
+' Paused shows beside the title while playback is paused or scrubbing, and
+' in a Watch together while it is paused for both.
+sub markPaused()
+    if m.pausedTag = invalid then return
+    together = m.tg <> invalid and m.tg.status = "joined" and not m.tg.playing
+    m.pausedTag.visible = playerPaused(m.video.state, m.hold) or m.scrub <> invalid or together
+end sub
+
 sub tick()
+    markPaused()
     if m.clock = invalid then return
     duration = m.video.duration
     if m.station <> invalid then duration = m.info.durationMs / 1000
@@ -490,6 +505,7 @@ end sub
 sub onState()
     state = m.video.state
     m.loading.visible = state = "buffering"
+    markPaused()
     if state = "playing"
         m.played = true
         if m.hold
