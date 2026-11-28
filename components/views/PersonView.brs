@@ -5,6 +5,7 @@ sub init()
     m.controls = {}
     m.rings = {}
     m.layout = []
+    m.global.observeFieldScoped("stateVersion", "onStateVersion")
 end sub
 
 sub load()
@@ -84,3 +85,28 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+' Resume bars follow the profile's state, as after playback; a view the
+' router dropped stops listening.
+sub onStateVersion()
+    if uiDetached()
+        m.global.unobserveFieldScoped("stateVersion")
+    else if m.controls.grid <> invalid
+        netLoad("decor", { profileId: m.global.profileId }, "onDecor")
+    end if
+end sub
+
+' The rows drawn again with the states read, keeping the one in focus.
+sub onDecor(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.states = r.data.states
+    m.progress = r.data.progress
+    list = m.controls.grid
+    at = list.itemFocused
+    root = CreateObject("roSGNode", "ContentNode")
+    list.content = root
+    addTiles(m.items)
+    list.content = root
+    if at > 0 then list.jumpToItem = at
+end sub

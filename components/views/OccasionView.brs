@@ -6,6 +6,7 @@ sub init()
     m.controls = {}
     m.rings = {}
     m.layout = []
+    m.global.observeFieldScoped("stateVersion", "onStateVersion")
 end sub
 
 sub load()
@@ -84,4 +85,28 @@ end function
 
 sub onTitle(event as object)
     m.top.navigate = { to: "details", item: m.titles[event.getData()] }
+end sub
+
+' Resume bars follow the profile's state, as after playback; a view the
+' router dropped stops listening.
+sub onStateVersion()
+    if uiDetached()
+        m.global.unobserveFieldScoped("stateVersion")
+    else if m.controls.titles <> invalid
+        netLoad("decor", { profileId: m.global.profileId }, "onDecor")
+    end if
+end sub
+
+' The rows drawn again with the states read, keeping the one in focus.
+sub onDecor(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.states = r.data.states
+    m.progress = r.data.progress
+    list = m.controls.titles
+    at = list.itemFocused
+    root = CreateObject("roSGNode", "ContentNode")
+    addRows(root, m.titles)
+    list.content = root
+    if at > 0 then list.jumpToItem = at
 end sub
