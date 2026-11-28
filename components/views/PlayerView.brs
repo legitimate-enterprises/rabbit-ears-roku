@@ -969,6 +969,8 @@ sub toggle(play as boolean)
         m.video.control = "pause"
     end if
     syncLocal(play, nowMs())
+    ' A pause tells the server where it stopped at once, not at the next report.
+    if not play and m.stream <> invalid then netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: nowMs(), paused: true }, "onReported")
 end sub
 
 ' Once a second: a poll that answered with no change, or failed, goes
