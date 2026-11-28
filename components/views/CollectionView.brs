@@ -95,6 +95,11 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.controls.movies = invalid then return false
+    if itemMenuKey(key) then return true
+    if key = "options" and m.current = "movies"
+        itemMenu(itemMenuTitle(m.movies[m.controls.movies.itemFocused], m.states, {}))
+        return true
+    end if
     if key = "OK" and m.current = "shuffle"
         if not m.shuffling then netLoad("rest", { op: "listCollectionMovies", params: { collectionId: m.top.params.collection.id }, query: {}, offset: 0 }, "onShuffle")
         m.shuffling = true

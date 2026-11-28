@@ -11,7 +11,7 @@ end sub
 sub load()
     o = m.top.params.occasion
     wash(libraryWash(o.colors, o.wash))
-    netLoad("list", { op: "listItems", params: {}, query: { occasionId: o.id }, statesFor: m.global.profileId }, "onTitles")
+    netLoad("list", { op: "listItems", params: {}, query: { occasionId: o.id }, statesFor: m.global.profileId, progressFor: m.global.profileId }, "onTitles")
 end sub
 
 ' Static, and drawn first so every control sits over it.
@@ -31,6 +31,7 @@ sub onTitles(event as object)
     o = m.top.params.occasion
     m.titles = r.data
     m.states = r.states
+    m.progress = r.progress
     title = uiLabel(m.top, o.name, 60, true, "text", 96, 96, 560)
     title.maxLines = 2
     if m.titles.Count() = 0
@@ -70,6 +71,16 @@ sub addRows(root as object, titles as object)
         if done <> invalid then n.addFields({ progress: done })
     end for
 end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press or m.controls.titles = invalid then return false
+    if itemMenuKey(key) then return true
+    if key = "options" and m.current = "titles"
+        itemMenu(itemMenuTitle(m.titles[m.controls.titles.itemFocused], m.states, m.progress))
+        return true
+    end if
+    return false
+end function
 
 sub onTitle(event as object)
     m.top.navigate = { to: "details", item: m.titles[event.getData()] }

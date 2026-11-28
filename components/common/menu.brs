@@ -117,6 +117,8 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
         toPlayer = toDetails
     end if
     standing = libraryStanding(item, states, progress)
+    ' A show the progress lacks has had nothing played: all of it is unwatched.
+    if item.kind = "show" and progress[item.id.ToStr()] = invalid then standing.unwatched = 1
     inProgress = item.kind <> "show" and item.kind <> "season" and standing.inProgress
     return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: toPlayer, open: toDetails, favorite: favorite }
 end function

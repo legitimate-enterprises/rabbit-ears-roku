@@ -41,6 +41,7 @@ sub work()
         result.rest = apiNextBatch(a.op, a.params, a.query, result.nextOffset)
         ' The profile's states cover every later batch too.
         if a.statesFor <> invalid and result.ok then result.states = decorStates(a.statesFor)
+        if a.progressFor <> invalid and result.ok then result.progress = decorProgress(a.progressFor)
     else if r.load = "decor"
         result = done({ states: decorStates(a.profileId), progress: decorProgress(a.profileId) })
     else if r.load = "rest"

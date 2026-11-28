@@ -14,7 +14,7 @@ sub load()
     name.maxLines = 2
     m.below = 110 + Int(name.boundingRect().height) + 20
     m.note = uiLabel(m.top, "", 30, false, "dim", 296, m.below)
-    netLoad("list", { op: "listItems", params: {}, query: { personId: p.id }, statesFor: m.global.profileId }, "onItems")
+    netLoad("list", { op: "listItems", params: {}, query: { personId: p.id }, statesFor: m.global.profileId, progressFor: m.global.profileId }, "onItems")
 end sub
 
 sub onItems(event as object)
@@ -24,6 +24,7 @@ sub onItems(event as object)
         return
     end if
     m.items = r.data
+    m.progress = r.progress
     m.states = r.states
     if m.items.Count() = 0
         m.note.text = formatCountOf(0, "title")
@@ -73,3 +74,13 @@ end sub
 sub onPick(event as object)
     m.top.navigate = { to: "details", item: m.items[event.getData()] }
 end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press or m.controls.grid = invalid then return false
+    if itemMenuKey(key) then return true
+    if key = "options" and m.current = "grid" and m.items.Count() > 0
+        itemMenu(itemMenuTitle(m.items[m.controls.grid.itemFocused], m.states, m.progress))
+        return true
+    end if
+    return false
+end function
