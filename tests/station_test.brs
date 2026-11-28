@@ -18,13 +18,17 @@ end sub
 sub testBetweenProgramsSaysWhatIsNext()
     onAir = { status: "between_programs", next: stationMovie("Moon Pie", "2026-11-13T21:00:00Z", "2026-11-13T22:30:00Z") }
     assertEqual(stationLines("tv", onAir), ["Up next at 4:00 PM: Moon Pie"])
-    assertEqual(stationLines("tv", { status: "between_programs" }), [], "nothing scheduled")
+    assertEqual(stationLines("tv", { status: "between_programs" }), ["Off the air"], "nothing scheduled")
 end sub
 
 sub testOffScheduleSaysWhenItIsBack()
     onAir = { status: "off_schedule", next: stationMovie("Moon Pie", "2026-11-21T03:00:00Z", "2026-11-21T04:30:00Z") }
     assertEqual(stationLines("movies", onAir), ["Back Friday at 10:00 PM"])
     assertEqual(stationLines("music", onAir), ["Back Friday at 10:00 PM"], "music keeps the time")
+    assertEqual(stationLines("movies", onAir, stationSeconds("2026-11-20T14:00:00Z")), ["Back today at 10:00 PM"], "9 AM the same day in New York")
+    assertEqual(stationLines("movies", onAir, stationSeconds("2026-11-21T02:00:00Z")), ["Back today at 10:00 PM"], "9 PM, the next UTC day, still Friday here")
+    assertEqual(stationLines("movies", onAir, stationSeconds("2026-11-20T04:00:00Z")), ["Back Friday at 10:00 PM"], "Thursday night")
+    assertEqual(stationLines("movies", { status: "off_schedule" }), ["Off the air"])
 end sub
 
 sub testMusicNextHasNoTime()
@@ -86,7 +90,7 @@ end sub
 
 sub testNothingScheduledNeverAsksAgain()
     p = stationNext("tv", { onAir: { status: "between_programs" } }, stationSeconds("2026-11-15T17:00:00Z"))
-    assertEqual(p, { mode: "between_programs", askIn: -1, lines: [] })
+    assertEqual(p, { mode: "between_programs", askIn: -1, lines: ["Off the air"] })
 end sub
 
 sub testAPassedInstantAsksAgainInASecond()

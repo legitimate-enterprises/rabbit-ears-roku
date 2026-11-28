@@ -28,15 +28,25 @@ function stationClock(iso as string) as string
 end function
 
 ' A tile's caption and the player's lines: On now and Next on air, Up next
-' at its time between programs, Back off schedule. A music station's Next has
-' no time.
-function stationLines(kind as string, onAir as object) as object
+' at its time between programs, Back off schedule, today or a weekday as
+' nowSeconds, by default the device's clock, falls, and Off the air with
+' nothing to come. A music station's Next has no time.
+function stationLines(kind as string, onAir as object, nowSeconds = -1 as integer) as object
     lines = []
     upcoming = onAir["next"]
     if onAir.status = "on_air" and onAir.now <> invalid then lines.Push("On now: " + playlistEntryTitle(onAir.now))
-    if upcoming = invalid then return lines
+    if upcoming = invalid
+        if onAir.status <> "on_air" then lines.Push("Off the air")
+        return lines
+    end if
     if onAir.status = "off_schedule"
-        lines.Push("Back " + stationLocal(upcoming.startsAt).GetWeekday() + " at " + stationClock(upcoming.startsAt))
+        back = stationLocal(upcoming.startsAt)
+        now = CreateObject("roDateTime")
+        if nowSeconds >= 0 then now.FromSeconds(nowSeconds)
+        now.ToLocalTime()
+        day = back.GetWeekday()
+        if Left(back.ToISOString(), 10) = Left(now.ToISOString(), 10) then day = "today"
+        lines.Push("Back " + day + " at " + stationClock(upcoming.startsAt))
     else if onAir.status = "between_programs"
         lines.Push("Up next at " + stationClock(upcoming.startsAt) + ": " + playlistEntryTitle(upcoming))
     else if kind = "music"
@@ -81,7 +91,7 @@ function stationNext(kind as string, d as object, nowSeconds as integer) as obje
     ' Worded by mode: onAir read after a 409 may already show the next program on.
     shown = { status: mode, now: d.onAir.now }
     shown["next"] = d.onAir["next"]
-    return { mode: mode, askIn: askIn, lines: stationLines(kind, shown) }
+    return { mode: mode, askIn: askIn, lines: stationLines(kind, shown, nowSeconds) }
 end function
 
 ' Seconds until a failed tune-in, r, is asked again: soon when the server
