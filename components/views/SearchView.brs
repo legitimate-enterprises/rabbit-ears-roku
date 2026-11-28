@@ -1,6 +1,7 @@
 ' Searches as the viewer types, after a short pause.
 sub init()
     m.top.observeField("focusedChild", "onFocus")
+    m.top.observeField("visible", "onVisible")
     m.controls = {}
     m.rings = {}
     m.keyboard = m.top.CreateChild("MiniKeyboard")
@@ -44,6 +45,12 @@ sub onFound(event as object)
     sections = searchSections(r.data)
     show(sections)
     if sections.Count() = 0 then m.none.text = "Nothing matches “" + m.query + "”."
+end sub
+
+' The tab bar hides this view when the viewer leaves the tab, so opening it
+' again starts at the keyboard; coming back from a result does not hide it.
+sub onVisible()
+    if not m.top.visible then m.current = "keyboard"
 end sub
 
 sub onFocus()
