@@ -383,7 +383,8 @@ sub drawEpisode(item as object)
     state = m.d.state
     uiProgress(still, 0, 354, 640, libraryResumeFraction({ item: item, state: state, video: false }))
     x = 792
-    uiLabel(m.top, itemTitle(m.d.show) + " · Season " + m.d.season.seasonNumber.ToStr(), 28, true, "dim", x, 90)
+    season = uiPick(m.d.season.seasonNumber = 0, "Specials", "Season " + m.d.season.seasonNumber.ToStr())
+    uiLabel(m.top, itemTitle(m.d.show) + " · " + season, 28, true, "dim", x, 90)
     number = ""
     if item.episodeNumber <> invalid then number = item.episodeNumber.ToStr() + ". "
     top = titleLines(number + itemTitle(item), 68, x, 130, 1032)
