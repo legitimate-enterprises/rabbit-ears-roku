@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/common/device.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/capabilities.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/details.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/menu.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="load" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

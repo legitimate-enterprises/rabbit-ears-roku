@@ -537,6 +537,17 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.d = invalid then return false
+    if itemMenuKey(key) then return true
+    ' A season's tile on its show, and an Up next episode, have menus.
+    if key = "options" and m.current <> invalid and m.d.item.kind = "show" and m.current <> "shuffle" and Left(m.current, 1) = "s"
+        s = m.d.seasons[m.current.Mid(1).ToInt()]
+        itemMenu(itemMenuSeason(s, m.d.episodes[s.id.ToStr()], m.d.states))
+        return true
+    end if
+    if key = "options" and m.current <> invalid and m.d.item.kind = "episode" and Left(m.current, 1) = "u"
+        itemMenu(itemMenuTitle(m.d.upNext[m.current.Mid(1).ToInt()], m.d.states, {}))
+        return true
+    end if
     if key = "OK" and m.current <> invalid
         onSelect(m.current)
         return true

@@ -39,7 +39,8 @@ sub itemMenuShow(favorite as dynamic)
     m.menuNode = m.top.CreateChild("OptionMenu")
     m.menuNode.heading = title
     m.menuNode.options = options
-    m.menuNode.translation = [(1920 - 660) \ 2, 300]
+    ' A details page may have risen; the menu stays where the screen shows it.
+    m.menuNode.translation = [(1920 - 660) \ 2, 300 - m.top.translation[1]]
     m.menuNode.observeFieldScoped("chosen", "onItemMenuChosen")
     m.menuNode.observeFieldScoped("cancelled", "itemMenuClose")
     m.menuNode.setFocus(true)
@@ -106,18 +107,18 @@ end sub
 ' its details when the server names none; a season always opens them.
 ' plays is true for a tile that plays when selected.
 function itemMenuTitle(item as object, states as object, progress as object, favorite = invalid as dynamic, plays = false as boolean) as object
-    open = { to: "details", item: item }
-    play = { to: "player", item: item }
+    toDetails = { to: "details", item: item }
+    toPlayer = { to: "player", item: item }
     if item.kind = "show"
         p = progress[item.id.ToStr()]
-        play = open
-        if p <> invalid and p.nextEpisodeId <> invalid then play = { to: "player", item: { id: p.nextEpisodeId } }
+        toPlayer = toDetails
+        if p <> invalid and p.nextEpisodeId <> invalid then toPlayer = { to: "player", item: { id: p.nextEpisodeId } }
     else if item.kind = "season"
-        play = open
+        toPlayer = toDetails
     end if
     standing = libraryStanding(item, states, progress)
     inProgress = item.kind <> "show" and item.kind <> "season" and standing.inProgress
-    return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: play, open: open, favorite: favorite }
+    return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: toPlayer, open: toDetails, favorite: favorite }
 end function
 
 ' A YouTube video's target; it carries its own watch state.
@@ -129,4 +130,19 @@ end function
 
 function itemMenuAlbum(album as object, favorite = invalid as dynamic) as object
     return { item: album, kind: "album", details: false, favorite: favorite }
+end function
+
+' A season's target on its show's page, from its episodes: Play resumes
+' or starts the episode to watch next, else the first.
+function itemMenuSeason(season as object, episodes as object, states as object) as object
+    t = itemMenuTitle(season, states, {})
+    ids = []
+    for each e in episodes
+        ids.Push(e.id)
+    end for
+    t.unwatched = libraryUnwatched(ids, states)
+    i = libraryNextEpisode(episodes, states)
+    if i < 0 then i = 0
+    if episodes.Count() > 0 then t.play = { to: "player", item: episodes[i] }
+    return t
 end function
