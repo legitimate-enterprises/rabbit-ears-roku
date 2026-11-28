@@ -315,6 +315,13 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if itemMenuKey(key) then return true
+    if key = "options" and m.current = "grid" and m.grid <> invalid and m.items.Count() > 0
+        x = m.items[m.grid.itemFocused]
+        if m.chip = "videos" or m.chip = "unwatched" then itemMenu(itemMenuVideo(x))
+        if m.chip = "albums" then itemMenu(itemMenuAlbum(x))
+        return true
+    end if
     if key = "OK" and m.current = "sort"
         openSorts()
     else if key = "OK" and m.current = "filter"
