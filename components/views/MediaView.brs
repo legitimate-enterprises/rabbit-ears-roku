@@ -128,7 +128,7 @@ end sub
 
 ' Each chip's sorts as [value, name], first the default; [] for none.
 function sortsOf(chip as string) as object
-    videos = [["newest", "Newest"], ["oldest", "Oldest"], ["title", "Title"], ["channel", "Channel"], ["length", "Length"]]
+    videos = [["newest", "Newest"], ["oldest", "Oldest"], ["title", "Title"], ["channel", "Channel"], ["length", "Length"], ["played", "Recently played"]]
     sorts = {
         albums: [["added", "Recently added"], ["title", "Title"], ["artist", "Artist"], ["year", "Year"]]
         songs: [["title", "Title"], ["artist", "Artist"], ["album", "Album"], ["added", "Recently added"], ["popular", "Popular"]]
