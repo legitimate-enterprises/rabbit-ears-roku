@@ -166,16 +166,27 @@ sub drawMovie(item as object)
     if item.metadata <> invalid and item.metadata.contentRating <> invalid then rating = item.metadata.contentRating
     parts = [{ text: formatRuntime(runtimeOf(item)) }, { text: formatYear(item) }, { text: rating }]
     parts.Append(videoTags(m.file))
+    resumes = libraryResumes(m.d.state, shown)
+    if resumes then parts.Push({ text: formatLeft(runtimeOf(item), m.d.state.positionMs), color: "accent" })
     factsLine(parts, x, top)
     label = "Play"
-    if libraryResumes(m.d.state, shown) then label = "Resume"
+    if resumes then label = "Resume"
     watched = m.d.state <> invalid and m.d.state.watched
     m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play")
+    row = [m.controls.play]
+    m.layout = [["play"]]
+    ' In sync, Play plays for both from where the Watch together stands.
+    if resumes and togetherStage(m.tg, m.global.profileId) <> "joined"
+        m.controls.start = uiButton(m.top, "start", "Start over", "s", 0, 0)
+        row.Push(m.controls.start)
+        m.layout[0].Push("start")
+    end if
     m.controls.watched = uiButton(m.top, "watched", uiPick(watched, "Mark unwatched", "Mark watched"), "s", 0, 0, false, "check")
-    m.layout = [["play", "watched"]]
+    row.Push(m.controls.watched)
+    m.layout[0].Push("watched")
     after = dismissButtons(m.d.state)
     after.Push(favoriteControl(m.top))
-    extra = togetherRow([m.controls.play, m.controls.watched], x, top + 64, 1100, after)
+    extra = togetherRow(row, x, top + 64, 1100, after)
     moved = neighborRow(x, top + 160 + extra)
     y = overview(item, x, top + 180 + extra + moved, 1100)
     rows = libraryCrewLines(m.d.credits.crew, m.d.credits.cast, false)
@@ -384,7 +395,7 @@ sub drawEpisode(item as object)
     factsLine(parts, x, top)
     row = []
     m.layout = [[]]
-    if libraryInProgress(state)
+    if libraryInProgress(state) and togetherStage(m.tg, m.global.profileId) <> "joined"
         m.controls.play = uiButton(m.top, "play", "Resume", "p", 0, 0, false, "play")
         m.controls.start = uiButton(m.top, "start", "Start over", "s", 0, 0)
         row = [m.controls.play, m.controls.start]
