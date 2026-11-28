@@ -9,6 +9,7 @@ sub init()
     m.keyboard.observeFieldScoped("text", "onText")
     sectionsInit(680, 1240, "Search")
     netLoad("decor", { profileId: m.global.profileId }, "onStates")
+    m.global.observeFieldScoped("stateVersion", "onStateVersion")
     m.wait = m.top.CreateChild("Timer")
     m.wait.duration = 0.3
     m.wait.observeFieldScoped("fire", "onWait")
@@ -18,11 +19,22 @@ sub init()
     m.current = "keyboard"
 end sub
 
+' Results already shown follow the profile's state; a view the router
+' dropped stops listening.
+sub onStateVersion()
+    if uiDetached() then m.global.unobserveFieldScoped("stateVersion") else netLoad("decor", { profileId: m.global.profileId }, "onStates")
+end sub
+
+' Results showing are drawn again with the states read, the same tile in focus.
 sub onStates(event as object)
     r = event.getData()
     if not r.ok then return
     m.states = r.data.states
     m.progress = r.data.progress
+    if m.sections.Count() = 0 then return
+    at = m.results.rowItemFocused
+    show(m.sections)
+    if at.Count() = 2 and at[0] >= 0 and at[1] >= 0 then m.results.jumpToRowItem = at
 end sub
 
 sub onText()
