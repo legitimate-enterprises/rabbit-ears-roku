@@ -106,6 +106,15 @@ const disc = (d, width) =>
     const dist = Math.hypot(x - d / 2, y - d / 2) - d / 2;
     return [WHITE, width ? cover(dist) - cover(dist + width) : cover(dist)];
   });
+// Full to s of the radius, 0.4 midway from there to the edge, clear at the edge.
+const glow = (d, s) =>
+  image(d, d, (x, y) => {
+    const t = Math.hypot(x - d / 2, y - d / 2) / (d / 2);
+    const mid = s + (1 - s) / 2;
+    if (t <= s) return [WHITE, 1];
+    if (t <= mid) return [WHITE, 1 - (0.6 * (t - s)) / (mid - s)];
+    return [WHITE, Math.max(0, (0.4 * (1 - t)) / (1 - mid))];
+  });
 
 function png({ w, h, px }) {
   const chunk = (type, data) => {
@@ -216,11 +225,8 @@ const files = {
   // A vertical fade from clear to the ground color, stretched over artwork.
   "fade.png": image(1, 256, (x, y) => [GROUND, y / 256]),
   "disc-ring.png": disc(220, 5),
-  // One soft round spot, white with an alpha falloff, that an occasion's screen scales up and
-  // tints with blendColor, three of them, for its wash.
-  "spot.png": image(512, 512, (x, y) => {
-    const t = Math.max(0, 1 - Math.hypot(x - 256, y - 256) / 256);
-    return [WHITE, t * t * (3 - 2 * t)];
-  }),
+  // An occasion's wash glow at sharpness 0, 35 and 70, white with OccasionWash's falloff along
+  // the radius, which its screen scales, tints with blendColor and fades to the glow's opacity.
+  ...Object.fromEntries([0, 35, 70].map((sharpness) => [`glow${sharpness}.png`, glow(512, sharpness / 100)])),
 };
 for (const [name, img] of Object.entries(files)) writeFileSync(join(out, name), png(img));

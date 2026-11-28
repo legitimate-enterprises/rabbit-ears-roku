@@ -1,6 +1,6 @@
 ' params.occasion is an ActiveOccasion. Its titles are read in the server's
-' order, kept as they arrive, and OK on one opens its details. Three soft
-' spots of its colors sit behind everything, at the top corners and top edge.
+' order, kept as they arrive, and OK on one opens its details. Its wash sits
+' behind everything.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.controls = {}
@@ -10,21 +10,15 @@ end sub
 
 sub load()
     o = m.top.params.occasion
-    wash(libraryWashColors(o.colors))
+    wash(libraryWash(o.colors, o.wash))
     netLoad("list", { op: "listItems", params: {}, query: { occasionId: o.id }, statesFor: m.global.profileId }, "onTitles")
 end sub
 
-' One spot.png per color, scaled far past the screen and tinted, a little
-' stronger at the top edge, where the title is. Static, and drawn first so
-' every control sits over it. With fewer than three colors nothing is drawn.
-sub wash(colors as object)
-    if colors.Count() <> 3 then return
-    size = 1400
-    xs = [0, 960, 1920]
-    strengths = [0.25, 0.3, 0.25]
-    for i = 0 to 2
-        spot = uiImage(m.top, "spot.png", xs[i] - size \ 2, -size \ 2, size, size, colors[i])
-        spot.opacity = strengths[i]
+' Static, and drawn first so every control sits over it.
+sub wash(glows as object)
+    for each g in glows
+        spot = uiImage(m.top, g.image, g.x - g.radius, g.y - g.radius, 2 * g.radius, 2 * g.radius, g.color)
+        spot.opacity = g.opacity
     end for
 end sub
 

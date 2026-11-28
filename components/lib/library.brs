@@ -174,19 +174,38 @@ function libraryOccasionRelated(active as object, lists as object, itemId as str
     return rows
 end function
 
-' An occasion's wash colors as Poster blend colors, 0xRRGGBBFF, from the
-' server's #RRGGBB; none unless there are exactly three valid ones.
-function libraryWashColors(colors as dynamic) as object
+' An occasion's wash, as OccasionWash in the spec draws it on this 1920 x
+' 1080 screen: one glow per color, color 2 last so it lies over the
+' corners', each image a white spot of side 2 x radius centered on x, y,
+' tinted with color, a Poster blend color, at opacity. The spot's falloff
+' is drawn for sharpness 0, 35 or 70; a wash takes the nearest. None unless
+' there are exactly three valid #RRGGBB colors.
+function libraryWash(colors as dynamic, settings as object) as object
     if colors = invalid or colors.Count() <> 3 then return []
-    out = []
     for each c in colors
         if GetInterface(c, "ifString") = invalid or Len(c) <> 7 or Left(c, 1) <> "#" then return []
         for i = 2 to 7
             if Instr(1, "0123456789abcdef", LCase(Mid(c, i, 1))) = 0 then return []
         end for
-        out.Push("0x" + UCase(Mid(c, 2)) + "FF")
     end for
-    return out
+    hex = "0123456789ABCDEF"
+    b = settings.brightness
+    radius = (1536 * settings.reach + 50) \ 100
+    image = "glow" + (((settings.sharpness + 17) \ 35) * 35).ToStr() + ".png"
+    centers = [[0, 0], [960, 1080], [1920, 0]]
+    bases = [0.24, 0.3, 0.24]
+    glows = []
+    for each i in [0, 2, 1]
+        color = "0x"
+        for p = 2 to 6 step 2
+            v = (Val(Mid(colors[i], p, 2), 16) * (100 - b) + 255 * b + 50) \ 100
+            color = color + Mid(hex, v \ 16 + 1, 1) + Mid(hex, v mod 16 + 1, 1)
+        end for
+        opacity = bases[i] * settings.strength / 100
+        if opacity > 1 then opacity = 1
+        glows.Push({ color: color + "FF", opacity: opacity, radius: radius, x: centers[i][0], y: centers[i][1], image: image })
+    end for
+    return glows
 end function
 
 ' An occasion's Home row: its first titles in the server's order for the

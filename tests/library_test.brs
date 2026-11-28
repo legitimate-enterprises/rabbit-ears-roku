@@ -414,16 +414,43 @@ sub testAnOccasionsRowIsTitledByItsHeadlineElseItsName()
     assertEqual(rows[0].occasion.id, 7)
 end sub
 
-sub testAWashColorIsRRGGBBFFAndNeedsThreeValidOnes()
-    assertEqual(libraryWashColors(["#C8102E", "#00843d", "#FFD100"]), ["0xC8102EFF", "0x00843DFF", "0xFFD100FF"])
-    assertEqual(libraryWashColors(["#C8102E", "#00843D"]).Count(), 0, "two")
-    assertEqual(libraryWashColors([]).Count(), 0, "none")
-    assertEqual(libraryWashColors(invalid).Count(), 0, "absent")
-    assertEqual(libraryWashColors(["#C8102E", "#00843D", "nope"]).Count(), 0, "one bad")
-    assertEqual(libraryWashColors(["C8102E", "#00843D", "#FFD100"]).Count(), 0, "no hash")
-    assertEqual(libraryWashColors(["#C8102E0", "#00843D", "#FFD100"]).Count(), 0, "long")
-    assertEqual(libraryWashColors(["#C8102G", "#00843D", "#FFD100"]).Count(), 0, "not hex")
+sub testAWashBrightensEachColorAndGlowsColorTwoLastFromTheBottomCenter()
+    wash = libraryWash(["#1F6B45", "#B3263E", "#E0B252"], { strength: 200, brightness: 15, sharpness: 0, reach: 100 })
+    assertEqual(washGlows(wash), [["0x418161FF", 480, 1536, 0, 0, "glow0.png"], ["0xE5BE6CFF", 480, 1536, 1920, 0, "glow0.png"], ["0xBE475BFF", 600, 1536, 960, 1080, "glow0.png"]])
 end sub
+
+sub testAWashCapsItsOpacityAtOneAndScalesItsRadiusByTheReach()
+    wash = libraryWash(["#1F6B45", "#B3263E", "#E0B252"], { strength: 400, brightness: 0, sharpness: 40, reach: 140 })
+    assertEqual(washGlows(wash), [["0x1F6B45FF", 960, 2150, 0, 0, "glow35.png"], ["0xE0B252FF", 960, 2150, 1920, 0, "glow35.png"], ["0xB3263EFF", 1000, 2150, 960, 1080, "glow35.png"]])
+end sub
+
+sub testAWashTakesTheGlowNearestItsSharpness()
+    colors = ["#1F6B45", "#B3263E", "#E0B252"]
+    for each c in [[17, "glow0.png"], [18, "glow35.png"], [52, "glow35.png"], [53, "glow70.png"], [70, "glow70.png"]]
+        assertEqual(libraryWash(colors, { strength: 100, brightness: 0, sharpness: c[0], reach: 100 })[0].image, c[1], c[0].ToStr())
+    end for
+end sub
+
+sub testAWashNeedsThreeValidColors()
+    wash = { strength: 200, brightness: 15, sharpness: 0, reach: 100 }
+    assertEqual(libraryWash(["#c8102e", "#00843d", "#ffd100"], { strength: 100, brightness: 0, sharpness: 0, reach: 100 })[0].color, "0xC8102EFF", "lowercase")
+    assertEqual(libraryWash(["#C8102E", "#00843D"], wash).Count(), 0, "two")
+    assertEqual(libraryWash([], wash).Count(), 0, "none")
+    assertEqual(libraryWash(invalid, wash).Count(), 0, "absent")
+    assertEqual(libraryWash(["#C8102E", "#00843D", "nope"], wash).Count(), 0, "one bad")
+    assertEqual(libraryWash(["C8102E", "#00843D", "#FFD100"], wash).Count(), 0, "no hash")
+    assertEqual(libraryWash(["#C8102E0", "#00843D", "#FFD100"], wash).Count(), 0, "long")
+    assertEqual(libraryWash(["#C8102G", "#00843D", "#FFD100"], wash).Count(), 0, "not hex")
+end sub
+
+' Each glow as [color, opacity in thousandths, radius, x, y, image].
+function washGlows(wash as object) as object
+    out = []
+    for each g in wash
+        out.Push([g.color, Int(g.opacity * 1000 + 0.5), g.radius, g.x, g.y, g.image])
+    end for
+    return out
+end function
 
 sub testADetailsRowHoldsTheOtherMembersOfEachOccasionAndSkipsAnEmptyOne()
     active = [{ id: uid(7), name: "Christmas" }, { id: uid(8), name: "Halloween" }]
