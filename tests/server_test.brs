@@ -150,3 +150,10 @@ sub testEachFailureHasItsOwnSentence()
     assertEqual(serverSentence("insecure", "media.example.com"), "media.example.com has no secure connection. Rabbit Ears won't send a password across the internet unencrypted. Ask whoever runs the server to turn on HTTPS.")
     assertEqual(serverSentence("invalid", ""), "Enter a server address, such as media.example.com.")
 end sub
+
+sub testOnlyASilentServerIsWorthAskingAgain()
+    assertEqual(serverRetries("silent"), true, "nothing in the address is wrong")
+    for each kind in ["notfound", "certificate", "other", "insecure", "invalid"]
+        assertEqual(serverRetries(kind), false, kind)
+    end for
+end sub

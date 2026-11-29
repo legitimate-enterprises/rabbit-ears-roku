@@ -175,7 +175,7 @@ sub chooser()
         why = uiLabel(m.top, serverSentence(m.failed, host), 26, false, "bad", 192, y, 900)
         y = y + why.boundingRect().height + 28
         buttons.Unshift(["change", "Change the address"])
-        if m.address <> invalid then buttons.Unshift(["retry", "Try again"])
+        if serverRetries(m.failed) then buttons.Unshift(["retry", "Try again"])
     end if
     nodes = []
     ids = []
@@ -187,8 +187,7 @@ sub chooser()
     uiRow(nodes, 192, y + 8, 24)
     m.layout.Push(ids)
     m.current = invalid
-    ' Trying again needs no typing, and helps only when nothing answered.
-    if m.failed = "silent"
+    if serverRetries(m.failed)
         uiFocus("retry")
     else if m.failed <> ""
         uiFocus("change")

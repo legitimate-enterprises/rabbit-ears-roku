@@ -106,3 +106,9 @@ function serverSentence(kind as string, host as string) as string
         invalid: "Enter a server address, such as media.example.com."
     }[kind]
 end function
+
+' Whether asking again can help after a failure of kind: only when nothing
+' in the address is wrong.
+function serverRetries(kind as string) as boolean
+    return kind = "silent"
+end function
