@@ -1,110 +1,206 @@
-' The browse boards' rows under the tabs: the view tabs, then a row of
-' filter chips and the count, with selects such as Sort and Genre at the
-' right, and the menu a select opens. A view defines barTabs(), its
-' libraryBar, and barSelects() as [{ id, text }], keeps m.chip, m.note,
-' m.items and m.bar, and may put rows above the view tabs in m.above.
+' The browse boards' view-tab line: the view tabs, the count, and at the
+' right Filter and Sort, with the menus they open. A view defines
+' barTabs() as libraryBar gives it; barSorts() as [[value, name]], [] for
+' none, and barSorted(), the value in force; barPicks() as [{ id, name }],
+' the choices of its pick; and barSort(value) and barFiltered(), which
+' apply a change. It keeps m.on, the set of filters on, m.pick, the pick's
+' choice or invalid, m.note, m.items and m.bar, and may put rows above the
+' line in m.above.
 
-' The chip row's top in m.bar: 32 under the view tabs, when there are
-' views to switch between.
-function barRowY() as integer
-    if barTabs().views.Count() > 1 then return 90
-    return 0
+' Whether any filter is on.
+function barOn() as boolean
+    return m.on.Count() > 0 or m.pick <> invalid
 end function
 
-' A 56-tall control of the row, as wide as its text.
-function barControl(id as string, radius as integer, text as string, on as boolean) as object
-    g = uiPanel(m.bar, id, radius, 0, 0, 0, 56, "glass")
-    l = uiLabel(g, text, 26, on, uiPick(on, "ground", "text"), 24, 0)
-    l.height = 56
-    l.vertAlign = "center"
-    resize(id, l.boundingRect().width + 48)
+' A 56-tall button of the line, no wider than most: its key dim, then its
+' value, cut short to fit, and a chevron.
+function barButton(id as string, key as string, value as string, most as integer) as object
+    g = uiPanel(m.bar, id, 14, 0, 0, 0, 56, "glass")
+    k = uiLabel(g, key, 26, false, "dim", 24, 0)
+    k.height = 56
+    k.vertAlign = "center"
+    x = 24 + k.boundingRect().width + 12
+    v = uiLabel(g, value, 26, false, "text", x, 0)
+    v.height = 56
+    v.vertAlign = "center"
+    w = v.boundingRect().width
+    room = most - x - 52
+    if room < 120 then room = 120
+    if w > room
+        w = room
+        v.width = w
+    end if
+    uiImage(g, "chevron.png", x + w + 10, 17, 22, 22, uiColor("text"))
+    w = x + w + 52
+    g.GetChild(0).width = w
+    m.rings[id].width = w + 2 * uiRingReach()
     return g
 end function
-
-sub resize(id as string, w as integer)
-    m.controls[id].GetChild(0).width = w
-    m.rings[id].width = w + 20
-end sub
 
 ' Rebuilt whole, so focus goes back to its control.
 sub drawBar()
     focused = m.top.isInFocusChain() and m.menu = invalid
     uiClear(m.bar)
     bar = barTabs()
-    y = barRowY()
     m.layout = []
     if m.above <> invalid then m.layout.Append(m.above)
-    if y > 0
-        texts = []
-        ids = []
-        current = 0
-        for each v in bar.views
-            if v.id = bar.view then current = ids.Count()
-            texts.Push(v.text)
-            ids.Push(v.id)
-        end for
-        ' Each tab pads its label by 6 a side, and tabs are 40 apart.
-        tabs = uiTabs(m.bar, texts, current, m.x + 6, 8, 52)
-        for i = 0 to ids.Count() - 1
-            m.controls[ids[i]] = tabs[i].node
-            m.rings[ids[i]] = tabs[i].ring
-        end for
-        m.layout.Push(ids)
-    end if
+    texts = []
     row = []
-    x = m.x
-    for each c in bar.chips
-        on = (c.id = m.chip)
-        g = barControl(c.id, 28, c.text, on)
-        shape = g.GetChild(0)
-        if on
-            shape.blendColor = uiColor("accent")
-        else
-            shape.uri = "pkg:/images/outline28.9.png"
-            shape.blendColor = "0xFFFFFF33"
-        end if
-        g.translation = [x, y]
-        x = x + shape.width + 16
-        row.Push(c.id)
+    current = 0
+    for each v in bar.views
+        if v.id = bar.view then current = row.Count()
+        texts.Push(v.text)
+        row.Push(v.id)
     end for
-    count = uiLabel(m.bar, m.note, 26, false, "dim", x + 16, y)
+    ' Each tab pads its label by 6 a side, and tabs are 40 apart.
+    tabs = uiTabs(m.bar, texts, current, m.x + 6, 8, 52)
+    for i = 0 to row.Count() - 1
+        m.controls[row[i]] = tabs[i].node
+        m.rings[row[i]] = tabs[i].ring
+    end for
+    last = tabs.Peek().node
+    x = last.translation[0] + last.boundingRect().width + 40
+    count = uiLabel(m.bar, m.note, 26, false, "dim", x, 0)
     count.height = 56
     count.vertAlign = "center"
-    selects = barSelects()
     right = 1920 - 96
-    for i = selects.Count() - 1 to 0 step -1
-        s = selects[i]
-        g = barControl(s.id, 12, s.text, false)
-        w = g.GetChild(0).width
-        uiImage(g, "chevron.png", w - 12, 17, 22, 22, uiColor("text"))
-        resize(s.id, w + 30)
-        right = right - w - 30
-        g.translation = [right, y]
+    sorts = barSorts()
+    if sorts.Count() > 0
+        name = ""
+        for each s in sorts
+            if s[0] = barSorted() then name = s[1]
+        end for
+        g = barButton("sort", "Sort", name, 480)
+        right = right - g.GetChild(0).width
+        g.translation = [right, 0]
         right = right - 16
-    end for
-    for each s in selects
-        row.Push(s.id)
-    end for
+    end if
+    if bar.filters.Count() > 0
+        pick = invalid
+        if m.pick <> invalid then pick = m.pick.name
+        g = barButton("filter", "Filter", libraryFilterText(bar.filters, m.on, pick), right - x - count.boundingRect().width - 40)
+        right = right - g.GetChild(0).width
+        g.translation = [right, 0]
+        row.Push("filter")
+    end if
+    if sorts.Count() > 0 then row.Push("sort")
     m.layout.Push(row)
     if m.items.Count() > 0 then m.layout.Push(["grid"])
-    ' An empty grid draws no ring, so focus stays on the row above it.
-    if m.items.Count() = 0 and m.current = "grid" then m.current = m.chip
+    ' Focus on a control the line no longer has, as an empty grid, which
+    ' draws no ring, or Filter on a view without one, goes to the view's tab.
+    if m.items.Count() = 0 and m.current = "grid" then m.current = bar.view
+    if m.current = "filter" and bar.filters.Count() = 0 then m.current = bar.view
+    if m.current = "sort" and sorts.Count() = 0 then m.current = bar.view
     if focused then uiFocus(m.current)
 end sub
 
-' m.options under the focused select, inside the right margin.
-sub openMenu(handler as string)
-    at = m.controls[m.current].translation
-    x = at[0]
-    if x > 1920 - 96 - 480 then x = 1920 - 96 - 480
-    m.menu = m.top.CreateChild("OptionMenu")
-    m.menu.menuWidth = 480
-    m.menu.maxHeight = 780 - at[1]
-    m.menu.options = m.options
-    m.menu.translation = [x, 240 + at[1]]
-    m.menu.observeFieldScoped("chosen", handler)
-    m.menu.observeFieldScoped("cancelled", "closeMenu")
+' OK on Filter or Sort opens its menu; true when the key is taken.
+function barKey(key as string) as boolean
+    if key <> "OK" or (m.current <> "filter" and m.current <> "sort") then return false
+    if m.current = "filter" then openFilter(0) else openSort()
+    return true
+end function
+
+' Filter's menu: a check box for each filter, the pick's row, which opens
+' its choices, and Clear all while any is on. at is the row focused.
+sub openFilter(at as integer)
+    m.menuLevel = "filter"
+    bar = barTabs()
+    options = []
+    for each f in bar.filters
+        options.Push({ label: f.text, id: f.id, box: m.on.DoesExist(f.id), checked: false, disabled: false })
+    end for
+    if barPicks().Count() > 0
+        options.Peek().rule = true
+        name = "Any " + bar.pick
+        if m.pick <> invalid then name = m.pick.name
+        options.Push({ label: barPickTitle(), id: "pick", verdict: name, tone: "dim", more: true, checked: false, disabled: false })
+    end if
+    if barOn()
+        options.Peek().rule = true
+        options.Push({ label: "Clear all", id: "clear", checked: false, disabled: false })
+    end if
+    barMenu("Show", false, options, at)
+end sub
+
+function barPickTitle() as string
+    pick = barTabs().pick
+    return UCase(Left(pick, 1)) + Mid(pick, 2)
+end function
+
+' The pick's choices, after Any; Back returns to Filter's menu.
+sub openPicks()
+    m.menuLevel = "pick"
+    options = [{ label: "Any " + barTabs().pick, checked: m.pick = invalid, disabled: false }]
+    for each p in barPicks()
+        options.Push({ label: p.name, pick: p, checked: m.pick <> invalid and m.pick.id = p.id, disabled: false })
+    end for
+    barMenu(barPickTitle(), true, options, -1)
+end sub
+
+sub openSort()
+    m.menuLevel = "sort"
+    options = []
+    for each s in barSorts()
+        options.Push({ label: s[1], value: s[0], checked: s[0] = barSorted(), disabled: false })
+    end for
+    barMenu("Sort by", false, options, -1)
+end sub
+
+' The menu under the focused button, its right edge on the button's; a
+' menu already open shows the new rows in place.
+sub barMenu(heading as string, back as boolean, options as object, start as integer)
+    if m.menu = invalid
+        at = m.controls[m.current]
+        x = at.translation[0] + at.GetChild(0).width - 600
+        if x < m.x then x = m.x
+        m.menu = m.top.CreateChild("OptionMenu")
+        m.menu.menuWidth = 600
+        m.menu.maxHeight = 780 - at.translation[1]
+        m.menu.translation = [x, 240 + at.translation[1]]
+        m.menu.observeFieldScoped("chosen", "onBarChosen")
+        m.menu.observeFieldScoped("cancelled", "onBarBack")
+    end if
+    m.options = options
+    m.menu.heading = heading
+    m.menu.back = back
+    m.menu.start = start
+    m.menu.options = options
     m.menu.setFocus(true)
+end sub
+
+' A filter toggles and the menu stays, so several go on in a row; a sort
+' closes it.
+sub onBarChosen(event as object)
+    i = event.getData()
+    o = m.options[i]
+    if m.menuLevel = "sort"
+        closeMenu()
+        barSort(o.value)
+        return
+    end if
+    if m.menuLevel = "pick"
+        m.pick = o.pick
+        i = barTabs().filters.Count()
+    else if o.id = "pick"
+        openPicks()
+        return
+    else if o.id = "clear"
+        m.on = {}
+        m.pick = invalid
+        i = 0
+    else if m.on.DoesExist(o.id)
+        m.on.Delete(o.id)
+    else
+        m.on[o.id] = true
+    end if
+    openFilter(i)
+    barFiltered()
+    drawBar()
+end sub
+
+sub onBarBack()
+    if m.menuLevel = "pick" then openFilter(barTabs().filters.Count()) else closeMenu()
 end sub
 
 sub closeMenu()

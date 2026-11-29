@@ -14,7 +14,11 @@ sub draw()
     clip = m.top.CreateChild("Group")
     m.rows = clip.CreateChild("Group")
     y = 12
-    if m.top.heading <> ""
+    if m.top.heading <> "" and m.top.back
+        uiImage(m.rows, "chevron-left.png", 22, y + 6, 32, 32, uiColor("accent"))
+        uiLabel(m.rows, m.top.heading, 26, true, "accent", 58, y + 4)
+        y = y + 52
+    else if m.top.heading <> ""
         uiLabel(m.rows, m.top.heading, 24, false, "dim", 30, y + 8)
         y = y + 52
     end if
@@ -30,6 +34,13 @@ sub draw()
             row.GetChild(0).blendColor = "0xFFFFFF14"
             uiImage(row, "check.png", 18, 25, 26, 26, uiColor("accent"))
         end if
+        if o.box = true then uiImage(row, "box-on.png", 14, 20, 36, 36, uiColor("accent"))
+        if o.box = false then uiImage(row, "box.png", 14, 20, 36, 36, uiColor("dim"))
+        right = 18
+        if o.more = true
+            uiImage(row, "chevron-right.png", w - 24 - 18 - 26, 25, 26, 26, uiColor("dim"))
+            right = 18 + 34
+        end if
         if o.detail = invalid or o.detail = ""
             uiLabel(row, o.label, 26, true, "text", 62, 22)
         else
@@ -40,7 +51,7 @@ sub draw()
         end if
         if o.verdict <> invalid
             v = uiLabel(row, o.verdict, 24, true, o.tone, 0, 0, 0)
-            v.width = w - 24 - 18
+            v.width = w - 24 - right
             v.height = 76
             v.horizAlign = "right"
             v.vertAlign = "center"
@@ -49,11 +60,11 @@ sub draw()
             row.opacity = 0.45
         else
             m.layout.Push([i.ToStr()])
-            if m.current = invalid or o.checked then m.current = i.ToStr()
+            if m.current = invalid or (o.checked and m.top.start < 0) or i = m.top.start then m.current = i.ToStr()
         end if
         y = y + 80
-        ' Auto stands apart from the rungs.
-        if o.label = "Auto"
+        ' Auto stands apart from the rungs, as a rule's row from the next.
+        if o.label = "Auto" or o.rule = true
             uiRect(m.rows, 22, y + 2, w - 44, 1, "0xFFFFFF1A")
             y = y + 8
         end if

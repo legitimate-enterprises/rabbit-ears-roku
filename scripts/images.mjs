@@ -178,12 +178,16 @@ const files = {
   "fill16.9.png": fill(16),
   "fill28.9.png": fill(28),
   "outline14.9.png": outline(14),
-  "outline28.9.png": outline(28),
   "ring.9.png": ring(),
   "disc.png": disc(200),
   "play.png": icon(52, triangle),
   "check.png": icon(52, (x, y) => Math.min(segment(x, y, 5, 12, 10, 17, 1.25), segment(x, y, 10, 17, 19, 7, 1.25))),
   "chevron.png": icon(44, (x, y) => Math.min(segment(x, y, 6, 9, 12, 15, 1.25), segment(x, y, 12, 15, 18, 9, 1.25))),
+  "chevron-left.png": icon(44, (x, y) => Math.min(segment(x, y, 15, 6, 9, 12, 1.25), segment(x, y, 9, 12, 15, 18, 1.25))),
+  "chevron-right.png": icon(44, (x, y) => Math.min(segment(x, y, 9, 6, 15, 12, 1.25), segment(x, y, 15, 12, 9, 18, 1.25))),
+  // A filter's check box, off, and on with its check cut out of the fill.
+  "box.png": icon(52, (x, y) => Math.abs(box(x, y, 12, 12, 8, 8, 2.5)) - 1),
+  "box-on.png": icon(52, (x, y) => Math.max(box(x, y, 12, 12, 9, 9, 3), -Math.min(segment(x, y, 7.5, 12, 10.5, 15, 1.25), segment(x, y, 10.5, 15, 16.5, 9, 1.25)))),
   "lock.png": icon(64, (x, y) =>
     Math.min(box(x, y, 12, 16, 7, 5, 2), Math.abs(Math.hypot(x - 12, y - 7) - 4) - 1.1 + (y > 11 ? 99 : 0), segment(x, y, 8, 7, 8, 11, 1.1), segment(x, y, 16, 7, 16, 11, 1.1)),
   ),

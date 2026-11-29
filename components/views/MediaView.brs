@@ -1,5 +1,6 @@
-' params.kind is music or youtube. Sorting and filtering are the
-' server's, so every chip, sort or filter change reloads the listing.
+' params.kind is music or youtube. Sorting and filtering are mostly the
+' server's, so every view, sort or filter change reloads the listing. Each
+' view keeps its own filters while the app runs.
 sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.controls = {}
@@ -7,25 +8,29 @@ sub init()
     m.layout = []
     m.items = []
     m.total = invalid
+    m.all = invalid
     m.note = ""
     m.x = 96
-    m.filter = invalid
+    m.on = {}
+    m.pick = invalid
+    m.kept = {}
     m.genres = []
     m.channels = []
     m.grid = invalid
     m.shape = ""
     m.chipNode = invalid
     m.keep = invalid
-    m.sorts = { albums: "added", songs: "title", videos: "newest", unwatched: "newest", channels: "title" }
+    m.sorts = { albums: "added", songs: "title", videos: "newest", channels: "title" }
 end sub
 
 sub onParams()
     m.music = m.top.params.kind = "music"
-    ' The tab and each chip's sort are this device's, kept across launches.
+    ' The view is this device's and each list's sort the profile's, kept
+    ' across launches.
     r = CreateObject("roRegistrySection", "RabbitEars")
-    m.chip = libraryStoredChip(m.top.params.kind, isAdult(), r.Read(storeKey("chip")))
+    m.chip = libraryStoredView(m.top.params.kind, r.Read(storeKey("chip")))
     for each chip in m.sorts
-        stored = r.Read(storeKey(chip + ".sort"))
+        stored = r.Read(sortKey(chip))
         for each s in sortsOf(chip)
             if s[0] = stored then m.sorts[chip] = stored
         end for
@@ -41,11 +46,11 @@ sub onParams()
         m.global.observeFieldScoped("playlistVersion", "onListingVersion")
         nowRow()
     else
-        ' Unwatched dots follow playback.
-        m.global.observeFieldScoped("stateVersion", "onStateVersion")
         drawBar()
     end if
-    m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300 + barRowY())
+    ' Unwatched dots follow playback, and Favorites a star toggled.
+    m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300)
     load()
 end sub
 
@@ -80,13 +85,17 @@ sub onListingVersion(event as object)
 end sub
 
 sub onStateVersion()
-    if uiDetached() then m.global.unobserveFieldScoped("stateVersion") else load()
+    if uiDetached()
+        m.global.unobserveFieldScoped("stateVersion")
+    else if not m.music or m.on.DoesExist("favorites")
+        load()
+    end if
 end sub
 
 sub load()
     batchStop()
-    args = { kind: m.top.params.kind, chip: m.chip, sort: m.sorts[m.chip], profileId: m.global.profileId, genres: m.genres.Count() = 0 }
-    if m.filter <> invalid then args.filterId = m.filter.id
+    args = { kind: m.top.params.kind, chip: m.chip, sort: m.sorts[m.chip], profileId: m.global.profileId, genres: m.genres.Count() = 0, on: m.on }
+    if m.pick <> invalid then args.filterId = m.pick.id
     netLoad("media", args, "onMedia")
 end sub
 
@@ -102,6 +111,7 @@ sub onMedia(event as object)
     m.channels = r.data.channels
     m.items = r.data.items
     m.total = r.data.total
+    m.all = r.data.all
     fill(r.data.rest)
 end sub
 
@@ -120,47 +130,60 @@ function storeKey(name as string) as string
     return "media." + m.top.params.kind + "." + name
 end function
 
-sub store(name as string, value as string)
+function sortKey(chip as string) as string
+    return librarySortKey(m.top.params.kind, m.global.profileId, chip)
+end function
+
+sub store(key as string, value as string)
     r = CreateObject("roRegistrySection", "RabbitEars")
-    r.Write(storeKey(name), value)
+    r.Write(key, value)
     r.Flush()
 end sub
 
-' Each chip's sorts as [value, name], first the default; [] for none.
+' Each view's sorts as [value, name], first the default; [] for none.
 function sortsOf(chip as string) as object
-    videos = [["newest", "Newest"], ["oldest", "Oldest"], ["title", "Title"], ["channel", "Channel"], ["length", "Length"], ["played", "Recently played"]]
     sorts = {
         albums: [["added", "Recently added"], ["title", "Title"], ["artist", "Artist"], ["year", "Year"]]
         songs: [["title", "Title"], ["artist", "Artist"], ["album", "Album"], ["added", "Recently added"], ["popular", "Popular"]]
-        videos: videos
-        unwatched: videos
-        channels: [["title", "Title"], ["latest", "Latest"]]
+        videos: [["newest", "Newest"], ["oldest", "Oldest"], ["title", "Title"], ["channel", "Channel"], ["length", "Length"], ["played", "Recently played"]]
+        channels: [["title", "Title"], ["latest", "Latest video"]]
     }[chip]
     if sorts = invalid then return []
     return sorts
 end function
 
-' Genre filters Music and Channel filters YouTube, but neither filters
-' playlists, stations or channels.
-function filters() as object
-    if m.chip = "playlists" or m.chip = "stations" then return []
-    if m.music then return m.genres
-    if m.chip <> "channels" then return m.channels
-    return []
+function barSorts() as object
+    return sortsOf(m.chip)
 end function
 
-function barSelects() as object
-    selects = []
-    for each s in sortsOf(m.chip)
-        if s[0] = m.sorts[m.chip] then selects.Push({ id: "sort", text: "Sort  " + s[1] })
-    end for
-    if filters().Count() > 0
-        name = "Any"
-        if m.filter <> invalid then name = m.filter.name
-        selects.Push({ id: "filter", text: uiPick(m.music, "Genre  ", "Channel  ") + name })
-    end if
-    return selects
+function barSorted() as string
+    return m.sorts[m.chip]
 end function
+
+sub barSort(sort as string)
+    m.sorts[m.chip] = sort
+    store(sortKey(m.chip), sort)
+    load()
+end sub
+
+' Genre picks Music's albums, artists and songs, Channel YouTube's videos.
+function barPicks() as object
+    pick = barTabs().pick
+    list = []
+    if pick = "genre" then list = m.genres
+    if pick = "channel" then list = m.channels
+    out = []
+    for each f in list
+        name = f.name
+        if name = invalid then name = f.title
+        out.Push({ id: f.id, name: name })
+    end for
+    return out
+end function
+
+sub barFiltered()
+    load()
+end sub
 
 ' Artists and channels are round, albums, songs, music playlists and
 ' stations square, videos wide.
@@ -183,7 +206,7 @@ sub makeGrid(shape as string)
     m.grid.numColumns = columns
     m.grid.numRows = 2
     ' Station tiles have a second caption line.
-    uiGridLayout(m.grid, m.x, 260 + barRowY(), m.width, m.artHeight + 112, 28, 36)
+    uiGridLayout(m.grid, m.x, 260, m.width, m.artHeight + 112, 28, 36)
     ' Focus stays on the top row, whole on screen, with the next row peeking
     ' below; the last row too comes up to the top.
     m.grid.vertFocusAnimationStyle = "fixedFocus"
@@ -200,7 +223,7 @@ sub fill(rest as dynamic)
     m.grid.content = root
     if m.keep <> invalid and m.keep > 0 and m.keep < m.items.Count() then m.grid.jumpToItem = m.keep
     m.keep = invalid
-    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.chip), "")
+    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.chip, barOn()), "")
     countNote()
 end sub
 
@@ -211,8 +234,11 @@ sub batchRows(rows as object)
 end sub
 
 sub countNote()
-    noun = { albums: "album", artists: "artist", playlists: "playlist", songs: "song", stations: "station", videos: "video", unwatched: "video", channels: "channel" }[m.chip]
+    noun = { albums: "album", artists: "artist", playlists: "playlist", songs: "song", stations: "station", videos: "video", channels: "channel" }[m.chip]
     m.note = formatCountOfTotal(m.total, m.items.Count(), noun, batchMore())
+    shown = m.items.Count()
+    if m.total <> invalid then shown = m.total
+    if barOn() and m.all <> invalid then m.note = formatCountOfAll(shown, m.all, noun, m.total = invalid and batchMore())
     drawBar()
 end sub
 
@@ -231,7 +257,7 @@ sub addTiles(root as object, rows as object)
         if m.chip = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, badge: "" }
         if m.chip = "channels" then t.caption = formatChannelCaption(x)
         if m.chip = "playlists" then t = { title: x.name, caption: playlistCaption(x), artId: x.artItemId, badge: "" }
-        if m.chip = "videos" or m.chip = "unwatched"
+        if m.chip = "videos"
             t.caption = formatVideoCaption(x, today, true)
             if not x.watched then t.badge = "dot"
         end if
@@ -248,7 +274,7 @@ sub addTiles(root as object, rows as object)
             colorId = t.artId
         end if
         c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, badge: t.badge, glyph: m.chip, round: shapeOf(m.chip) = "round", shared: m.chip = "playlists" and x.shared, smart: m.chip = "playlists" and x.smart = true })
-        if m.chip = "videos" or m.chip = "unwatched"
+        if m.chip = "videos"
             done = libraryResumeFraction({ item: x, state: x, video: true })
             if done <> invalid then c.addFields({ progress: done })
         end if
@@ -263,7 +289,7 @@ end sub
 sub onPick(event as object)
     i = event.getData()
     x = m.items[i]
-    views = { albums: ["AlbumView", "album"], artists: ["ArtistView", "artist"], videos: ["VideoView", "video"], unwatched: ["VideoView", "video"], channels: ["ChannelView", "channel"] }
+    views = { albums: ["AlbumView", "album"], artists: ["ArtistView", "artist"], videos: ["VideoView", "video"], channels: ["ChannelView", "channel"] }
     views.playlists = ["PlaylistView", "list"]
     v = views[m.chip]
     if v <> invalid
@@ -282,57 +308,31 @@ sub onPick(event as object)
     end if
 end sub
 
-sub openSorts()
-    m.options = []
-    for each s in sortsOf(m.chip)
-        m.options.Push({ label: s[1], sort: s[0], checked: s[0] = m.sorts[m.chip], disabled: false })
-    end for
-    openMenu("onSort")
-end sub
-
-sub onSort(event as object)
-    m.sorts[m.chip] = m.options[event.getData()].sort
-    store(m.chip + ".sort", m.sorts[m.chip])
-    closeMenu()
-    load()
-end sub
-
-sub openFilters()
-    m.options = [{ label: "Any", checked: m.filter = invalid, disabled: false }]
-    for each f in filters()
-        name = f.name
-        if name = invalid then name = f.title
-        m.options.Push({ label: name, filter: { id: f.id, name: name }, checked: m.filter <> invalid and m.filter.id = f.id, disabled: false })
-    end for
-    openMenu("onFilter")
-end sub
-
-sub onFilter(event as object)
-    m.filter = m.options[event.getData()].filter
-    closeMenu()
-    load()
-end sub
-
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if itemMenuKey(key) then return true
     if key = "options" and m.current = "grid" and m.grid <> invalid and m.items.Count() > 0
         x = m.items[m.grid.itemFocused]
-        if m.chip = "videos" or m.chip = "unwatched" then itemMenu(itemMenuVideo(x))
+        if m.chip = "videos" then itemMenu(itemMenuVideo(x))
         if m.chip = "albums" then itemMenu(itemMenuAlbum(x))
         return true
     end if
-    if key = "OK" and m.current = "sort"
-        openSorts()
-    else if key = "OK" and m.current = "filter"
-        openFilters()
-    else if key = "OK" and m.current = "chip"
+    if barKey(key) then return true
+    if key = "OK" and m.current = "chip"
         openNowPlaying()
+    else if key = "OK" and m.current = m.chip
+        ' The view showing stays as it is.
     else if key = "OK" and m.current <> "grid"
-        ' Unwatched, the one filter of videos, turns off as it turns on.
-        if m.current = "unwatched" and m.chip = "unwatched" then m.chip = "videos" else m.chip = m.current
-        store("chip", m.chip)
+        m.kept[m.chip] = { on: m.on, pick: m.pick }
+        m.chip = m.current
+        kept = m.kept[m.chip]
+        if kept = invalid then kept = { on: {}, pick: invalid }
+        m.on = kept.on
+        m.pick = kept.pick
+        store(storeKey("chip"), m.chip)
         m.items = []
+        m.total = invalid
+        m.all = invalid
         m.note = ""
         if m.grid <> invalid then m.grid.content = invalid
         drawBar()

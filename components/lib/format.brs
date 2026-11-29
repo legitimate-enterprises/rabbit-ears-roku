@@ -206,6 +206,14 @@ function formatCountOfTotal(total as dynamic, shown as integer, noun as string, 
     return formatCountOf(shown, noun, partial)
 end function
 
+' A filtered list's count, 38 of 412 movies: shown, with a + while more
+' may load, of all, the list's count unfiltered.
+function formatCountOfAll(shown as integer, all as integer, noun as string, partial as boolean) as string
+    plus = ""
+    if partial then plus = "+"
+    return formatCount(shown) + plus + " of " + formatCountOf(all, noun)
+end function
+
 ' Days since 1970-01-01 of an ISO date's day, by the proleptic Gregorian
 ' calendar, so date math needs no roDateTime.
 function formatDayNumber(iso as string) as integer

@@ -250,7 +250,12 @@ function libraryHomeEmpty(home as object) as boolean
 end function
 
 function librarySorts() as object
-    return ["added", "title", "watched", "year"]
+    return ["added", "title", "year", "watched"]
+end function
+
+' Where a list's sort is kept: each profile's own, per screen and view.
+function librarySortKey(screen as string, profileId as string, view as string) as string
+    return "sort." + profileId + "." + screen + "." + view
 end function
 
 ' A grid's remembered sort, while the grid still offers it; else "added".
@@ -354,13 +359,13 @@ function libraryBadge(item as object, states as object, progress as object) as s
     return unwatched.ToStr() + " new"
 end function
 
-' What a browse tab of kind shows in place of an empty chip's tiles; ""
-' for a chip that shows nothing.
-function libraryEmptyText(kind as string, chip as string) as string
-    text = { collections: "No collections yet.", playlists: "No playlists yet.", stations: "No stations yet.", videos: "No videos yet.", unwatched: "Nothing unwatched." }[chip]
+' What a browse tab of kind shows in place of an empty view's tiles, with
+' filtered whether a filter is on; "" for a view that shows nothing.
+function libraryEmptyText(kind as string, view as string, filtered = false as boolean) as string
+    if view = "library" then return "No " + kind + "s match."
+    if filtered and view <> "collections" and view <> "playlists" and view <> "stations" then return "No " + view + " match."
+    text = { collections: "No collections yet.", playlists: "No playlists yet.", stations: "No stations yet.", videos: "No videos yet." }[view]
     if text <> invalid then return text
-    if kind = "movie" then return "No movies match."
-    if kind = "show" then return "No shows match."
     return ""
 end function
 
@@ -385,74 +390,94 @@ function libraryHasKind(kinds as object, kind as string) as boolean
     return false
 end function
 
-' A browse screen's view tabs, the id of the one chip shows, and the filter
-' chips on it, as [{ id, text }]: screen is movie, show, music or youtube,
-' and a filter chip's view is the first. Kids is an adult's shortcut, as a
-' kid's library is already filtered; a kid's Playlists holds those shared
-' with them. Stations keeps the grid's filters, which choose the library
-' again.
-function libraryBar(screen as string, adult as boolean, chip as string) as object
-    chips = [{ id: "all", text: "All" }, { id: "unwatched", text: "Unwatched" }, { id: "progress", text: "In progress" }, { id: "favorites", text: "Favorites" }]
-    if adult then chips.Push({ id: "kids", text: "Kids" })
+' A browse screen's view tabs, the one view shows, and its controls:
+' filters, the Filter menu's toggles as [{ id, text }], and pick, "genre"
+' or "channel" for the one-value filter it offers, else "". screen is
+' movie, show, music or youtube. Kids is an adult's, as a kid's library is
+' already filtered; a kid's Playlists holds those shared with them.
+' Collections, playlists and stations, whose order is their content, have
+' none. YouTube channels cannot be favorited.
+function libraryBar(screen as string, adult as boolean, view as string) as object
+    unwatched = { id: "unwatched", text: "Unwatched" }
+    progress = { id: "progress", text: "In progress" }
+    favorites = { id: "favorites", text: "Favorites" }
+    filters = []
+    pick = ""
     if screen = "music"
         views = [{ id: "albums", text: "Albums" }, { id: "artists", text: "Artists" }, { id: "songs", text: "Songs" }]
         views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
-        chips = []
+        if view = "albums" or view = "artists" or view = "songs"
+            filters = [favorites]
+            pick = "genre"
+        end if
     else if screen = "youtube"
         views = [{ id: "videos", text: "Videos" }, { id: "channels", text: "Channels" }]
-        chips = [{ id: "unwatched", text: "Unwatched" }]
+        if view = "videos"
+            filters = [unwatched, progress, favorites]
+            pick = "channel"
+        end if
+        if view = "channels" then filters = [unwatched]
     else
         views = [{ id: "library", text: { movie: "Movies", show: "Shows" }[screen] }]
         if screen = "movie" then views.Push({ id: "collections", text: "Collections" })
         views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
+        if view = "library"
+            filters = [unwatched, progress, favorites]
+            if adult then filters.Push({ id: "kids", text: "Kids" })
+            pick = "genre"
+        end if
     end if
-    view = chip
-    for each f in chips
-        if f.id = chip then view = views[0].id
-    end for
-    if view <> views[0].id and view <> "stations" then chips = []
-    return { views: views, view: view, chips: chips }
+    return { views: views, view: view, filters: filters, pick: pick }
 end function
 
-' A tab's remembered chip, while its bar still offers it: a filter of
-' Movies or TV, which always open on their library, or any view or chip of
-' Music or YouTube; else the tab's first.
-function libraryStoredChip(screen as string, adult as boolean, stored as string) as string
-    first = { music: "albums", youtube: "videos" }[screen]
-    if first = invalid then first = "all"
-    bar = libraryBar(screen, adult, first)
-    offered = []
-    offered.Append(bar.chips)
-    if screen = "music" or screen = "youtube" then offered.Append(bar.views)
-    for each c in offered
-        if c.id = stored then return stored
-    end for
-    return first
+' A tab's remembered view while its bar still offers it, else its first.
+' Movies and TV always open on their library.
+function libraryStoredView(screen as string, stored as string) as string
+    views = libraryBar(screen, false, "").views
+    if screen = "music" or screen = "youtube"
+        for each v in views
+            if v.id = stored then return stored
+        end for
+    end if
+    return views[0].id
 end function
 
-' The grid's chips: "all", "unwatched", "progress", "favorites" or "kids".
-' Favorites keeps the ids in favorites, as libraryFavoriteIds gives them;
-' Kids keeps what the server marks kidsContent, a title's override or its
-' rating.
-function libraryFilter(items as object, chip as string, states as object, progress as object, favorites = {} as object) as object
+' The Filter button's label: the filters on, in the menu's order, then the
+' pick's name; "None" without any.
+function libraryFilterText(filters as object, on as object, pickName as dynamic) as string
+    parts = []
+    for each f in filters
+        if on.DoesExist(f.id) then parts.Push(f.text)
+    end for
+    if pickName <> invalid then parts.Push(pickName)
+    if parts.Count() = 0 then return "None"
+    return parts.Join(" · ")
+end function
+
+' The titles every filter on keeps: on is a set of "unwatched",
+' "progress", "favorites" and "kids". Favorites keeps the ids in favorites,
+' as libraryFavoriteIds gives them; Kids keeps what the server marks
+' kidsContent, a title's override or its rating.
+function libraryFilter(items as object, on as object, states as object, progress as object, favorites = {} as object) as object
     out = []
     for each item in items
-        keep = (chip = "all")
-        if chip = "unwatched" then keep = libraryStanding(item, states, progress).unwatched > 0
-        if chip = "progress" then keep = libraryStanding(item, states, progress).inProgress
-        if chip = "kids" then keep = item.kidsContent = true
-        if chip = "favorites" then keep = favorites.DoesExist(item.id.ToStr())
+        standing = libraryStanding(item, states, progress)
+        keep = true
+        if on.DoesExist("unwatched") and standing.unwatched = 0 then keep = false
+        if on.DoesExist("progress") and not standing.inProgress then keep = false
+        if on.DoesExist("kids") and item.kidsContent <> true then keep = false
+        if on.DoesExist("favorites") and not favorites.DoesExist(item.id.ToStr()) then keep = false
         if keep then out.Push(item)
     end for
     return out
 end function
 
-' Whether the Kids chip loads its titles from the server: an adult who hides
-' kids' content has none in the unfiltered listing.
-function libraryKidsOnly(chip as string, hides as boolean) as boolean
-    return chip = "kids" and hides
+' Whether the Kids filter loads its titles from the server: an adult who
+' hides kids' content has none in the unfiltered listing.
+function libraryKidsOnly(on as object, hides as boolean) as boolean
+    return on.DoesExist("kids") and hides
 end function
 
 ' Whether the profile is an adult who hides kids' content.

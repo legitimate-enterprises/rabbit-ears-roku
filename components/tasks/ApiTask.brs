@@ -449,7 +449,7 @@ function loadHome(a as object) as object
     return done({ hero: home.hero, onNow: onNow, also: home.also, nextUp: home.nextUp, occasions: libraryHomeOccasions(active, lists), recent: recent, videos: videos, states: titleStates, progress: progress.data })
 end function
 
-' A library's titles with what its chips, badges and captions read: watch
+' A library's titles with what its filters, badges and captions read: watch
 ' states, each show's progress, and the genres of the titles' libraries by
 ' name. With kidsOnly, the titles are only kids' content, which an adult who
 ' hides it is otherwise not listed; a chosen genreId comes with its ids.
@@ -461,7 +461,7 @@ function loadGrid(a as object) as object
     states = statesById(a.profileId)
     if not states.ok then return states
     data = { items: items.data, states: states.data, progress: {}, genres: [], genreIds: invalid, favorites: {} }
-    ' Favorites only fill their chip; failing them leaves it empty.
+    ' Favorites only feed their filter; failing them leaves it empty.
     favorites = sendAll("listFavorites", { profileId: a.profileId }, { kind: a.kind })
     if favorites.ok then data.favorites = libraryFavoriteIds(favorites.data)
     if a.genreId <> invalid
@@ -776,14 +776,22 @@ function dropBif(a as object) as object
     return done({})
 end function
 
-' A Music or YouTube tab's chip: its listing in the chosen sort and
-' filter, the Genre select's genres for Music, and every channel for
-' YouTube's Channel select and captions. Music's Playlists are the
-' profile's own.
+' A Music or YouTube tab's view: its listing in the chosen sort with the
+' filters in a.on and a.filterId, the Genre menu's genres for Music, and
+' every channel for YouTube's Channel menu and captions. total is the
+' rows that match, when known, and all, while a filter is on, those that
+' match none. Music's Playlists are the profile's own.
+' shortcut: Favorites loads every page and keeps the profile's favorites,
+' as no list takes a favorite parameter; slow on a very large library,
+' until the API filters on favorites.
 function loadMedia(a as object) as object
     ' AddReplace keeps a key's case; dot assignment would lowercase it.
     q = {}
     if a.sort <> invalid then q.sort = a.sort
+    on = a.on
+    if on = invalid then on = {}
+    max = 2000
+    if on.DoesExist("favorites") then max = 0
     rest = invalid
     if a.kind = "music"
         if a.filterId <> invalid then q.AddReplace("genreId", a.filterId)
@@ -793,27 +801,69 @@ function loadMedia(a as object) as object
         else if a.chip = "stations"
             r = sendAll("listStations", {}, { kind: "music" })
         else
-            r = sendAll(ops[a.chip], {}, q, 2000)
+            r = sendAll(ops[a.chip], {}, q, max)
             rest = apiNextBatch(ops[a.chip], {}, q, r.nextOffset)
         end if
         if not r.ok then return r
-        data = { items: r.data, rest: rest, genres: [], channels: [], total: r.total }
+        data = { items: r.data, rest: rest, genres: [], channels: [], total: r.total, all: r.total }
         if a.genres = true then data.genres = genresOf(r.data)
+        if a.filterId <> invalid
+            whole = send(ops[a.chip], {}, { limit: 1 })
+            data.all = invalid
+            if whole.ok then data.all = whole.data.total
+        end if
+        if on.DoesExist("favorites")
+            kept = favoritesOnly(r.data, a.profileId, { albums: "album", artists: "artist", songs: "song" }[a.chip])
+            if not kept.ok then return kept
+            data.items = kept.data
+            data.total = kept.data.Count()
+        end if
         return done(data)
     end if
     channels = sendAll("listYouTubeChannels", {}, { sort: "title" })
     if not channels.ok then return channels
+    data = { items: [], rest: invalid, genres: [], channels: channels.data, total: invalid, all: invalid }
     if a.chip = "channels"
         r = done(channels.data)
         if a.sort = "latest" then r = sendAll("listYouTubeChannels", {}, q)
-    else
-        if a.filterId <> invalid then q.AddReplace("channelId", a.filterId)
-        if a.chip = "unwatched" then q.unwatched = true
-        r = sendAll("listYouTubeVideos", {}, q, 2000)
-        rest = apiNextBatch("listYouTubeVideos", {}, q, r.nextOffset)
+        if not r.ok then return r
+        data.items = r.data
+        if on.DoesExist("unwatched")
+            data.all = r.data.Count()
+            data.items = []
+            for each c in r.data
+                if c.unwatchedCount > 0 then data.items.Push(c)
+            end for
+            data.total = data.items.Count()
+        end if
+        return done(data)
     end if
+    if a.filterId <> invalid then q.AddReplace("channelId", a.filterId)
+    if on.DoesExist("unwatched") then q.AddReplace("unwatched", true)
+    if on.DoesExist("progress") then q.AddReplace("inProgress", true)
+    r = sendAll("listYouTubeVideos", {}, q, max)
     if not r.ok then return r
-    return done({ items: r.data, rest: rest, genres: [], channels: channels.data })
+    data.items = r.data
+    data.rest = apiNextBatch("listYouTubeVideos", {}, q, r.nextOffset)
+    ' Every video is some channel's.
+    data.all = 0
+    for each c in channels.data
+        data.all = data.all + c.videoCount
+    end for
+    if on.DoesExist("favorites")
+        kept = favoritesOnly(r.data, a.profileId, "video")
+        if not kept.ok then return kept
+        data.items = kept.data
+        data.total = kept.data.Count()
+    end if
+    return done(data)
+end function
+
+' items that the profile favorited as kind, in their order.
+function favoritesOnly(items as object, profileId as string, kind as string) as object
+    r = sendAll("listFavorites", { profileId: profileId }, { kind: kind })
+    if not r.ok then return r
+    return done(libraryFilter(items, { favorites: true }, {}, {}, libraryFavoriteIds(r.data)))
 end function
 
 ' Artist details: the artist, Popular's five and the albums newest first.

@@ -136,6 +136,13 @@ sub testAPagedListCountsFromTheServersTotal()
     assertEqual(formatCountOfTotal(invalid, 7, "video", false), "7 videos")
 end sub
 
+sub testAFilteredCountSaysHowManyOfAll()
+    assertEqual(formatCountOfAll(38, 412, "movie", false), "38 of 412 movies")
+    assertEqual(formatCountOfAll(1, 1, "album", false), "1 of 1 album")
+    assertEqual(formatCountOfAll(0, 1210, "song", false), "0 of 1,210 songs")
+    assertEqual(formatCountOfAll(2000, 4100, "video", true), "2,000+ of 4,100 videos", "rows remain to load")
+end sub
+
 sub testDaysAgoAsTheBoardsWordThem()
     today = "2026-11-14"
     assertEqual(formatAgo("2026-11-14", today), "today")

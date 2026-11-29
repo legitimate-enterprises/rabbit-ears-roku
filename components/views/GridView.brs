@@ -4,9 +4,13 @@ sub init()
     m.controls = {}
     m.rings = {}
     m.layout = []
-    m.chip = "all"
-    m.genre = invalid
+    m.view = "library"
+    m.on = {}
+    m.pick = invalid
     m.genreIds = invalid
+    m.genreOf = ""
+    m.genreAsk = ""
+    m.count = invalid
     m.note = ""
     m.all = []
     m.items = []
@@ -21,9 +25,8 @@ sub init()
 end sub
 
 sub onParams()
-    r = CreateObject("roRegistrySection", "RabbitEars")
-    m.sort = libraryStoredSort(r.Read(sortKey()))
-    m.chip = libraryStoredChip(m.top.params.kind, isAdult(), r.Read(chipKey()))
+    m.sortKey = librarySortKey(m.top.params.kind, m.global.profileId, "library")
+    m.sort = libraryStoredSort(CreateObject("roRegistrySection", "RabbitEars").Read(m.sortKey))
     m.x = 96
     m.columns = 7
     makeGrid(false)
@@ -31,7 +34,7 @@ sub onParams()
     m.bar = m.top.CreateChild("Group")
     m.bar.translation = [0, 172]
     drawBar()
-    m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300 + barRowY())
+    m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300)
     m.global.observeFieldScoped("stateVersion", "onListingVersion")
     m.global.observeFieldScoped("stationVersion", "onListingVersion")
     m.global.observeFieldScoped("playlistVersion", "onListingVersion")
@@ -49,8 +52,8 @@ sub onListingVersion(event as object)
         load()
         return
     end if
-    if m.chip = "stations" and event.getField() = "stationVersion" then loadStations()
-    if m.chip = "playlists" and event.getField() = "playlistVersion" then loadPlaylists()
+    if m.view = "stations" and event.getField() = "stationVersion" then loadStations()
+    if m.view = "playlists" and event.getField() = "playlistVersion" then loadPlaylists()
 end sub
 
 ' Posters, or wide tiles four across with two caption lines for stations.
@@ -71,7 +74,7 @@ sub makeGrid(wide as boolean)
     m.grid.itemComponentName = "TileItem"
     m.grid.numColumns = columns
     m.grid.numRows = 2
-    uiGridLayout(m.grid, m.x, 260 + barRowY(), m.width, m.artHeight + extra, 28, 36)
+    uiGridLayout(m.grid, m.x, 260, m.width, m.artHeight + extra, 28, 36)
     ' Focus stays on the top row, whole on screen, with the next row peeking
     ' below; the last row too comes up to the top.
     m.grid.vertFocusAnimationStyle = "fixedFocus"
@@ -82,19 +85,23 @@ end sub
 
 ' A reload after playback refreshes what the stations have on, too.
 sub load()
-    m.asked = libraryKidsOnly(m.chip, libraryHides(m.global.me.profiles, m.global.profileId))
+    m.asked = libraryKidsOnly(m.on, libraryHides(m.global.me.profiles, m.global.profileId))
+    m.askedGenre = ""
     args = { kind: m.top.params.kind, profileId: m.global.profileId, kidsOnly: m.asked }
-    if m.genre <> invalid then args.genreId = m.genre.id
+    if m.pick <> invalid
+        args.genreId = m.pick.id
+        m.askedGenre = m.pick.id
+    end if
     netLoad("grid", args, "onGrid")
-    if m.chip = "stations" then loadStations()
+    if m.view = "stations" then loadStations()
 end sub
 
-' Whether the chip needs the titles loaded the other way: an adult who
-' hides kids' content has the Kids chip's titles from the server, apart from
-' the rest.
+' Whether the filters need the titles loaded the other way: an adult who
+' hides kids' content has the Kids filter's titles from the server, apart
+' from the rest.
 function rescoped() as boolean
-    if m.chip = "playlists" or m.chip = "collections" or m.chip = "stations" then return false
-    return libraryKidsOnly(m.chip, libraryHides(m.global.me.profiles, m.global.profileId)) <> m.kidsOnly
+    if m.view <> "library" then return false
+    return libraryKidsOnly(m.on, libraryHides(m.global.me.profiles, m.global.profileId)) <> m.kidsOnly
 end function
 
 sub loadPlaylists()
@@ -114,19 +121,46 @@ function isAdult() as boolean
 end function
 
 function barTabs() as object
-    return libraryBar(m.top.params.kind, isAdult(), m.chip)
+    return libraryBar(m.top.params.kind, isAdult(), m.view)
 end function
 
-function barSelects() as object
-    if m.chip = "playlists" or m.chip = "collections" or m.chip = "stations" then return []
-    selects = [{ id: "sort", text: "Sort  " + sortName(m.sort) }]
-    if m.data.genres.Count() > 0
-        name = "Any"
-        if m.genre <> invalid then name = m.genre.name
-        selects.Push({ id: "genre", text: "Genre  " + name })
-    end if
-    return selects
+function barSorts() as object
+    if m.view <> "library" then return []
+    sorts = []
+    for each sort in librarySorts()
+        sorts.Push([sort, { added: "Recently added", title: "Title", watched: "Last watched", year: "Released" }[sort]])
+    end for
+    return sorts
 end function
+
+function barSorted() as string
+    return m.sort
+end function
+
+sub barSort(sort as string)
+    m.sort = sort
+    r = CreateObject("roRegistrySection", "RabbitEars")
+    r.Write(m.sortKey, m.sort)
+    r.Flush()
+    fill()
+end sub
+
+function barPicks() as object
+    if m.view <> "library" then return []
+    return m.data.genres
+end function
+
+' A genre not yet asked loads its ids first.
+sub barFiltered()
+    if rescoped()
+        load()
+    else if m.pick <> invalid and m.pick.id <> m.genreOf
+        m.genreAsk = m.pick.id
+        netLoad("genre", { kind: m.top.params.kind, genreId: m.pick.id, kidsOnly: m.kidsOnly }, "onGenreItems")
+    else
+        fill()
+    end if
+end sub
 
 sub onGrid(event as object)
     r = event.getData()
@@ -146,7 +180,9 @@ sub onGrid(event as object)
     end if
     m.data = r.data
     m.kidsOnly = m.asked
+    if not m.asked then m.count = r.data.items.Count()
     m.genreIds = r.data.genreIds
+    m.genreOf = m.askedGenre
     m.all = r.data.items
     fill()
     for i = 0 to m.items.Count() - 1
@@ -155,15 +191,15 @@ sub onGrid(event as object)
 end sub
 
 sub fill()
-    listing = { playlists: m.playlists, collections: m.collections, stations: m.stations }[m.chip]
+    listing = { playlists: m.playlists, collections: m.collections, stations: m.stations }[m.view]
     if listing <> invalid
         fillListing(listing)
         return
     end if
     makeGrid(false)
     m.listed = ""
-    list = libraryFilter(m.all, m.chip, m.data.states, m.data.progress, m.data.favorites)
-    if m.genreIds <> invalid
+    list = libraryFilter(m.all, m.on, m.data.states, m.data.progress, m.data.favorites)
+    if m.pick <> invalid and m.pick.id = m.genreOf
         kept = []
         for each item in list
             if m.genreIds.DoesExist(item.id.ToStr()) then kept.Push(item)
@@ -173,6 +209,7 @@ sub fill()
     list = librarySort(list, m.sort, m.data.states, m.data.progress)
     m.items = list
     m.note = formatCountOf(list.Count(), m.top.params.kind)
+    if barOn() and m.count <> invalid then m.note = formatCountOfAll(list.Count(), m.count, m.top.params.kind, false)
     drawBar()
     root = CreateObject("roSGNode", "ContentNode")
     h = m.artHeight
@@ -186,28 +223,28 @@ sub fill()
         if done <> invalid then c.addFields({ progress: done })
     end for
     m.grid.content = root
-    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.chip), "")
+    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.view), "")
 end sub
 
 ' The profile's playlists of this tab's kind or the collections it may see,
 ' as posters, or this tab's kind of stations, as wide tiles.
 sub fillListing(items as object)
-    makeGrid(m.chip = "stations")
+    makeGrid(m.view = "stations")
     ' A listing loaded again keeps its place.
     at = -1
-    if m.listed = m.chip then at = m.grid.itemFocused
-    m.listed = m.chip
+    if m.listed = m.view then at = m.grid.itemFocused
+    m.listed = m.view
     m.items = items
     countNote()
     root = CreateObject("roSGNode", "ContentNode")
     addTiles(root, m.items)
     m.grid.content = root
-    ' Until the chip's list has answered, an empty one is not known to be empty.
-    m.empty.text = uiPick(m.items.Count() = 0 and m.totals.DoesExist(m.chip), libraryEmptyText(m.top.params.kind, m.chip), "")
+    ' Until the view's list has answered, an empty one is not known to be empty.
+    m.empty.text = uiPick(m.items.Count() = 0 and m.totals.DoesExist(m.view), libraryEmptyText(m.top.params.kind, m.view), "")
     if at > 0 and at < m.items.Count() then m.grid.jumpToItem = at
 end sub
 
-' m.items is the chip's own list, so the batch joins it too.
+' m.items is the view's own list, so the batch joins it too.
 sub batchRows(rows as object)
     m.items.Append(rows)
     addTiles(m.grid.content, rows)
@@ -215,16 +252,16 @@ sub batchRows(rows as object)
 end sub
 
 sub countNote()
-    noun = { playlists: "playlist", collections: "collection", stations: "station" }[m.chip]
-    m.note = formatCountOfTotal(m.totals[m.chip], m.items.Count(), noun, batchMore())
+    noun = { playlists: "playlist", collections: "collection", stations: "station" }[m.view]
+    m.note = formatCountOfTotal(m.totals[m.view], m.items.Count(), noun, batchMore())
     drawBar()
 end sub
 
 sub addTiles(root as object, rows as object)
     for each x in rows
-        if m.chip = "stations"
+        if m.view = "stations"
             root.appendChild(stationTile(x, m.width, m.artHeight))
-        else if m.chip = "playlists"
+        else if m.view = "playlists"
             c = root.CreateChild("ContentNode")
             c.title = x.name
             c.shortDescriptionLine1 = playlistCaption(x)
@@ -266,11 +303,11 @@ sub onPlaylists(event as object)
     listed("playlists", r)
 end sub
 
-' The chip's further batches load while it shows. Choosing the chip drew
+' The view's further batches load while it shows. Choosing the view drew
 ' its grid, so fill keeps the m.grid the batches watch.
-sub listed(chip as string, r as object)
-    if r.ok then m.totals[chip] = r.total
-    if r.ok and m.chip = chip then batchStart(m.grid, r.rest)
+sub listed(view as string, r as object)
+    if r.ok then m.totals[view] = r.total
+    if r.ok and m.view = view then batchStart(m.grid, r.rest)
     fill()
 end sub
 
@@ -281,66 +318,14 @@ end sub
 
 sub onPick(event as object)
     x = m.items[event.getData()]
-    if m.chip = "playlists"
+    if m.view = "playlists"
         m.top.navigate = { to: "details", view: "PlaylistView", list: x }
-    else if m.chip = "collections"
+    else if m.view = "collections"
         m.top.navigate = { to: "details", view: "CollectionView", collection: x }
-    else if m.chip = "stations"
+    else if m.view = "stations"
         stationTuneIn(x)
     else
         m.top.navigate = { to: "details", item: x }
-    end if
-end sub
-
-' Each library's sort is this device's, kept across launches.
-function sortKey() as string
-    return "grid." + m.top.params.kind + ".sort"
-end function
-
-' So is its filter chip; a view, as Playlists, is not kept.
-function chipKey() as string
-    return "grid." + m.top.params.kind + ".chip"
-end function
-
-function sortName(sort as string) as string
-    return { added: "Recently added", title: "Title", watched: "Last watched", year: "Released" }[sort]
-end function
-
-' The Sort select's menu: the web grid's four sorts.
-sub openSorts()
-    m.options = []
-    for each sort in librarySorts()
-        m.options.Push({ label: sortName(sort), sort: sort, checked: sort = m.sort, disabled: false })
-    end for
-    openMenu("onSort")
-end sub
-
-sub onSort(event as object)
-    m.sort = m.options[event.getData()].sort
-    r = CreateObject("roRegistrySection", "RabbitEars")
-    r.Write(sortKey(), m.sort)
-    r.Flush()
-    closeMenu()
-    fill()
-end sub
-
-' The Genre select's menu: Any, then the libraries' genres by name.
-sub openGenres()
-    m.options = [{ label: "Any", checked: m.genre = invalid, disabled: false }]
-    for each g in m.data.genres
-        m.options.Push({ label: g.name, genre: g, checked: m.genre <> invalid and m.genre.id = g.id, disabled: false })
-    end for
-    openMenu("onGenre")
-end sub
-
-sub onGenre(event as object)
-    m.genre = m.options[event.getData()].genre
-    m.genreIds = invalid
-    closeMenu()
-    if m.genre = invalid
-        fill()
-    else
-        netLoad("genre", { kind: m.top.params.kind, genreId: m.genre.id, kidsOnly: m.kidsOnly }, "onGenreItems")
     end if
 end sub
 
@@ -348,8 +333,9 @@ sub onGenreItems(event as object)
     r = event.getData()
     if r.ok
         m.genreIds = r.data
-    else
-        m.genre = invalid
+        m.genreOf = m.genreAsk
+    else if m.pick <> invalid and m.pick.id = m.genreAsk
+        m.pick = invalid
     end if
     fill()
 end sub
@@ -362,30 +348,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
         itemMenu(itemMenuTitle(item, m.data.states, m.data.progress, m.data.favorites.DoesExist(item.id.ToStr())))
         return true
     end if
-    if key = "OK" and m.current = "sort"
-        openSorts()
-        return true
-    end if
-    if key = "OK" and m.current = "genre"
-        openGenres()
-        return true
-    end if
+    if barKey(key) then return true
     if key = "OK" and m.current <> "grid"
-        chip = m.current
-        ' The library's tab shows it unfiltered, unless it shows already.
-        if chip = "library" and barTabs().view = "library" then return true
-        if chip = "library" then chip = "all"
+        if m.current = m.view then return true
         batchStop()
-        m.chip = chip
-        if libraryStoredChip(m.top.params.kind, isAdult(), chip) = chip
-            r = CreateObject("roRegistrySection", "RabbitEars")
-            r.Write(chipKey(), chip)
-            r.Flush()
-        end if
-        if m.chip = "playlists" then loadPlaylists()
-        if m.chip = "collections" then netLoad("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
-        if m.chip = "stations" then loadStations()
-        if rescoped() then load() else fill()
+        m.view = m.current
+        if m.view = "playlists" then loadPlaylists()
+        if m.view = "collections" then netLoad("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
+        if m.view = "stations" then loadStations()
+        fill()
         return true
     end if
     return uiArrow(key)

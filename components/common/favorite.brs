@@ -14,8 +14,8 @@ sub favoriteToggle(kind as string, itemId as string)
 end sub
 
 ' Once the server has it, the button turns where it stands, and the views
-' that read the profile's state, Favorites among them, read it again. A
-' failure leaves it as it was.
+' that read the profile's state, a Favorites filter among them, read it
+' again. A failure leaves it as it was.
 sub onFavorited(event as object)
     if not event.getData().ok then return
     m.favorite = not m.favorite
