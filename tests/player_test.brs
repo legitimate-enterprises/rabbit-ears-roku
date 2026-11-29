@@ -92,8 +92,8 @@ sub testOneStepIsTheProfilesSkipAmountEachWay()
 end sub
 
 sub testOneStepIsTenSecondsWithoutSkipAmounts()
-    assertEqual(playerSkipBack({ id: "p" }), 10, "a server before 0.28.0")
-    assertEqual(playerSkipForward({ id: "p" }), 10, "a server before 0.28.0")
+    assertEqual(playerSkipBack({ id: "p" }), 10, "an account")
+    assertEqual(playerSkipForward({ id: "p" }), 10, "an account")
     assertEqual(playerSkipBack(invalid), 10, "no profile")
     assertEqual(playerSkipForward(invalid), 10, "no profile")
 end sub

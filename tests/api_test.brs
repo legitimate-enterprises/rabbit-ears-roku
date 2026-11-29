@@ -176,9 +176,8 @@ sub testArtIsTheAddressTheDataCarries()
     assertEqual(apiArtPath({ personId: uid(9), headshotUrl: "/api/v2/artwork/w185/p.jpg" }, "headshotUrl", "getPersonArtwork", { personId: uid(9) }), "/api/v2/artwork/w185/p.jpg")
 end sub
 
-' A reply from a server before 0.24.0, or kept from before the upgrade,
-' lacks the field; so does one for something with no image, whose id
-' address misses and leaves the placeholder.
+' Something with no image lacks the field; its id address misses and leaves
+' the placeholder.
 sub testArtWithoutTheFieldIsTheIdAddress()
     assertEqual(apiArtPath({ id: uid(4) }, "posterUrl", "getItemArtwork", { itemId: uid(4), kind: "poster" }), "/api/v2/items/" + uid(4) + "/artwork/poster")
     assertEqual(apiArtPath({ id: 5 }, "backdropUrl", "getCollectionArtwork", { collectionId: 5, kind: "backdrop" }), "/api/v2/collections/5/artwork/backdrop")

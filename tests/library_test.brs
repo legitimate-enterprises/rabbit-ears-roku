@@ -656,7 +656,7 @@ sub testChannelArtIsTheVideosChannelPosterUrl()
     v = { id: uid(5), channelId: uid(2), posterUrl: "/api/v2/artwork/youtube/t.jpg", channelPosterUrl: "/api/v2/artwork/youtube/c.jpg" }
     assertEqual(libraryChannelArtPath(v), "/api/v2/artwork/youtube/c.jpg")
     v.Delete("channelPosterUrl")
-    assertEqual(libraryChannelArtPath(v), "/api/v2/items/" + uid(2) + "/artwork/poster", "a reply without the field")
+    assertEqual(libraryChannelArtPath(v), "/api/v2/items/" + uid(2) + "/artwork/poster", "a channel with no avatar")
 end sub
 
 sub testFavoritesFilterKeepsTheProfilesFavorites()

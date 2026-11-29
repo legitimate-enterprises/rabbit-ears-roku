@@ -38,8 +38,8 @@ function playerUpNext(answer as object, queue as object, index as dynamic) as ob
     return n
 end function
 
-' The seconds one press of Left moves back: the profile's own, or 10 from
-' a server before 0.28.0.
+' The seconds one press of Left moves back: the profile's own, or 10 when
+' there is no profile, or the account stands in for one.
 function playerSkipBack(profile as dynamic) as integer
     if profile = invalid or profile.skipBackSeconds = invalid then return 10
     return profile.skipBackSeconds

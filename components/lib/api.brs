@@ -167,9 +167,8 @@ function apiClientHeaders(app as object, device as object) as object
 end function
 
 ' The server-relative address of an image that obj's key names, as an
-' item's posterUrl. Without the key, as in a reply from a server before
-' 0.24.0 or one kept from before the upgrade, it is the id address op and
-' params name, which misses, leaving the placeholder, when there is no image.
+' item's posterUrl. The key is absent when there is no image, and then it is
+' the id address op and params name, which misses, leaving the placeholder.
 function apiArtPath(obj as dynamic, key as string, op as string, params as object) as string
     if obj <> invalid and obj[key] <> invalid then return obj[key]
     return apiRequest(op, params).path
