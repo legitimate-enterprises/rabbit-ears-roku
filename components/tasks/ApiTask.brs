@@ -51,6 +51,8 @@ function answer(r as object) as object
         result = loadBif(a)
     else if r.load = "dropBif"
         result = dropBif(a)
+    else if r.load = "probe"
+        result = loadProbe(a)
     else if r.load = "list"
         offset = 0
         if a.offset <> invalid then offset = a.offset
@@ -165,6 +167,18 @@ function transfer(path as string) as object
     xfer.EnableEncodings(true)
     if m.global.token <> "" then xfer.AddHeader("Authorization", "Bearer " + m.global.token)
     return xfer
+end function
+
+' Whether a.base is a Rabbit Ears server: its health, asked before the
+' address is chosen, so with no token and for no longer than 5 seconds.
+function loadProbe(a as object) as object
+    xfer = CreateObject("roUrlTransfer")
+    xfer.SetMessagePort(CreateObject("roMessagePort"))
+    xfer.SetUrl(a.base + apiRequest("getHealth").path)
+    xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    xfer.AddHeader("Accept", "application/json")
+    reply = finish(xfer, xfer.AsyncGetToString(), 5000)
+    return apiResult(reply.code, reply.text)
 end function
 
 ' The reply of a started transfer, or a timeout as roUrlTransfer's own

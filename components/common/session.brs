@@ -1,7 +1,8 @@
 ' The server, its name and the device token, kept in this app's registry
 ' section. The token is a secret: it is never printed or logged. That the server
 ' answered discovery is kept with them: a later launch may play before its
-' search ends, or lose the reply.
+' search ends, or lose the reply. A server kept under http:// is one the person
+' chose to reach unencrypted, and is not asked about again.
 
 function sessionRead() as object
     r = CreateObject("roRegistrySection", "RabbitEars")

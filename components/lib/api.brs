@@ -83,8 +83,8 @@ function apiOperations() as object
     }
 end function
 
-' What the viewer typed or discovery found, as a URL base. A bare host gets
-' plain HTTP on the server's default port.
+' A discovery reply's address, or an address the server gave, as a URL
+' base. A bare host gets plain HTTP on the server's default port.
 function apiServerBase(text as string) as string
     base = text.Trim()
     if base = "" then return ""

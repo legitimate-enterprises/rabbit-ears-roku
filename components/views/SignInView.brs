@@ -1,31 +1,42 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
-    m.values = { server: m.global.server, email: "", password: "" }
-    m.found = false
+    ' server is the address as entered. base is "" until a check chooses
+    ' it, and nothing but that check's health probes goes to it before.
+    m.values = { server: serverShown(m.global.server), email: "", password: "" }
+    m.base = ""
+    m.found = invalid
+    m.chooser = false
+    m.checking = false
+    m.failed = ""
+    m.offer = invalid
     m.askedEmail = false
     m.message = ""
     m.homes = []
-    if m.values.server <> "" and not apiSecure(m.values.server) then m.message = insecure()
-    if m.values.server = "" and m.global.servers.Count() > 0
-        m.values.server = m.global.servers[0].address
-        m.found = true
-    end if
+    if m.values.server = "" and m.global.servers.Count() > 0 then adopt(m.global.servers[0])
     m.global.observeFieldScoped("servers", "onServers")
-    m.global.observeFieldScoped("serverName", "onBrand")
+    m.global.observeFieldScoped("serverName", "draw")
     form()
 end sub
 
 ' Prefills Server with what answered first, unless the viewer typed one.
 sub onServers()
     if m.values.server <> "" or m.global.servers.Count() = 0 then return
-    m.values.server = m.global.servers[0].address
-    m.found = true
-    if m.chooser then chooser() else form()
+    adopt(m.global.servers[0])
+    draw()
 end sub
 
-sub onBrand()
+' A server that answered discovery is checked like a typed address.
+sub adopt(server as object)
+    m.values.server = server.address
+    m.found = server
+    m.base = ""
+end sub
+
+sub draw()
     if m.homes.Count() > 0
         homes()
+    else if m.offer <> invalid
+        warning()
     else if m.chooser
         chooser()
     else
@@ -33,17 +44,30 @@ sub onBrand()
     end if
 end sub
 
-function field(id as string, label as string, value as string, hint as string, y as integer, placeholder as string) as object
-    f = uiPanel(m.top, id, 16, 192, y, 820, 104)
+' The base the address on screen stands for: the one chosen, or the one
+' kept from before while its address is still the one entered.
+function shownBase() as string
+    if m.base = "" and serverShown(m.global.server) = m.values.server then return m.global.server
+    return m.base
+end function
+
+' prefix is the scheme the value is reached by, red for plain HTTP.
+function field(id as string, label as string, value as string, hint as string, y as integer, placeholder as string, prefix = "" as string, w = 820 as integer) as object
+    f = uiPanel(m.top, id, 16, 192, y, w, 104)
     uiLabel(f, label, 24, false, "dim", 28, 14)
     if value = ""
         uiLabel(f, placeholder, 32, false, "dim", 28, 46)
     else
-        uiLabel(f, value, 32, true, "text", 28, 46).width = 560
+        x = 28
+        if prefix <> ""
+            scheme = uiLabel(f, prefix, 32, false, uiPick(serverPlain(prefix), "bad", "dim"), x, 46)
+            x = x + scheme.boundingRect().width
+        end if
+        uiLabel(f, value, 32, true, "text", x, 46).width = w - 232 - x
     end if
     if hint <> ""
         h = uiLabel(f, hint, 24, false, "dim", 0, 0)
-        h.width = 792
+        h.width = w - 28
         h.height = 104
         h.horizAlign = "right"
         h.vertAlign = "center"
@@ -58,13 +82,18 @@ sub form()
     m.controls = {}
     m.rings = {}
     uiImage(m.top, "brand.png", 96, 72, 40, 40)
-    shown = apiServerBase(m.values.server)
+    shown = shownBase()
     brandLabel(m.top, shown, 150, 74, 1674)
     heading = uiLabel(m.top, "Sign in to " + brandName(shown, m.global.server, m.global.serverName), 64, true, "text", 192, 200)
     heading.width = 900
-    hint = ""
-    if m.found then hint = "Found on your network"
-    field("server", "Server", m.values.server, hint, 306, "Choose your server")
+    if m.found = invalid
+        field("server", "Server", m.values.server, "", 306, "Choose your server", uiPick(serverPlain(shown), "http://", "https://"))
+    else if m.base = ""
+        ' Its address is the plain HTTP one it answered from, port and all.
+        field("server", "Server", m.found.name, "Found on your network", 306, "")
+    else
+        field("server", "Server", m.values.server, "Found on your network", 306, "", uiPick(serverPlain(shown), "http://", "https://"))
+    end if
     emailHint = ""
     if m.emailFromRoku = true then emailHint = "From your Roku account"
     field("email", "Email", m.values.email, emailHint, 432, "Enter your email")
@@ -76,7 +105,13 @@ sub form()
     m.controls.signin = uiButton(m.top, "signin", "Sign in", "p", 192, 690)
     m.controls.code = uiButton(m.top, "code", "Use a code instead", "s", 0, 690)
     uiRow([m.controls.signin, m.controls.code], 192, 690, 24)
-    if m.message <> "" then uiLabel(m.top, m.message, 26, false, "accent", 192, 790, 820)
+    if m.checking
+        uiLabel(m.top, "Checking " + m.address.host + "…", 26, false, "dim", 192, 790, 820)
+    else if m.message <> ""
+        uiLabel(m.top, m.message, 26, false, "bad", 192, 790, 820)
+    else if serverPlain(shown)
+        uiLabel(m.top, "Not encrypted. Use it only on a network you trust.", 26, false, "bad", 192, 790, 820)
+    end if
     uiShape(m.top, 16, 1132, 332, 596, 300, uiColor("card"))
     uiLabel(m.top, "Easier than the arrow keys", 30, true, "text", 1172, 368)
     uiLabel(m.top, "Press the microphone button on your remote and say each character.", 26, false, "sub", 1172, 418, 516)
@@ -92,14 +127,16 @@ sub form()
 end sub
 
 ' The SignInRokuServer board: what answered discovery, an address, or a
-' new search.
+' new search; and the check of the one picked, with what to do when it
+' fails. The keyboard cannot hold a fixed https://, so the address row does.
 sub chooser()
     m.chooser = true
     uiClear(m.top)
     m.controls = {}
     m.rings = {}
     uiImage(m.top, "brand.png", 96, 72, 40, 40)
-    brandLabel(m.top, apiServerBase(m.values.server), 150, 74, 1674)
+    shown = shownBase()
+    brandLabel(m.top, shown, 150, 74, 1674)
     uiLabel(m.top, "Choose your server", 64, true, "text", 192, 200)
     servers = m.global.servers
     m.layout = []
@@ -114,16 +151,70 @@ sub chooser()
         p = uiPanel(m.top, id, 16, 192, y, 900, 120)
         uiImage(p, "brand.png", 32, 34, 52, 52)
         uiLabel(p, servers[i].name, 34, true, "text", 112, 18)
-        uiLabel(p, servers[i].address.Split(":")[0] + " · on this network", 26, false, "dim", 112, 66)
+        detail = servers[i].address.Split(":")[0] + " · on this network"
+        if apiServerBase(servers[i].address) = m.global.server then detail = detail + " · not encrypted"
+        uiLabel(p, detail, 26, false, "dim", 112, 66)
         m.layout.Push([id])
         y = y + 148
     end for
-    m.controls.address = uiButton(m.top, "address", "Enter an address", "s", 0, 0)
-    m.controls.again = uiButton(m.top, "again", "Search again", "s", 0, 0)
-    uiRow([m.controls.address, m.controls.again], 192, y + 8, 24)
-    m.layout.Push(["address", "again"])
+    typed = m.values.server <> "" and m.found = invalid
+    buttons = [["again", "Search again"]]
+    if typed or servers.Count() = 0
+        field("address", "Server address", uiPick(typed, m.values.server, ""), "", y, "https://media.example.com", uiPick(serverPlain(shown), "http://", "https://"), 900)
+        m.layout.Push(["address"])
+        y = y + 132
+    else if m.failed = ""
+        buttons.Unshift(["address", "Enter an address"])
+    end if
+    if m.checking
+        uiLabel(m.top, "Checking " + m.address.host + "…", 26, false, "dim", 192, y, 900)
+        y = y + 60
+    else if m.failed <> ""
+        host = ""
+        if m.address <> invalid then host = m.address.host
+        why = uiLabel(m.top, serverSentence(m.failed, host), 26, false, "bad", 192, y, 900)
+        y = y + why.boundingRect().height + 28
+        buttons.Unshift(["change", "Change the address"])
+        if m.address <> invalid then buttons.Unshift(["retry", "Try again"])
+    end if
+    nodes = []
+    ids = []
+    for each b in buttons
+        m.controls[b[0]] = uiButton(m.top, b[0], b[1], "s", 0, 0)
+        nodes.Push(m.controls[b[0]])
+        ids.Push(b[0])
+    end for
+    uiRow(nodes, 192, y + 8, 24)
+    m.layout.Push(ids)
     m.current = invalid
-    uiFocus(m.layout[0][0])
+    ' Trying again needs no typing, and helps only when nothing answered.
+    if m.failed = "silent"
+        uiFocus("retry")
+    else if m.failed <> ""
+        uiFocus("change")
+    else
+        uiFocus(m.layout[0][0])
+    end if
+end sub
+
+' Asked once for a server, however it was reached, before anything goes to
+' it over plain HTTP.
+sub warning()
+    uiClear(m.top)
+    m.controls = {}
+    m.rings = {}
+    uiImage(m.top, "brand.png", 96, 72, 40, 40)
+    name = brandName(m.offer, m.offer, m.name)
+    brand = uiLabel(m.top, name, 30, true, "text", 150, 74)
+    uiLabel(m.top, "Not encrypted", 26, false, "bad", 174 + brand.boundingRect().width, 78)
+    uiLabel(m.top, "This connection isn't encrypted", 64, true, "text", 192, 200)
+    uiLabel(m.top, name + " at " + m.address.host + " answers only over plain HTTP. Anyone on this network could read your password and see what you watch.", 32, false, "sub", 192, 310, 1100)
+    m.controls.back = uiButton(m.top, "back", "Go back", "p", 0, 0)
+    m.controls.insecure = uiButton(m.top, "insecure", "Connect without encryption", "s", 0, 0)
+    uiRow([m.controls.back, m.controls.insecure], 192, 470, 24)
+    m.layout = [["back", "insecure"]]
+    m.current = invalid
+    uiFocus("back")
 end sub
 
 ' Which household is this Roku in, for an adult in more than one: theirs
@@ -150,7 +241,7 @@ sub homes()
     m.controls.confirm = uiButton(m.top, "confirm", "Continue", "p", 192, y + 8)
     m.layout.Push(["confirm"])
     uiLabel(m.top, "Asked once, after signing in. Sign out to change it.", 26, false, "dim", 192, y + 120)
-    if m.message <> "" then uiLabel(m.top, m.message, 26, false, "accent", 192, y + 170, 820)
+    if m.message <> "" then uiLabel(m.top, m.message, 26, false, "bad", 192, y + 170, 820)
     keep = m.current
     if keep = invalid or m.controls[keep] = invalid then keep = "confirm"
     m.current = invalid
@@ -190,23 +281,97 @@ sub onSelect(id as string)
         if m.values.server = ""
             m.message = "Choose your server first."
             form()
-        else if useServer()
-            markDiscovered()
-            m.top.navigate = { to: "LinkView" }
+        else
+            link()
         end if
-    else if id = "address"
+    else if id = "address" or id = "change"
         m.editing = "server"
         uiKeyboard("Server address", m.values.server, false, "onKeyboard")
+    else if id = "retry"
+        check(m.after)
+    else if id = "back"
+        m.offer = invalid
+        chooser()
+    else if id = "insecure"
+        base = m.offer
+        m.offer = invalid
+        choose(base)
     else if id = "again"
         m.search = CreateObject("roSGNode", "DiscoveryTask")
         m.search.observeFieldScoped("servers", "onSearch")
         m.search.control = "run"
     else
-        m.values.server = m.global.servers[id.Mid(1).ToInt()].address
-        m.found = true
-        m.current = "email"
-        form()
+        adopt(m.global.servers[id.Mid(1).ToInt()])
+        check("")
     end if
+end sub
+
+' Checks the address entered before anything else goes to it, then does
+' what was asked of it: "signin", "code", or "" for the form.
+sub check(after as string)
+    m.after = after
+    m.base = ""
+    m.failed = ""
+    m.message = ""
+    m.name = ""
+    m.replies = []
+    m.address = serverAddress(m.values.server)
+    if m.address = invalid
+        m.failed = "invalid"
+        chooser()
+        return
+    end if
+    m.values.server = serverText(m.address)
+    ask()
+    draw()
+end sub
+
+sub ask()
+    move = serverCheck(m.address, m.global.server, m.replies)
+    m.checking = move.probe <> invalid
+    if m.checking
+        netLoad("probe", { base: move.probe }, "onProbe")
+    else if move.fail <> invalid
+        m.failed = move.fail
+        chooser()
+    else if move.warn
+        m.offer = move.base
+        warning()
+    else
+        choose(move.base)
+    end if
+end sub
+
+sub onProbe(event as object)
+    r = event.getData()
+    reply = serverReply(r)
+    if reply = "ok" then m.name = serverTitle(r.data)
+    m.replies.Push(reply)
+    ask()
+end sub
+
+' From here the app talks to base, under the name its health gave.
+sub choose(base as string)
+    m.base = base
+    m.values.server = serverShown(base)
+    sessionUse(base, "")
+    if m.name <> "" then m.global.serverName = m.name
+    if m.after = "code"
+        link()
+        return
+    end if
+    if m.after = "" then m.current = "email"
+    form()
+    if m.after = "signin" then signIn()
+end sub
+
+sub link()
+    if m.base = ""
+        check("code")
+        return
+    end if
+    markDiscovered()
+    m.top.navigate = { to: "LinkView" }
 end sub
 
 sub onSearch(event as object)
@@ -234,8 +399,9 @@ sub onKeyboard(event as object)
     m.values[m.editing] = d.text.Trim()
     if m.editing = "email" then m.emailFromRoku = false
     if m.editing = "server"
-        m.found = false
-        m.current = "email"
+        m.found = invalid
+        check("")
+        return
     else if m.editing = "email"
         m.current = "password"
     else
@@ -250,7 +416,10 @@ sub signIn()
         form()
         return
     end if
-    if not useServer() then return
+    if m.base = ""
+        check("signin")
+        return
+    end if
     netCall("signIn", {}, {}, { email: m.values.email, password: m.values.password, deviceName: deviceName(), platform: "roku" }, "onSignedIn")
 end sub
 
@@ -276,7 +445,7 @@ sub onSignedIn(event as object)
     if r.status = 401 or r.status = 403
         m.message = "Email or password is wrong."
     else if r.code = "network"
-        m.message = "Can't reach " + m.base + "."
+        m.message = "Can't reach " + m.values.server + "."
     else
         m.message = r.message
     end if
@@ -306,27 +475,9 @@ end sub
 
 sub homeFailed(r as object)
     m.message = r.message
-    if r.code = "network" then m.message = "Can't reach " + m.base + "."
+    if r.code = "network" then m.message = "Can't reach " + m.values.server + "."
     homes()
 end sub
-
-function insecure() as string
-    return "Use https:// for a server outside your home network."
-end function
-
-' Plain HTTP beyond the local network would carry the password, link code
-' and token in the clear; a server found by discovery is checked the same.
-function useServer() as boolean
-    m.base = apiServerBase(m.values.server)
-    if not apiSecure(m.base)
-        m.message = insecure()
-        form()
-        return false
-    end if
-    sessionUse(m.base, "")
-    brandRefresh()
-    return true
-end function
 
 sub markDiscovered()
     if discoveryFound(m.base, m.global.servers) then m.global.discovered = true
@@ -334,8 +485,20 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if m.checking
+        ' Back gives up on a check in flight; no other key acts until it ends.
+        if key <> "back" then return true
+        netDrop("onProbe")
+        m.checking = false
+        draw()
+        return true
+    end if
     if key = "OK" and m.current <> invalid
         onSelect(m.current)
+        return true
+    end if
+    if key = "back" and m.offer <> invalid
+        onSelect("back")
         return true
     end if
     if key = "back" and m.chooser

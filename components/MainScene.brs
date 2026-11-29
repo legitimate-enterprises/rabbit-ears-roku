@@ -84,7 +84,7 @@ sub onMe(event as object)
     else
         d = CreateObject("roSGNode", "StandardMessageDialog")
         d.title = "Can't reach your server"
-        d.message = [m.global.server]
+        d.message = [serverShown(m.global.server)]
         d.buttons = ["Try again", "Sign out"]
         d.observeFieldScoped("buttonSelected", "onRetry")
         m.top.dialog = d
