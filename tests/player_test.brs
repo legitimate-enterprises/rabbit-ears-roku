@@ -89,3 +89,27 @@ sub testOneStepIsTenSecondsEachWay()
     assertEqual(playerSkipBack(), 10, "back")
     assertEqual(playerSkipForward(), 10, "forward")
 end sub
+
+function chapters() as object
+    return [{ startMs: 0, endMs: 760000, title: "Low Tide" }, { startMs: 760000, endMs: 1635000 }, { startMs: 1635000, endMs: 6480000, title: "Lighthouse Keeper" }]
+end function
+
+sub testTheChapterAtAPositionIsTheLastToStartAtOrBeforeIt()
+    assertEqual(playerChapterAt(chapters(), 0), 0, "the first, from its start")
+    assertEqual(playerChapterAt(chapters(), 759999), 0, "the first, to the next's start")
+    assertEqual(playerChapterAt(chapters(), 760000), 1, "the second, at its start")
+    assertEqual(playerChapterAt(chapters(), 9000000), 2, "the last, past its end")
+    late = [{ startMs: 5000, endMs: 9000 }, { startMs: 9000, endMs: 20000 }]
+    assertEqual(playerChapterAt(late, 4000), -1, "none before the first starts")
+end sub
+
+sub testATitleWithFewerThanTwoChaptersHasNone()
+    assertEqual(playerChapterAt([], 1000), -1, "none")
+    assertEqual(playerChapterAt([{ startMs: 0, endMs: 9000, title: "Only" }], 1000), -1, "one")
+end sub
+
+sub testAChapterReadsItsNumberAndTitleOrChapterN()
+    assertEqual(playerChapterName(chapters(), 0), "1 · Low Tide", "titled")
+    assertEqual(playerChapterName(chapters(), 1), "Chapter 2", "untitled, counting from 1")
+    assertEqual(playerChapterName(chapters(), 2), "3 · Lighthouse Keeper", "titled")
+end sub

@@ -87,3 +87,24 @@ function playerMoved(seconds as dynamic) as string
     if seconds < 0 then return "-" + formatClock(-seconds)
     return "+" + formatClock(seconds)
 end function
+
+' The index of the chapter playing at ms, the last in the file's order to
+' start at or before it, or -1 before the first; a title with fewer than
+' two chapters has none.
+function playerChapterAt(chapters as object, ms as dynamic) as integer
+    at = -1
+    if chapters.Count() < 2 then return at
+    for i = 0 to chapters.Count() - 1
+        if chapters[i].startMs <= ms then at = i
+    end for
+    return at
+end function
+
+' Chapter i as the player names it, 3 · Lighthouse Keeper, or Chapter 3
+' without a title.
+function playerChapterName(chapters as object, i as integer) as string
+    n = (i + 1).ToStr()
+    title = chapters[i].title
+    if title = invalid or title = "" then return "Chapter " + n
+    return n + " · " + title
+end function

@@ -36,6 +36,7 @@ sub init()
     m.station = invalid
     m.tuning = false
     m.knob = invalid
+    m.gaps = invalid
     m.controls = {}
     m.rings = {}
     m.video = m.top.CreateChild("Video")
@@ -44,6 +45,7 @@ sub init()
     m.video.enableUI = false
     m.video.observeFieldScoped("state", "onState")
     m.video.observeFieldScoped("position", "onPosition")
+    m.video.observeFieldScoped("duration", "onDuration")
     m.video.observeFieldScoped("streamingSegment", "onSegment")
     m.loading = uiLabel(m.top, "Loading", 30, true, "sub", 0, 520)
     m.loading.width = 1920
@@ -418,6 +420,9 @@ sub drawOverlay()
     m.barWidth = 1456
     uiRect(m.bar, 0, 0, m.barWidth, 8, "0xFFFFFF40")
     m.fill = uiRect(m.bar, 0, 0, 0, 8, uiColor("accent"))
+    m.gaps = m.bar.CreateChild("Group")
+    drawGaps()
+    m.chapterLine = uiLabel(m.overlay, "", 26, false, "sub", 232, 836)
     ' Where playback is while a scrub is pending.
     m.mark = uiRect(m.bar, 0, -10, 4, 28, uiColor("text"))
     m.mark.visible = false
@@ -493,6 +498,9 @@ sub tick()
     at = m.video.position
     if m.scrub <> invalid then at = m.scrub
     m.clock.text = formatClock(at)
+    i = playerChapterAt(m.info.chapters, at * 1000)
+    m.chapterLine.text = ""
+    if i >= 0 then m.chapterLine.text = playerChapterName(m.info.chapters, i)
     m.left.text = "-" + formatClock(duration - at)
     x = 0
     if duration > 0 then x = Int(m.barWidth * at / duration)
@@ -500,6 +508,23 @@ sub tick()
     m.fill.width = x
     if m.knob <> invalid then m.knob.translation = [x, 0]
     if duration > 0 then m.mark.translation = [Int(m.barWidth * m.video.position / duration) - 2, -10]
+end sub
+
+' Gaps in the bar where each chapter after the first starts, once the
+' duration they are placed by is known.
+sub drawGaps()
+    uiClear(m.gaps)
+    duration = m.video.duration
+    if m.station <> invalid then duration = m.info.durationMs / 1000
+    if duration <= 0 or m.info.chapters.Count() < 2 then return
+    for each c in m.info.chapters
+        x = Int(m.barWidth * c.startMs / 1000 / duration)
+        if c.startMs > 0 and x < m.barWidth then uiRect(m.gaps, x - 3, -1, 6, 10, "0x0B0F14FF")
+    end for
+end sub
+
+sub onDuration()
+    if m.gaps <> invalid then drawGaps()
 end sub
 
 sub onPosition()
@@ -825,9 +850,9 @@ sub drawPreview()
     image.height = 225
     image.loadDisplayMode = "scaleToFit"
     uiLabel(m.preview, formatClock(m.scrub), 26, true, "text", x + 16, -80)
-    chapter = chapterAt(m.scrub)
-    if chapter <> ""
-        l = uiLabel(m.preview, chapter, 26, false, "sub", x + 16, -80)
+    i = playerChapterAt(m.info.chapters, m.scrub * 1000)
+    if i >= 0
+        l = uiLabel(m.preview, playerChapterName(m.info.chapters, i), 26, false, "sub", x + 16, -80)
         l.width = 368
         l.horizAlign = "right"
     end if
@@ -872,13 +897,6 @@ end function
 function skipFor(way as integer) as integer
     if way < 0 then return playerSkipBack()
     return playerSkipForward()
-end function
-
-function chapterAt(seconds as float) as string
-    for each c in m.info.chapters
-        if c.title <> invalid and seconds * 1000 >= c.startMs and seconds * 1000 < c.endMs then return c.title
-    end for
-    return ""
 end function
 
 ' A press of an arrow, Rewind or Fast forward moves the scrub at once by
