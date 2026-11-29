@@ -161,6 +161,12 @@ function apiRequest(name as string, params = {} as object, query = {} as object,
     return { method: op[0], path: "/api/v2" + path, body: text }
 end function
 
+' What every request to the server says of the app and this device, from
+' roAppInfo and roDeviceInfo: the version error reports name, and the model.
+function apiClientHeaders(app as object, device as object) as object
+    return { "X-Client-Version": app.GetVersion(), "X-Device-Model": device.GetModelDisplayName() }
+end function
+
 ' The server-relative address of an image that obj's key names, as an
 ' item's posterUrl. Without the key, as in a reply from a server before
 ' 0.24.0 or one kept from before the upgrade, it is the id address op and

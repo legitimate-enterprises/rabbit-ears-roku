@@ -37,8 +37,8 @@ sub onSignedOut()
 end sub
 
 ' Posters and the Video node share the scene's HTTP agent, so artwork
-' requests carry the token. Another server has yet to answer discovery
-' or say its name.
+' requests carry the token and the client headers. Another server has yet
+' to answer discovery or say its name.
 sub sessionUse(server as string, token as string)
     if server <> m.global.server
         m.global.discovered = false
@@ -49,7 +49,7 @@ sub sessionUse(server as string, token as string)
     m.global.token = token
     agent = m.top.getScene().getHttpAgent()
     agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    headers = {}
+    headers = apiClientHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"))
     if token <> "" then headers["Authorization"] = "Bearer " + token
     agent.SetHeaders(headers)
 end sub

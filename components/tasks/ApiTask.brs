@@ -167,7 +167,11 @@ function transfer(path as string) as object
     xfer.RetainBodyOnError(true)
     ' Asks for gzip, which the server sends for JSON, and inflates it.
     xfer.EnableEncodings(true)
-    if m.global.token <> "" then xfer.AddHeader("Authorization", "Bearer " + m.global.token)
+    headers = apiClientHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"))
+    if m.global.token <> "" then headers["Authorization"] = "Bearer " + m.global.token
+    for each name in headers
+        xfer.AddHeader(name, headers[name])
+    end for
     return xfer
 end function
 
