@@ -37,3 +37,55 @@ sub testUpNextOutsideAPlaylistPlaysTheAnsweredTitle()
     n = playerUpNext({ itemId: 8, kind: "episode", item: { id: 8 } }, [], invalid)
     assertEqual(n.item.id, 8, "the episode")
 end sub
+
+sub testAQuickPressMovesOneStepMoreUpToSix()
+    assertEqual(playerPressSteps(0, 0, false, 1), 1, "a first press")
+    assertEqual(playerPressSteps(1, 400, true, 1), 2, "a quick second press")
+    assertEqual(playerPressSteps(2, 600, true, 1), 3, "at 0.6 s still quick")
+    assertEqual(playerPressSteps(6, 300, true, 1), 6, "no more than six")
+    assertEqual(playerPressSteps(3, 601, true, 1), 1, "a longer gap starts again")
+    assertEqual(playerPressSteps(3, 200, false, 1), 1, "the other way starts again")
+end sub
+
+sub testRewindAndFastForwardPressesStartAtThreeSteps()
+    assertEqual(playerPressSteps(0, 0, false, 3), 3, "a first press")
+    assertEqual(playerPressSteps(3, 400, true, 3), 4, "a quick second press")
+    assertEqual(playerPressSteps(6, 400, true, 3), 6, "no more than six")
+    assertEqual(playerPressSteps(1, 400, true, 3), 3, "after a quick arrow press, no fewer than three")
+end sub
+
+sub testAHoldScansInFourStagesPastHalfASecond()
+    assertEqual(playerScanStage(499, 1), 0, "a press, not yet a hold")
+    assertEqual(playerScanStage(500, 1), 1, "scanning")
+    assertEqual(playerScanStage(1999, 1), 1, "still the first stage")
+    assertEqual(playerScanStage(2000, 1), 2, "second")
+    assertEqual(playerScanStage(4000, 1), 3, "third")
+    assertEqual(playerScanStage(8000, 1), 4, "fourth")
+    assertEqual(playerScanStage(60000, 1), 4, "no fifth")
+    assertEqual(playerScanStage(499, 2), 0, "Fast forward, not yet a hold")
+    assertEqual(playerScanStage(500, 2), 2, "Fast forward starts at the second")
+    assertEqual(playerScanStage(4000, 2), 3, "and builds as an arrow does")
+end sub
+
+sub testEachStageMovesAFixedAmountFourTimesASecond()
+    assertEqual(playerScanMove(1), 10, "first")
+    assertEqual(playerScanMove(2), 30, "second")
+    assertEqual(playerScanMove(3), 60, "third")
+    assertEqual(playerScanMove(4), 150, "fourth")
+    assertEqual(playerScanSpeed(1), "40 s a second", "first")
+    assertEqual(playerScanSpeed(2), "2 min a second", "second")
+    assertEqual(playerScanSpeed(3), "4 min a second", "third")
+    assertEqual(playerScanSpeed(4), "10 min a second", "fourth")
+end sub
+
+sub testTheTotalSaysHowFarTheScrubHasMoved()
+    assertEqual(playerMoved(10), "+0:10", "forward")
+    assertEqual(playerMoved(790), "+13:10", "minutes")
+    assertEqual(playerMoved(-60), "-1:00", "back")
+    assertEqual(playerMoved(0), "+0:00", "back where it began")
+end sub
+
+sub testOneStepIsTenSecondsEachWay()
+    assertEqual(playerSkipBack(), 10, "back")
+    assertEqual(playerSkipForward(), 10, "forward")
+end sub

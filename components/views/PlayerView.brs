@@ -50,6 +50,17 @@ sub init()
     m.loading.horizAlign = "center"
     m.overlay = m.top.CreateChild("Group")
     m.overlay.visible = false
+    ' A scrub press marks pressAt; its key, held, scans until released.
+    m.pressAt = CreateObject("roTimespan")
+    m.pressSteps = 0
+    m.pressWay = 0
+    m.quick = false
+    m.scanKey = ""
+    m.scanStage = 0
+    m.scan = timer(1, true, "onScan")
+    m.scan.duration = 0.25
+    m.quickGone = timer(1, false, "onQuickGone")
+    m.quickGone.duration = 0.6
     m.hide = timer(5, false, "onHide")
     m.report = timer(10, true, "onReport")
     m.watch = CreateObject("roSGNode", "DeviceWatchTask")
@@ -407,6 +418,9 @@ sub drawOverlay()
     m.barWidth = 1456
     uiRect(m.bar, 0, 0, m.barWidth, 8, "0xFFFFFF40")
     m.fill = uiRect(m.bar, 0, 0, 0, 8, uiColor("accent"))
+    ' Where playback is while a scrub is pending.
+    m.mark = uiRect(m.bar, 0, -10, 4, 28, uiColor("text"))
+    m.mark.visible = false
     m.knob = invalid
     if m.station = invalid
         m.knob = m.bar.CreateChild("Group")
@@ -450,9 +464,13 @@ sub drawOverlay()
     if m.controls.next <> invalid then row.Push("next")
     m.layout = [["seek"], row]
     if m.station <> invalid then m.layout = [row]
+    m.hint = uiLabel(m.overlay, "", 26, false, "sub", 0, 972)
+    m.hint.width = 1920
+    m.hint.horizAlign = "center"
     togetherOverlay()
     if m.current = invalid or m.controls[m.current] = invalid then m.current = m.layout[0][0]
     tick()
+    drawPreview()
     ' The old controls are gone; focus moves to their replacements.
     if (m.overlay.visible or focused) and m.menu = invalid then uiFocus(m.current)
 end sub
@@ -481,6 +499,7 @@ sub tick()
     if x > m.barWidth then x = m.barWidth
     m.fill.width = x
     if m.knob <> invalid then m.knob.translation = [x, 0]
+    if duration > 0 then m.mark.translation = [Int(m.barWidth * m.video.position / duration) - 2, -10]
 end sub
 
 sub onPosition()
@@ -775,15 +794,29 @@ sub leave(target as string)
     m.top.navigate = n
 end sub
 
-' The frame nearest the scrub position, which the BIF load cut.
+' While a scrub is pending: the frame nearest its position, which the BIF
+' load cut, under its badges, and the hint line in place of the buttons.
 sub drawPreview()
     uiClear(m.preview)
-    if m.bif = invalid or m.scrub = invalid
+    seeking = m.scrub <> invalid
+    m.hint.visible = seeking
+    m.mark.visible = seeking
+    for each id in ["pill", "subtitles", "next"]
+        if m.controls[id] <> invalid then m.controls[id].visible = not seeking
+    end for
+    if not seeking
         m.preview.visible = false
         return
     end if
-    path = bifFrameFile(m.bifSession, bifFrameAt(m.bif.index, m.scrub))
+    m.hint.text = uiPick(m.scanStage > 0, "Release to stop", "OK play from here · Back cancel")
     x = m.fill.width - 200
+    m.preview.visible = true
+    if m.bif = invalid
+        scrubBadges(x, -140)
+        return
+    end if
+    scrubBadges(x, -373)
+    path = bifFrameFile(m.bifSession, bifFrameAt(m.bif.index, m.scrub))
     uiShape(m.preview, 16, x, -311, 400, 275, uiColor("ground"))
     image = m.preview.CreateChild("Poster")
     image.uri = path
@@ -798,8 +831,48 @@ sub drawPreview()
         l.width = 368
         l.horizAlign = "right"
     end if
-    m.preview.visible = true
 end sub
+
+' How far the scrub has moved, after the scan's speed while one runs, or
+' amber before the next quick press's move while presses grow.
+sub scrubBadges(x as integer, y as integer)
+    g = m.preview.CreateChild("Group")
+    w = 0
+    growing = m.quick and m.scanStage = 0
+    if m.scanStage > 0 then w = scrubBadge(g, w, playerScanSpeed(m.scanStage), true, m.scanStage)
+    w = scrubBadge(g, w, playerMoved(m.scrub - m.scrubFrom), growing, 0)
+    if growing
+        coming = playerPressSteps(m.pressSteps, 0, true, 1) * skipFor(m.pressWay)
+        w = scrubBadge(g, w, "next press " + coming.ToStr() + " s", false, 0)
+    end if
+    ' Kept inside the screen's margins, 96 either side of the 232 the bar starts at.
+    if x > m.barWidth + 136 - w then x = m.barWidth + 136 - w
+    if x < -136 then x = -136
+    g.translation = [x, y]
+end sub
+
+' A badge from x, with stage's four dots after an amber scan speed; answers
+' where the next one starts.
+function scrubBadge(g as object, x as integer, text as string, amber as boolean, stage as integer) as integer
+    shape = uiShape(g, 16, x, 0, 0, 48, uiColor(uiPick(amber, "accent", "tag")))
+    l = uiLabel(g, text, 26, true, uiPick(amber, "ground", "text"), x + 20, 0)
+    l.height = 48
+    l.vertAlign = "center"
+    right = x + 20 + Int(l.boundingRect().width)
+    if stage > 0
+        for i = 1 to 4
+            uiImage(g, "disc.png", right + 10, 17, 14, 14, uiPick(i <= stage, "0x1C1C1EFF", "0x1C1C1E4D"))
+            right = right + 24
+        end for
+    end if
+    shape.width = right + 20 - x
+    return right + 20 + 12
+end function
+
+function skipFor(way as integer) as integer
+    if way < 0 then return playerSkipBack()
+    return playerSkipForward()
+end function
 
 function chapterAt(seconds as float) as string
     for each c in m.info.chapters
@@ -808,8 +881,59 @@ function chapterAt(seconds as float) as string
     return ""
 end function
 
+' A press of an arrow, Rewind or Fast forward moves the scrub at once by
+' its steps; its key held past half a second scans until released.
+sub scrubPress(key as string)
+    way = 1
+    if key = "left" or key = "rewind" then way = -1
+    least = 1
+    if key = "rewind" or key = "fastforward" then least = 3
+    steps = playerPressSteps(m.pressSteps, m.pressAt.TotalMilliseconds(), way = m.pressWay, least)
+    m.quick = steps > least
+    m.pressSteps = steps
+    m.pressWay = way
+    m.pressAt.Mark()
+    m.scanKey = key
+    m.scan.control = "start"
+    m.quickGone.control = "stop"
+    m.quickGone.control = "start"
+    scrubBy(way * steps * skipFor(way))
+end sub
+
+sub onScan()
+    if m.gone or m.scrub = invalid
+        stopScan()
+        return
+    end if
+    least = 1
+    if m.scanKey = "rewind" or m.scanKey = "fastforward" then least = 2
+    stage = playerScanStage(m.pressAt.TotalMilliseconds(), least)
+    if stage = 0 then return
+    m.scanStage = stage
+    scrubBy(m.pressWay * playerScanMove(stage))
+    if m.scrub <= 0 or (m.video.duration > 0 and m.scrub >= m.video.duration) then stopScan()
+end sub
+
+sub stopScan()
+    m.scan.control = "stop"
+    m.scanKey = ""
+    if m.scanStage = 0 then return
+    m.scanStage = 0
+    drawPreview()
+end sub
+
+' The window for a quick press has passed; the badges stop saying it grows.
+sub onQuickGone()
+    if not m.quick then return
+    m.quick = false
+    drawPreview()
+end sub
+
 sub scrubBy(seconds as integer)
-    if m.scrub = invalid then m.scrub = m.video.position
+    if m.scrub = invalid
+        m.scrub = m.video.position
+        m.scrubFrom = m.scrub
+    end if
     m.scrub = m.scrub + seconds
     if m.scrub < 0 then m.scrub = 0
     if m.video.duration > 0 and m.scrub > m.video.duration then m.scrub = m.video.duration
@@ -827,6 +951,8 @@ sub endScrub(commit as boolean, resume = false as boolean)
         syncLocal(resume or not playerPaused(m.video.state, m.hold), Int(m.scrub * 1000))
     end if
     m.scrub = invalid
+    m.pressSteps = 0
+    m.quick = false
     drawPreview()
     tick()
 end sub
@@ -886,7 +1012,11 @@ sub seekTo(seconds as dynamic)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    ' The firmware sends a key once as it goes down and once as it comes up,
+    ' nothing while held; any press also ends a scan whose release was lost.
+    if not press and key = m.scanKey then stopScan()
     if not press or key = "options" then return false
+    stopScan()
     if key = "back"
         if m.scrub <> invalid
             endScrub(false)
@@ -919,17 +1049,17 @@ function onKeyEvent(key as string, press as boolean) as boolean
         seekTo(at)
         syncLocal(not playerPaused(m.video.state, m.hold), Int(at * 1000))
     else if key = "rewind" or key = "fastforward"
-        if key = "rewind" then scrubBy(-30) else scrubBy(30)
+        scrubPress(key)
         m.current = "seek"
     else if not m.overlay.visible
         if key = "left" or key = "right"
-            if key = "left" then scrubBy(-10) else scrubBy(10)
+            scrubPress(key)
             m.current = "seek"
         else if key = "OK"
             toggle(false)
         end if
     else if m.current = "seek" and (key = "left" or key = "right")
-        if key = "left" then scrubBy(-10) else scrubBy(10)
+        scrubPress(key)
     else if key = "OK"
         if m.current = "seek" and m.scrub <> invalid
             endScrub(true)
