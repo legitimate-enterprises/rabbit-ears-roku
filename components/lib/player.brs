@@ -38,14 +38,17 @@ function playerUpNext(answer as object, queue as object, index as dynamic) as ob
     return n
 end function
 
-' The seconds one press of Left moves back.
-function playerSkipBack() as integer
-    return 10
+' The seconds one press of Left moves back: the profile's own, or 10 from
+' a server before 0.28.0.
+function playerSkipBack(profile as dynamic) as integer
+    if profile = invalid or profile.skipBackSeconds = invalid then return 10
+    return profile.skipBackSeconds
 end function
 
-' The seconds one press of Right moves forward.
-function playerSkipForward() as integer
-    return 10
+' The seconds one press of Right moves forward, as playerSkipBack.
+function playerSkipForward(profile as dynamic) as integer
+    if profile = invalid or profile.skipForwardSeconds = invalid then return 10
+    return profile.skipForwardSeconds
 end function
 
 ' Steps a press moves: one more than the press before when it comes the

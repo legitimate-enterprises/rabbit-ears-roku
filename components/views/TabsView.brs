@@ -6,7 +6,7 @@ sub init()
     m.views = {}
     m.tab = 0
     m.onBar = false
-    m.hideError = ""
+    m.prefErrors = {}
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("serverName", "onServerName")
     m.global.observeFieldScoped("me", "onMe")
@@ -162,6 +162,7 @@ end sub
 
 sub openProfile()
     m.prefs = false
+    m.skipMenu = invalid
     options = []
     for each label in profileMenu(m.profile.kind = "adult")
         options.Push({ label: label, checked: false, disabled: false })
@@ -169,10 +170,13 @@ sub openProfile()
     showMenu(m.profile.name, options)
 end sub
 
-' Back from Preferences returns to the profile menu.
+' Back from Preferences returns to the profile menu, and from a skip
+' amount's menu to Preferences.
 sub openPreferences()
     m.prefs = true
-    showMenu("Preferences", profilePreferences(libraryHides(m.global.me.profiles, m.profile.id), rememberRead(m.global.me), m.hideError))
+    m.skipMenu = invalid
+    skips = { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }
+    showMenu("Preferences", profilePreferences(libraryHides(m.global.me.profiles, m.profile.id), skips, rememberRead(m.global.me), m.prefErrors))
 end sub
 
 sub showMenu(heading as string, options as object)
@@ -188,12 +192,24 @@ sub showMenu(heading as string, options as object)
 end sub
 
 sub onMenuCancelled()
-    if m.prefs then openProfile() else closeMenu()
+    if m.skipMenu <> invalid
+        openPreferences()
+    else if m.prefs
+        openProfile()
+    else
+        closeMenu()
+    end if
 end sub
 
 sub onProfileChosen(event as object)
-    label = m.menu.options[event.getData()].label
-    if label = "Switch profile"
+    o = m.menu.options[event.getData()]
+    label = o.label
+    if m.skipMenu <> invalid
+        m.skipSave = { label: m.skipMenu.label, key: m.skipMenu.key, seconds: o.seconds }
+        body = {}
+        body.AddReplace(m.skipSave.key, o.seconds)
+        netCall("setProfilePreferences", { profileId: m.profile.id }, {}, body, "onSkipSaved")
+    else if label = "Switch profile"
         closeMenu()
         m.top.navigate = { to: "WhoView" }
     else if label = "Preferences"
@@ -205,6 +221,12 @@ sub onProfileChosen(event as object)
         body = {}
         body.AddReplace("hideKidsContent", m.hide)
         netCall("setProfilePreferences", { profileId: m.profile.id }, {}, body, "onHideSaved")
+    else if label = "Skip forward"
+        showMenu(label, profileSkipOptions(playerSkipForward(m.profile)))
+        m.skipMenu = { label: label, key: "skipForwardSeconds" }
+    else if label = "Skip back"
+        showMenu(label, profileSkipOptions(playerSkipBack(m.profile)))
+        m.skipMenu = { label: label, key: "skipBackSeconds" }
     else
         s = rememberRead(m.global.me)
         if label = "Remember profile" then s.remember = not s.remember else s.skipPin = not s.skipPin
@@ -217,9 +239,9 @@ end sub
 ' answers; a failed save leaves the toggle as it was and says why under it.
 sub onHideSaved(event as object)
     r = event.getData()
-    m.hideError = ""
+    m.prefErrors.Delete("Hide kids' content")
     if not r.ok
-        m.hideError = r.message
+        m.prefErrors["Hide kids' content"] = r.message
         if m.menu <> invalid and m.prefs then openPreferences()
         return
     end if
@@ -229,6 +251,25 @@ sub onHideSaved(event as object)
     end for
     m.global.me = who
     onHideChanged()
+end sub
+
+' The profile keeps the amount, which the player reads, and Preferences
+' shows it; a failed save leaves it as it was and says why under it.
+sub onSkipSaved(event as object)
+    r = event.getData()
+    s = m.skipSave
+    m.prefErrors.Delete(s.label)
+    if r.ok
+        who = m.global.me
+        for each p in who.profiles
+            if p.id = m.profile.id then p.AddReplace(s.key, s.seconds)
+        end for
+        m.global.me = who
+        readProfile()
+    else
+        m.prefErrors[s.label] = r.message
+    end if
+    if m.menu <> invalid and m.prefs then openPreferences()
 end sub
 
 ' Every tab loads again, as when this device's own toggle saved.

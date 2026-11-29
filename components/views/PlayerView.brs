@@ -971,8 +971,12 @@ function scrubBadge(g as object, x as integer, text as string, amber as boolean,
 end function
 
 function skipFor(way as integer) as integer
-    if way < 0 then return playerSkipBack()
-    return playerSkipForward()
+    profile = invalid
+    for each p in m.global.me.profiles
+        if p.id = m.global.profileId then profile = p
+    end for
+    if way < 0 then return playerSkipBack(profile)
+    return playerSkipForward(profile)
 end function
 
 ' A press of an arrow, Rewind or Fast forward moves the scrub at once by
@@ -1145,7 +1149,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "play"
         toggle(playerPaused(m.video.state, m.hold))
     else if key = "replay"
-        at = m.video.position - 10
+        at = m.video.position - skipFor(-1)
         if at < 0 then at = 0
         seekTo(at)
         syncLocal(not playerPaused(m.video.state, m.hold), Int(at * 1000))

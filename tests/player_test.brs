@@ -85,9 +85,17 @@ sub testTheTotalSaysHowFarTheScrubHasMoved()
     assertEqual(playerMoved(0), "+0:00", "back where it began")
 end sub
 
-sub testOneStepIsTenSecondsEachWay()
-    assertEqual(playerSkipBack(), 10, "back")
-    assertEqual(playerSkipForward(), 10, "forward")
+sub testOneStepIsTheProfilesSkipAmountEachWay()
+    profile = { id: "p", skipForwardSeconds: 60, skipBackSeconds: 20 }
+    assertEqual(playerSkipBack(profile), 20, "back")
+    assertEqual(playerSkipForward(profile), 60, "forward")
+end sub
+
+sub testOneStepIsTenSecondsWithoutSkipAmounts()
+    assertEqual(playerSkipBack({ id: "p" }), 10, "a server before 0.28.0")
+    assertEqual(playerSkipForward({ id: "p" }), 10, "a server before 0.28.0")
+    assertEqual(playerSkipBack(invalid), 10, "no profile")
+    assertEqual(playerSkipForward(invalid), 10, "no profile")
 end sub
 
 function chapters() as object
