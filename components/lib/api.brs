@@ -58,7 +58,6 @@ function apiOperations() as object
         listMusicAlbums: ["GET", "/music/albums"]
         getMusicAlbum: ["GET", "/music/albums/{albumId}"]
         listMusicSongs: ["GET", "/music/songs"]
-        getMusicSong: ["GET", "/music/songs/{songId}"]
         listPlaylists: ["GET", "/profiles/{profileId}/playlists"]
         listPlaylistEntries: ["GET", "/profiles/{profileId}/playlists/{playlistId}/entries"]
         listPlaylistPlayOrder: ["GET", "/profiles/{profileId}/playlists/{playlistId}/play-order"]

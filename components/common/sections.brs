@@ -1,6 +1,5 @@
-' Rows of tiles, one per section of items, as searchSections gives them,
-' shared by Search and Favorites. A tile opens its details; a song plays
-' its section from it.
+' Search's rows of tiles, one per section of items, as searchSections
+' gives them. A tile opens its details; a song plays its section from it.
 
 ' The rows at x, w wide, under the bar; from names where a song plays from.
 sub sectionsInit(x as integer, w as integer, from as string)
@@ -69,12 +68,6 @@ sub show(sections as object)
                 c.title = itemTitle(x)
                 c.shortDescriptionLine1 = libraryCaption(x, m.progress)
                 c.badge = libraryBadge(x, m.states, m.progress)
-                ' Favorites name a season's or episode's show, as showTitle.
-                if x.kind = "episode" and x.showTitle <> invalid then c.title = x.showTitle
-                if x.kind = "season" and x.showTitle <> invalid
-                    c.title = x.showTitle
-                    c.shortDescriptionLine1 = uiPick(x.seasonNumber = 0, "Specials", "Season " + x.seasonNumber.ToStr())
-                end if
                 done = libraryResumeFraction({ item: x, state: m.states[x.id.ToStr()], video: false })
                 if done <> invalid then c.addFields({ progress: done })
             end if
@@ -106,24 +99,21 @@ sub onPick(event as object)
     end if
 end sub
 
-' The options key on a tile of a title, video or album opens its menu;
-' starred says every tile is a favorite, as on Favorites. True when the key
-' is taken.
-function sectionsMenuKey(key as string, starred as boolean) as boolean
+' The options key on a tile of a title, video or album opens its menu.
+' True when the key is taken.
+function sectionsMenuKey(key as string) as boolean
     if itemMenuKey(key) then return true
     if key <> "options" or m.current <> "results" or m.sections.Count() = 0 then return false
     at = m.results.rowItemFocused
     if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return true
     s = m.sections[at[0]]
     x = s.items[at[1]]
-    favorite = invalid
-    if starred then favorite = true
     if s.kind = "videos"
-        itemMenu(itemMenuVideo(x, favorite))
+        itemMenu(itemMenuVideo(x))
     else if s.kind = "albums"
-        itemMenu(itemMenuAlbum(x, favorite))
+        itemMenu(itemMenuAlbum(x))
     else if s.kind = "movies" or s.kind = "shows"
-        itemMenu(itemMenuTitle(x, m.states, m.progress, favorite))
+        itemMenu(itemMenuTitle(x, m.states, m.progress))
     end if
     return true
 end function

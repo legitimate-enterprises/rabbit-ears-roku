@@ -40,3 +40,9 @@ test("each list's sort is kept per profile, and no filter is kept", () => {
   }
   assert.doesNotMatch(read("../components/views/GridView.brs"), /\.Write\(chip/);
 });
+
+test("Favorites is a filter, not a tab", () => {
+  assert.ok(!existsSync(new URL("../components/views/FavoritesView.xml", import.meta.url)));
+  assert.doesNotMatch(read("../components/views/TabsView.brs"), /Favorites/);
+  assert.doesNotMatch(read("../components/lib/library.brs"), /tabs\.Push\("Favorites"\)/);
+});
