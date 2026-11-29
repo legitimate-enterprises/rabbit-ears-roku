@@ -53,6 +53,8 @@ function answer(r as object) as object
         result = dropBif(a)
     else if r.load = "probe"
         result = loadProbe(a)
+    else if r.load = "publics"
+        result = loadPublics(a)
     else if r.load = "list"
         offset = 0
         if a.offset <> invalid then offset = a.offset
@@ -179,6 +181,20 @@ function loadProbe(a as object) as object
     xfer.AddHeader("Accept", "application/json")
     reply = finish(xfer, xfer.AsyncGetToString(), 5000)
     return apiResult(reply.code, reply.text)
+end function
+
+' { publics }: for each found server's address in a.addresses whose health
+' gives an https publicUrl that answers health itself, that base by the
+' address. Only health is asked, as by loadProbe.
+function loadPublics(a as object) as object
+    publics = {}
+    for each address in a.addresses
+        r = loadProbe({ base: apiServerBase(address) })
+        public = ""
+        if serverReply(r) = "ok" then public = serverPublic(r.data)
+        if public <> "" and serverReply(loadProbe({ base: public })) = "ok" then publics[address] = public
+    end for
+    return done({ publics: publics })
 end function
 
 ' The reply of a started transfer, or a timeout as roUrlTransfer's own

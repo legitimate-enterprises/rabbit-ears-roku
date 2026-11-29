@@ -54,6 +54,29 @@ function serverCheck(a as object, stored as string, replies as object) as object
     return { base: plain, warn: stored <> plain }
 end function
 
+' The base of the https publicUrl a Health answer gives, "" for none or
+' for any other scheme.
+function serverPublic(health as object) as string
+    url = serverString(health.publicUrl)
+    if LCase(Left(url, 8)) <> "https://" then return ""
+    a = serverAddress(url)
+    if a = invalid then return ""
+    return "https://" + serverText(a)
+end function
+
+' The next step once serverCheck chose move.base for a server found on this
+' network whose health gave public, serverPublic's: { probe } of public's own
+' health, then public itself when reply, that probe's kind, is ok. Otherwise
+' move stands, unless public is stored, the base kept from before, which is
+' never left for plain HTTP.
+function serverMove(move as object, public as string, stored as string, reply as string) as object
+    if public = "" or move.base = public then return move
+    if reply = "" then return { probe: public }
+    if reply = "ok" then return { base: public, warn: false }
+    if LCase(stored) = public and serverPlain(move.base) then return { fail: reply }
+    return move
+end function
+
 ' What a health probe's answer, an apiResult, says of the base asked: ok
 ' for a Rabbit Ears server, else notfound, silent, certificate or other. A
 ' failure's status is roUrlTransfer's, a cURL code below zero. A handshake

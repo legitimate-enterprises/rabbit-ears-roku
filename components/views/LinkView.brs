@@ -11,6 +11,8 @@ sub init()
     m.tick.repeat = true
     m.tick.observeFieldScoped("fire", "onTick")
     m.top.observeField("visible", "onVisible")
+    m.public = ""
+    m.open = invalid
     start()
 end sub
 
@@ -51,8 +53,7 @@ sub draw(status as string)
     uiImage(m.top, "brand.png", 96, 72, 40, 40)
     brandLabel(m.top, m.global.server, 150, 74, 1674)
     uiLabel(m.top, "Sign in with your phone", 64, true, "text", 192, 210)
-    host = m.global.server.Mid(Instr(1, m.global.server, "://") + 2)
-    steps = ["Scan the code, or open " + host + "/link", "Sign in as an adult in your household", "Enter this code"]
+    steps = [openStep(), "Sign in as an adult in your household", "Enter this code"]
     for i = 0 to 2
         y = 330 + i * 76
         uiShape(m.top, 28, 192, y, 52, 52, uiColor("raised"))
@@ -61,7 +62,8 @@ sub draw(status as string)
         n.height = 52
         n.horizAlign = "center"
         n.vertAlign = "center"
-        uiLabel(m.top, steps[i], 32, false, "sub", 268, y + 6)
+        l = uiLabel(m.top, steps[i], 32, false, "sub", 268, y + 6)
+        if i = 0 then m.open = l
     end for
     if m.link <> invalid
         parts = m.link.code.Split("-")
@@ -84,6 +86,19 @@ sub draw(status as string)
     m.layout = [["again", "password"]]
     m.current = invalid
     uiFocus("again")
+end sub
+
+function openStep() as string
+    return "Scan the code, or open " + linkHost(m.global.server, m.public) + "/link"
+end function
+
+' The params arrive after init has drawn; publicUrl is the server's https
+' publicUrl from the check that chose it.
+sub onParams()
+    m.public = ""
+    p = m.top.params
+    if p <> invalid and (Type(p.publicUrl) = "roString" or Type(p.publicUrl) = "String") then m.public = p.publicUrl
+    if m.open <> invalid then m.open.text = openStep()
 end sub
 
 sub onTick()

@@ -24,3 +24,17 @@ sub testAnAnswerForAnotherLinkChangesNothing()
     assertEqual(linkOutcome(6, 5, poll(404, { code: "not_found", message: "gone" })), "stale", "a new code is on screen")
     assertEqual(linkOutcome(invalid, 5, poll(200, { status: "denied", expiresAt: "2025-01-01T00:10:00Z" })), "stale", "asking for a new code")
 end sub
+
+sub testAPhoneOpensThePublicAddressWhenThereIsOne()
+    assertEqual(linkHost("http://192.168.1.31:8477", "https://media.example.com"), "media.example.com", "public, though this TV is at home")
+    assertEqual(linkHost("https://media.example.com", ""), "media.example.com")
+    assertEqual(linkHost("http://192.168.1.31:8477", ""), "192.168.1.31:8477", "a phone cannot guess the server's port")
+end sub
+
+sub testALinkHostDropsOnlyItsSchemesDefaultPort()
+    assertEqual(linkHost("https://media.example.com:443", ""), "media.example.com")
+    assertEqual(linkHost("http://nas.local:80", ""), "nas.local")
+    assertEqual(linkHost("https://media.example.com:8443", ""), "media.example.com:8443")
+    assertEqual(linkHost("http://nas.local:443", ""), "nas.local:443", "443 is not the http default")
+    assertEqual(linkHost("http://192.168.1.31:8477", "https://media.example.com:8443"), "media.example.com:8443")
+end sub

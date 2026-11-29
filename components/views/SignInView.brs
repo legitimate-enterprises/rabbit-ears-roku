@@ -12,7 +12,12 @@ sub init()
     m.askedEmail = false
     m.message = ""
     m.homes = []
+    ' The https base of each found server, by its address, that the
+    ' chooser shows in its place.
+    m.publics = {}
+    m.public = ""
     if m.values.server = "" and m.global.servers.Count() > 0 then adopt(m.global.servers[0])
+    findPublics()
     m.global.observeFieldScoped("servers", "onServers")
     m.global.observeFieldScoped("serverName", "draw")
     form()
@@ -20,9 +25,25 @@ end sub
 
 ' Prefills Server with what answered first, unless the viewer typed one.
 sub onServers()
+    findPublics()
     if m.values.server <> "" or m.global.servers.Count() = 0 then return
     adopt(m.global.servers[0])
     draw()
+end sub
+
+sub findPublics()
+    addresses = []
+    for each s in m.global.servers
+        addresses.Push(s.address)
+    end for
+    if addresses.Count() > 0 then netLoad("publics", { addresses: addresses }, "onPublics")
+end sub
+
+sub onPublics(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.publics = r.data.publics
+    if m.chooser and m.offer = invalid and m.homes.Count() = 0 then chooser(true)
 end sub
 
 ' A server that answered discovery is checked like a typed address.
@@ -129,7 +150,10 @@ end sub
 ' The SignInRokuServer board: what answered discovery, an address, or a
 ' new search; and the check of the one picked, with what to do when it
 ' fails. The keyboard cannot hold a fixed https://, so the address row does.
-sub chooser()
+' A found server shows the public address it will be reached at. keep
+' holds the focus where it was.
+sub chooser(keep = false as boolean)
+    was = m.current
     m.chooser = true
     uiClear(m.top)
     m.controls = {}
@@ -151,8 +175,13 @@ sub chooser()
         p = uiPanel(m.top, id, 16, 192, y, 900, 120)
         uiImage(p, "brand.png", 32, 34, 52, 52)
         uiLabel(p, servers[i].name, 34, true, "text", 112, 18)
-        detail = servers[i].address.Split(":")[0] + " · on this network"
-        if apiServerBase(servers[i].address) = m.global.server then detail = detail + " · not encrypted"
+        public = m.publics[servers[i].address]
+        if public <> invalid
+            detail = serverShown(public) + " · on this network"
+        else
+            detail = servers[i].address.Split(":")[0] + " · on this network"
+            if apiServerBase(servers[i].address) = m.global.server then detail = detail + " · not encrypted"
+        end if
         uiLabel(p, detail, 26, false, "dim", 112, 66)
         m.layout.Push([id])
         y = y + 148
@@ -191,6 +220,8 @@ sub chooser()
         uiFocus("retry")
     else if m.failed <> ""
         uiFocus("change")
+    else if keep and was <> invalid and m.controls[was] <> invalid
+        uiFocus(was)
     else
         uiFocus(m.layout[0][0])
     end if
@@ -314,6 +345,8 @@ sub check(after as string)
     m.message = ""
     m.name = ""
     m.replies = []
+    m.public = ""
+    m.publicReply = ""
     m.address = serverAddress(m.values.server)
     if m.address = invalid
         m.failed = "invalid"
@@ -327,11 +360,15 @@ end sub
 
 sub ask()
     move = serverCheck(m.address, m.global.server, m.replies)
+    if move.base <> invalid and m.found <> invalid then move = serverMove(move, m.public, m.global.server, m.publicReply)
     m.checking = move.probe <> invalid
     if m.checking
+        m.probing = move.probe
         netLoad("probe", { base: move.probe }, "onProbe")
     else if move.fail <> invalid
         m.failed = move.fail
+        ' A failure once the found address answered is the public one's.
+        if m.publicReply <> "" then m.address = serverAddress(m.public)
         chooser()
     else if move.warn
         m.offer = move.base
@@ -344,8 +381,15 @@ end sub
 sub onProbe(event as object)
     r = event.getData()
     reply = serverReply(r)
-    if reply = "ok" then m.name = serverTitle(r.data)
-    m.replies.Push(reply)
+    if m.probing = m.public
+        m.publicReply = reply
+    else
+        if reply = "ok"
+            m.name = serverTitle(r.data)
+            m.public = serverPublic(r.data)
+        end if
+        m.replies.Push(reply)
+    end if
     ask()
 end sub
 
@@ -370,7 +414,7 @@ sub link()
         return
     end if
     markDiscovered()
-    m.top.navigate = { to: "LinkView" }
+    m.top.navigate = { to: "LinkView", publicUrl: m.public }
 end sub
 
 sub onSearch(event as object)
@@ -478,8 +522,9 @@ sub homeFailed(r as object)
     homes()
 end sub
 
+' A found server reached at its public address is still on this network.
 sub markDiscovered()
-    if discoveryFound(m.base, m.global.servers) then m.global.discovered = true
+    if m.found <> invalid or discoveryFound(m.base, m.global.servers) then m.global.discovered = true
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

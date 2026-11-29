@@ -11,6 +11,12 @@ test("the address probe asks only for health and carries no token", () => {
   assert.doesNotMatch(probe, /token|Authorization|transfer\(|send\(|deliver\(/i);
 });
 
+test("finding public addresses asks only health, through the probe", () => {
+  const publics = body(read("../components/tasks/ApiTask.brs"), "loadPublics");
+  assert.match(publics, /loadProbe\(/);
+  assert.doesNotMatch(publics, /token|Authorization|roUrlTransfer|transfer\(|send\(|deliver\(/i);
+});
+
 test("sign-in sends a credential only to a base its check chose", () => {
   const view = read("../components/views/SignInView.brs");
   assert.deepEqual([...view.matchAll(/m\.base = (?!"")/g)].length, 1, "one place chooses the base");

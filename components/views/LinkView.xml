@@ -15,7 +15,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/link.brs" />
     <interface>
-        <field id="params" type="assocarray" />
+        <field id="params" type="assocarray" onChange="onParams" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />
     </interface>
 </component>

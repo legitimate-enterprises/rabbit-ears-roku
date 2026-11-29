@@ -14,3 +14,15 @@ function linkOutcome(shownId as dynamic, polledId as dynamic, r as object) as st
     if r.ok and r.data.status = "denied" then return "denied"
     return "expired"
 end function
+
+' The address a phone opens to link, as on screen: the server's https
+' publicUrl, public, when it has one, since the server's QR names it too;
+' else base. Its scheme's default port is dropped, and any other kept.
+function linkHost(base as string, public as string) as string
+    if public <> "" then base = public
+    host = base.Mid(Instr(1, base, "://") + 2)
+    port = ":443"
+    if LCase(Left(base, 7)) = "http://" then port = ":80"
+    if Right(host, Len(port)) = port then host = Left(host, Len(host) - Len(port))
+    return host
+end function

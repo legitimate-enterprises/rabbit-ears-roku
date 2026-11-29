@@ -157,3 +157,49 @@ sub testOnlyASilentServerIsWorthAskingAgain()
         assertEqual(serverRetries(kind), false, kind)
     end for
 end sub
+
+sub testAPublicUrlIsAnHttpsBase()
+    assertEqual(serverPublic({ status: "ok", publicUrl: "https://media.example.com" }), "https://media.example.com")
+    assertEqual(serverPublic({ status: "ok", publicUrl: "HTTPS://Media.Example.com:443/" }), "https://media.example.com", "lowercased, the default port and slash unsaid")
+    assertEqual(serverPublic({ status: "ok", publicUrl: "https://media.example.com:8443" }), "https://media.example.com:8443", "its own port kept")
+end sub
+
+sub testAnythingButAnHttpsPublicUrlIsNone()
+    assertEqual(serverPublic({ status: "ok" }), "", "unset")
+    assertEqual(serverPublic({ status: "ok", publicUrl: "http://media.example.com" }), "", "plain HTTP")
+    assertEqual(serverPublic({ status: "ok", publicUrl: "media.example.com" }), "", "no scheme")
+    assertEqual(serverPublic({ status: "ok", publicUrl: 7 }), "", "not text")
+    assertEqual(serverPublic({ status: "ok", publicUrl: "https://admin@media.example.com" }), "", "not an address")
+end sub
+
+sub testAFoundServerMovesToItsPublicAddressOnceThatAnswers()
+    found = { base: "http://192.168.1.31:8477", warn: true }
+    public = "https://media.example.com"
+    assertEqual(serverMove(found, public, "", ""), { probe: public }, "its health first")
+    assertEqual(serverMove(found, public, "", "ok"), { base: public, warn: false }, "no warning")
+    assertEqual(serverMove({ base: "https://192.168.1.31:8477", warn: false }, public, "", "ok"), { base: public, warn: false }, "from https at home too")
+    assertEqual(serverMove({ base: public, warn: false }, public, "", ""), { base: public, warn: false }, "found there already")
+end sub
+
+sub testAFoundServerWithoutAPublicAddressIsAsBefore()
+    found = { base: "http://192.168.1.31:8477", warn: true }
+    assertEqual(serverMove(found, "", "", ""), found, "none")
+    assertEqual(serverMove({ base: "http://192.168.1.31:8477", warn: false }, "", "", ""), { base: "http://192.168.1.31:8477", warn: false }, "accepted before")
+end sub
+
+sub testAPublicAddressThatFailsFallsBackToTheFoundOne()
+    found = { base: "http://192.168.1.31:8477", warn: true }
+    for each kind in ["notfound", "silent", "certificate", "other"]
+        assertEqual(serverMove(found, "https://media.example.com", "", kind), found, kind)
+    end for
+    assertEqual(serverMove(found, "https://media.example.com", "http://192.168.1.31:8477", "silent"), found, "a plain base kept from before stays as it was")
+end sub
+
+sub testAStoredPublicAddressIsNeverLeftForPlainHttp()
+    found = { base: "http://192.168.1.31:8477", warn: true }
+    for each kind in ["notfound", "silent", "certificate", "other"]
+        assertEqual(serverMove(found, "https://media.example.com", "https://Media.Example.com", kind), { fail: kind }, kind)
+    end for
+    secure = { base: "https://192.168.1.31:8477", warn: false }
+    assertEqual(serverMove(secure, "https://media.example.com", "https://media.example.com", "silent"), secure, "https at home is no downgrade")
+end sub
