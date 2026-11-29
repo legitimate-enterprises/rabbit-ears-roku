@@ -1,0 +1,152 @@
+function health(name as string) as object
+    return apiResult(200, FormatJson({ status: "ok", version: "0.27.0", setupRequired: false, serverName: name }))
+end function
+
+sub testAnAddressIsAHostAndTheEnteredPort()
+    assertEqual(serverAddress("media.example.com"), { host: "media.example.com", port: 0 })
+    assertEqual(serverAddress("media.example.com:8443"), { host: "media.example.com", port: 8443 })
+    assertEqual(serverAddress("192.168.1.20:8477"), { host: "192.168.1.20", port: 8477 }, "the server's own port, as entered")
+    assertEqual(serverAddress("nas.local:80"), { host: "nas.local", port: 80 })
+    assertEqual(serverAddress(" Media.Example.com:443 "), { host: "media.example.com", port: 0 }, "lowercased, trimmed, the https default unsaid")
+    assertEqual(serverAddress("[FD12:3456::1]:9000"), { host: "[fd12:3456::1]", port: 9000 }, "IPv6")
+    assertEqual(serverAddress("[fd12:3456::1]"), { host: "[fd12:3456::1]", port: 0 }, "IPv6 without a port")
+end sub
+
+sub testAnEnteredSchemeOrPathIsStripped()
+    bare = { host: "media.example.com", port: 0 }
+    assertEqual(serverAddress("https://media.example.com/"), bare, "scheme and slash")
+    assertEqual(serverAddress("http://media.example.com"), bare, "a typed http is not a request for HTTP")
+    assertEqual(serverAddress("https://media.example.com/join/7KQ4-MNP2"), bare, "a path")
+    assertEqual(serverAddress("media.example.com/some/page?x=1"), bare, "a path and query")
+    assertEqual(serverAddress("media.example.com?x=1"), bare, "a query alone")
+    assertEqual(serverAddress("media.example.com#top"), bare, "a fragment")
+    assertEqual(serverAddress("HTTP://Media.Example.com:8443/x/"), { host: "media.example.com", port: 8443 }, "the port survives")
+end sub
+
+sub testWhatIsNotAnAddressIsRefused()
+    for each text in ["", "  ", "my server", "https://", ":8477", "media.example.com:0", "media.example.com:65536", "media.example.com:999999", "media.example.com:port", "admin@media.example.com", "fd12::1", "[fd12::1", "a:1:2", "-media.example.com", "media.example.com."]
+        assertEqual(serverAddress(text), invalid, text)
+    end for
+end sub
+
+sub testTheTextOfAnAddressIsWhatTheKeyboardReopensWith()
+    assertEqual(serverText(serverAddress("https://Media.Example.com:443/x")), "media.example.com")
+    assertEqual(serverText(serverAddress("192.168.1.20:8477")), "192.168.1.20:8477")
+end sub
+
+sub testABareHostIsAskedOverHttpsOn443()
+    a = serverAddress("media.example.com")
+    assertEqual(serverCheck(a, "", []), { probe: "https://media.example.com" }, "first, with no port added")
+    assertEqual(serverCheck(a, "", ["ok"]), { base: "https://media.example.com", warn: false })
+    assertEqual(serverCheck(serverAddress("192.168.1.20"), "", ["ok"]), { base: "https://192.168.1.20", warn: false }, "a local host that answers https")
+end sub
+
+sub testAPublicHostIsNeverOfferedPlainHttp()
+    a = serverAddress("media.example.com")
+    assertEqual(serverCheck(a, "", ["notfound"]), { fail: "notfound" })
+    assertEqual(serverCheck(a, "", ["certificate"]), { fail: "certificate" }, "a certificate problem ends it")
+    assertEqual(serverCheck(a, "", ["silent"]), { probe: "http://media.example.com:8477" }, "asked only to say why")
+    assertEqual(serverCheck(a, "", ["other"]), { probe: "http://media.example.com:8477" })
+    assertEqual(serverCheck(a, "", ["silent", "ok"]), { fail: "insecure" }, "it answers, with no way to continue")
+    assertEqual(serverCheck(a, "", ["other", "ok"]), { fail: "insecure" })
+    assertEqual(serverCheck(a, "", ["silent", "silent"]), { fail: "silent" }, "the https failure is the one named")
+    assertEqual(serverCheck(a, "", ["other", "silent"]), { fail: "other" })
+    assertEqual(serverCheck(a, "http://media.example.com:8477", ["silent", "ok"]), { fail: "insecure" }, "even when kept from before")
+end sub
+
+sub testALocalHostFallsBackToPlainHttpBehindAWarning()
+    a = serverAddress("192.168.1.20")
+    assertEqual(serverCheck(serverAddress("nas.local"), "", ["notfound"]), { fail: "notfound" }, "a name that does not resolve is asked no further")
+    for each kind in ["silent", "certificate", "other"]
+        assertEqual(serverCheck(a, "", [kind]), { probe: "http://192.168.1.20:8477" }, kind)
+        assertEqual(serverCheck(a, "", [kind, "ok"]), { base: "http://192.168.1.20:8477", warn: true }, kind)
+        assertEqual(serverCheck(a, "", [kind, "silent"]), { fail: kind }, kind + " then nothing")
+        assertEqual(serverCheck(a, "", [kind, "other"]), { fail: kind }, kind + " then another server")
+    end for
+end sub
+
+sub testAnEnteredPortIsAskedOverBothSchemes()
+    a = serverAddress("nas.local:9000")
+    assertEqual(serverCheck(a, "", []), { probe: "https://nas.local:9000" })
+    assertEqual(serverCheck(a, "", ["ok"]), { base: "https://nas.local:9000", warn: false })
+    assertEqual(serverCheck(a, "", ["silent"]), { probe: "http://nas.local:9000" }, "not 8477")
+    assertEqual(serverCheck(a, "", ["silent", "ok"]), { base: "http://nas.local:9000", warn: true })
+    assertEqual(serverCheck(serverAddress("nas.local:80"), "", ["silent"]), { probe: "http://nas.local:80" }, "port 80 when entered")
+    assertEqual(serverCheck(serverAddress("media.example.com:8477"), "", ["other", "ok"]), { fail: "insecure" }, "a public host on its own port")
+end sub
+
+sub testAFoundServerIsWarnedOfLikeATypedOne()
+    a = serverAddress(discoveryReply("RABBIT-EARS SERVER 1 8477 Den", "192.168.1.31").address)
+    assertEqual(serverCheck(a, "", []), { probe: "https://192.168.1.31:8477" })
+    assertEqual(serverCheck(a, "", ["other", "ok"]), { base: "http://192.168.1.31:8477", warn: true })
+end sub
+
+sub testTheOptInIsKeptWithTheStoredBase()
+    a = serverAddress("192.168.1.20")
+    assertEqual(serverCheck(a, "http://192.168.1.20:8477", ["silent", "ok"]), { base: "http://192.168.1.20:8477", warn: false }, "accepted before")
+    assertEqual(serverCheck(a, "http://192.168.1.9:8477", ["silent", "ok"]), { base: "http://192.168.1.20:8477", warn: true }, "another server was")
+    assertEqual(serverCheck(a, "http://192.168.1.20:9000", ["silent", "ok"]), { base: "http://192.168.1.20:8477", warn: true }, "another port was")
+    assertEqual(serverCheck(a, "http://192.168.1.20:8477", ["ok"]), { base: "https://192.168.1.20", warn: false }, "https is still asked first")
+    assertEqual(serverCheck(serverAddress("den-mac.local"), "http://Den-Mac.local:8477", ["silent", "ok"]), { base: "http://den-mac.local:8477", warn: false }, "kept in another case")
+end sub
+
+sub testAStoredHttpsBaseIsNeverAskedOverHttp()
+    a = serverAddress("nas.local")
+    for each kind in ["silent", "certificate", "other"]
+        assertEqual(serverCheck(a, "https://nas.local", [kind]), { fail: kind }, kind)
+    end for
+    assertEqual(serverCheck(serverAddress("nas.local:8443"), "https://nas.local", ["silent"]), { probe: "http://nas.local:8443" }, "another port is another server")
+end sub
+
+sub testAProbesAnswerIsOneOfFiveKinds()
+    assertEqual(serverReply(health("Den")), "ok")
+    assertEqual(serverReply(apiResult(-6, "")), "notfound", "the name did not resolve")
+    assertEqual(serverReply(apiResult(-7, "")), "silent", "refused")
+    assertEqual(serverReply(apiResult(-28, "")), "silent", "timed out")
+    assertEqual(serverReply(apiResult(0, "")), "silent", "no code at all")
+    assertEqual(serverReply(apiResult(-51, "")), "certificate", "the wrong name")
+    assertEqual(serverReply(apiResult(-60, "")), "certificate", "an unknown issuer, or expired")
+    assertEqual(serverReply(apiResult(-35, "")), "other", "the port does not speak TLS")
+    assertEqual(serverReply(apiResult(404, "")), "other")
+    assertEqual(serverReply(apiResult(401, FormatJson({ code: "unauthorized", message: "no" }))), "other")
+    assertEqual(serverReply(apiResult(200, "<html></html>")), "other", "another site")
+    assertEqual(serverReply(apiResult(200, "")), "other", "an empty answer")
+    assertEqual(serverReply(apiResult(200, "[1]")), "other", "JSON that is not an object")
+    assertEqual(serverReply(apiResult(200, "{}")), "other", "an object that is not Health")
+    assertEqual(serverReply(apiResult(200, FormatJson({ status: 7 }))), "other", "a status that is not text")
+    assertEqual(serverReply(apiResult(200, FormatJson({ status: "starting" }))), "other")
+end sub
+
+sub testTheServersNameComesFromItsHealth()
+    assertEqual(serverTitle(health(" Home Media ").data), "Home Media")
+    assertEqual(serverTitle({ status: "ok" }), "", "none set")
+    assertEqual(serverTitle({ status: "ok", serverName: 7 }), "", "not text")
+end sub
+
+sub testABaseIsShownAsItsHostAndAnyOddPort()
+    assertEqual(serverShown("https://media.example.com"), "media.example.com")
+    assertEqual(serverShown("https://media.example.com:443"), "media.example.com")
+    assertEqual(serverShown("https://media.example.com:8443"), "media.example.com:8443")
+    assertEqual(serverShown("https://192.168.1.20:8477"), "192.168.1.20:8477", "8477 is not the https default")
+    assertEqual(serverShown("http://192.168.1.20:8477"), "192.168.1.20")
+    assertEqual(serverShown("http://192.168.1.20:9000"), "192.168.1.20:9000")
+    assertEqual(serverShown("http://nas.local:443"), "nas.local:443", "443 is not the http default")
+    assertEqual(serverShown("http://[fd12:3456::1]:8477"), "[fd12:3456::1]")
+    assertEqual(serverShown("https://[fd12:3456::443]"), "[fd12:3456::443]", "an address that ends like a port")
+    assertEqual(serverShown(""), "", "no server")
+end sub
+
+sub testWhetherABaseIsPlainHttp()
+    assertTrue(serverPlain("http://192.168.1.20:8477"), "http")
+    assertTrue(not serverPlain("https://media.example.com"), "https")
+    assertTrue(not serverPlain(""), "no server")
+end sub
+
+sub testEachFailureHasItsOwnSentence()
+    assertEqual(serverSentence("notfound", "medja.example.com"), "Can't find medja.example.com. Check the spelling.")
+    assertEqual(serverSentence("silent", "media.example.com"), "media.example.com isn't answering. Check that the server is running and that this TV is online.")
+    assertEqual(serverSentence("certificate", "media.example.com"), "The security certificate for media.example.com isn't valid, so this connection can't be trusted. Nothing was sent.")
+    assertEqual(serverSentence("other", "media.example.com"), "Something answered at media.example.com, but it isn't a Rabbit Ears server.")
+    assertEqual(serverSentence("insecure", "media.example.com"), "media.example.com has no secure connection. Rabbit Ears won't send a password across the internet unencrypted. Ask whoever runs the server to turn on HTTPS.")
+    assertEqual(serverSentence("invalid", ""), "Enter a server address, such as media.example.com.")
+end sub
