@@ -113,3 +113,10 @@ sub testAChapterReadsItsNumberAndTitleOrChapterN()
     assertEqual(playerChapterName(chapters(), 1), "Chapter 2", "untitled, counting from 1")
     assertEqual(playerChapterName(chapters(), 2), "3 · Lighthouse Keeper", "titled")
 end sub
+
+sub testTheStripShowsFiveCardsAroundTheFocusedOne()
+    assertEqual(playerStripFirst(2, 8), 0, "the third card, from the first")
+    assertEqual(playerStripFirst(4, 8), 2, "kept in the middle")
+    assertEqual(playerStripFirst(7, 8), 3, "the last five at the end")
+    assertEqual(playerStripFirst(1, 3), 0, "fewer than five")
+end sub

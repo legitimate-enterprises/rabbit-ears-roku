@@ -37,6 +37,8 @@ sub init()
     m.tuning = false
     m.knob = invalid
     m.gaps = invalid
+    ' The chapter focused on the open strip, or -1 while it is closed.
+    m.strip = -1
     m.controls = {}
     m.rings = {}
     m.video = m.top.CreateChild("Video")
@@ -401,6 +403,7 @@ sub drawOverlay()
     m.rings = {}
     uiRect(m.overlay, 0, 0, 1920, 260, "0x00000080")
     uiImage(m.overlay, "fade.png", 0, 640, 1920, 440, "0x000000FF")
+    m.stripGroup = m.overlay.CreateChild("Group")
     title = uiLabel(m.overlay, m.info.title, 44, true, "text", 96, 72)
     m.pausedTag = m.overlay.CreateChild("Group")
     m.pausedTag.translation = [96 + Int(title.boundingRect().width) + 24, 80]
@@ -478,7 +481,80 @@ sub drawOverlay()
     drawPreview()
     ' The old controls are gone; focus moves to their replacements.
     if (m.overlay.visible or focused) and m.menu = invalid then uiFocus(m.current)
+    drawStrip()
 end sub
+
+' Up from the bar, on a title with chapters, opens the strip on the
+' chapter in play; the knob keeps focus and its ring moves to the card.
+sub openStrip()
+    m.strip = playerChapterAt(m.info.chapters, m.video.position * 1000)
+    if m.strip < 0 then m.strip = 0
+    drawStrip()
+end sub
+
+sub closeStrip()
+    m.strip = -1
+    drawStrip()
+    uiFocus("seek")
+end sub
+
+' Five chapter cards above the bar, each with the BIF frame just after its
+' start, or none before the BIF loads; the one in play says Playing.
+sub drawStrip()
+    uiClear(m.stripGroup)
+    open = m.strip >= 0
+    m.chapterLine.visible = not open
+    if not open then return
+    m.rings.seek.visible = false
+    uiImage(m.stripGroup, "fade.png", 0, 300, 1920, 780, "0x000000FF")
+    chapters = m.info.chapters
+    playing = playerChapterAt(chapters, m.video.position * 1000)
+    first = playerStripFirst(m.strip, chapters.Count())
+    x = 96
+    for i = first to first + 4
+        if i >= chapters.Count() then exit for
+        c = chapters[i]
+        card = m.stripGroup.CreateChild("Group")
+        card.translation = [x, 568]
+        uiShape(card, 12, 0, 0, 320, 180, uiColor("raised"))
+        if m.bif <> invalid
+            image = card.CreateChild("Poster")
+            image.uri = bifFrameFile(m.bifSession, bifFrameAt(m.bif.index, (c.startMs + m.bif.index.intervalMs - 1) / 1000))
+            image.width = 320
+            image.height = 180
+            image.loadDisplayMode = "scaleToFit"
+        end if
+        if i = m.strip
+            ring = uiRing(card, 0, 0, 320, 180)
+            ring.visible = true
+        end if
+        name = uiLabel(card, playerChapterName(chapters, i), 26, true, "text", 0, 192)
+        name.width = 320
+        at = formatClock(c.startMs / 1000)
+        if i = playing then at = at + " · Playing"
+        uiLabel(card, at, 24, false, uiPick(i = playing, "accent", "sub"), 0, 230)
+        x = x + 352
+    end for
+end sub
+
+' Left and Right move along the open strip, OK plays from the focused
+' chapter's start, Down closes it; any other key closes it and goes on.
+function stripKey(key as string) as boolean
+    if key = "left" and m.strip > 0 then m.strip = m.strip - 1
+    if key = "right" and m.strip < m.info.chapters.Count() - 1 then m.strip = m.strip + 1
+    if key = "left" or key = "right" or key = "up"
+        drawStrip()
+        return true
+    end if
+    if key = "OK"
+        m.scrub = m.info.chapters[m.strip].startMs / 1000
+        closeStrip()
+        endScrub(true)
+        return true
+    end if
+    closeStrip()
+    return key = "down"
+end function
 
 ' The clock, remaining time and the bar, at the scrub position while
 ' scrubbing.
@@ -540,7 +616,7 @@ sub show()
 end sub
 
 sub onHide()
-    if m.menu = invalid and m.scrub = invalid and m.video.state = "playing"
+    if m.menu = invalid and m.scrub = invalid and m.strip < 0 and m.video.state = "playing"
         m.overlay.visible = false
         m.top.setFocus(true)
     end if
@@ -1036,7 +1112,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or key = "options" then return false
     stopScan()
     if key = "back"
-        if m.scrub <> invalid
+        if m.strip >= 0
+            closeStrip()
+            show()
+        else if m.scrub <> invalid
             endScrub(false)
         else
             leave("back")
@@ -1054,6 +1133,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if m.station <> invalid and stationIgnores(key) then return true
     if m.station <> invalid and not m.overlay.visible
+        show()
+        return true
+    end if
+    if m.strip >= 0 and stripKey(key)
         show()
         return true
     end if
@@ -1093,6 +1176,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
             leave("next")
             return true
         end if
+    else if key = "up" and m.current = "seek" and m.info.chapters.Count() >= 2
+        if m.scrub <> invalid then endScrub(false)
+        openStrip()
     else
         if m.scrub <> invalid then endScrub(false)
         uiArrow(key)

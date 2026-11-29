@@ -108,3 +108,12 @@ function playerChapterName(chapters as object, i as integer) as string
     if title = invalid or title = "" then return "Chapter " + n
     return n + " · " + title
 end function
+
+' The first of the five chapter cards the strip shows, which keep the
+' focused one in the middle where they can.
+function playerStripFirst(focus as integer, count as integer) as integer
+    first = focus - 2
+    if first > count - 5 then first = count - 5
+    if first < 0 then first = 0
+    return first
+end function
