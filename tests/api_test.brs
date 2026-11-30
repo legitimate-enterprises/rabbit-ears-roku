@@ -162,8 +162,6 @@ sub testMusicAndYouTubeRequests()
     assertEqual(apiRequest("listPlaylistPlayOrder", { profileId: 3, playlistId: 9 }).path, "/api/v2/profiles/3/playlists/9/play-order")
     assertEqual(apiRequest("listCollections", {}, { limit: 200, offset: 0 }).path, "/api/v2/collections?limit=200&offset=0")
     assertEqual(apiRequest("listCollectionMovies", { collectionId: 4 }).path, "/api/v2/collections/4/movies")
-    assertEqual(apiRequest("getCollectionArtwork", { collectionId: 4, kind: "poster" }).path, "/api/v2/collections/4/artwork/poster")
-    assertEqual(apiRequest("getPersonArtwork", { personId: 9 }).path, "/api/v2/people/9/artwork")
     assertEqual(apiRequest("listYouTubeVideos", {}, { sort: "newest", unwatched: true, limit: 20 }).path, "/api/v2/youtube/videos?limit=20&sort=newest&unwatched=true")
     r = apiRequest("putYouTubeChannelWatchState", { profileId: 3, channelId: 41 }, {}, { watched: true })
     assertEqual([r.method, r.path, r.body], ["PUT", "/api/v2/profiles/3/youtube/channels/41/watch-state", "{""watched"":true}"])
@@ -171,16 +169,14 @@ end sub
 
 sub testArtIsTheAddressTheDataCarries()
     item = { id: uid(4), posterUrl: "/api/v2/artwork/w500/abc.jpg", backdropUrl: "/api/v2/artwork/w1280/def.jpg" }
-    assertEqual(apiArtPath(item, "backdropUrl", "getItemArtwork", { itemId: uid(4), kind: "backdrop" }), "/api/v2/artwork/w1280/def.jpg")
-    assertEqual(apiArtPath({ personId: uid(9), headshotUrl: "/api/v2/artwork/w185/p.jpg" }, "headshotUrl", "getPersonArtwork", { personId: uid(9) }), "/api/v2/artwork/w185/p.jpg")
+    assertEqual(apiArtPath(item, "backdropUrl"), "/api/v2/artwork/w1280/def.jpg")
+    assertEqual(apiArtPath({ personId: uid(9), headshotUrl: "/api/v2/artwork/w185/p.jpg" }, "headshotUrl"), "/api/v2/artwork/w185/p.jpg")
 end sub
 
-' Something with no image lacks the field; its id address misses and leaves
-' the placeholder.
-sub testArtWithoutTheFieldIsTheIdAddress()
-    assertEqual(apiArtPath({ id: uid(4) }, "posterUrl", "getItemArtwork", { itemId: uid(4), kind: "poster" }), "/api/v2/items/" + uid(4) + "/artwork/poster")
-    assertEqual(apiArtPath({ id: 5 }, "backdropUrl", "getCollectionArtwork", { collectionId: 5, kind: "backdrop" }), "/api/v2/collections/5/artwork/backdrop")
-    assertEqual(apiArtPath(invalid, "posterUrl", "getItemArtwork", { itemId: 7, kind: "poster" }), "/api/v2/items/7/artwork/poster", "no object at all")
+' Something with no image lacks the field, and its tile keeps the placeholder.
+sub testArtWithoutTheFieldIsNone()
+    assertEqual(apiArtPath({ id: uid(4) }, "posterUrl"), "")
+    assertEqual(apiArtPath(invalid, "posterUrl"), "", "no object at all")
 end sub
 
 sub testWatchTogetherStateIsAPutWithItsPosition()

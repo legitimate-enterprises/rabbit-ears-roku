@@ -32,9 +32,7 @@ function apiOperations() as object
         getItem: ["GET", "/items/{itemId}"]
         listActiveOccasions: ["GET", "/profiles/{profileId}/occasions"]
         listGenres: ["GET", "/genres"]
-        getItemArtwork: ["GET", "/items/{itemId}/artwork/{kind}"]
         getItemCredits: ["GET", "/items/{itemId}/credits"]
-        getPersonArtwork: ["GET", "/people/{personId}/artwork"]
         getItemRelated: ["GET", "/items/{itemId}/related"]
         checkPlayability: ["POST", "/items/{itemId}/playability"]
         listMediaFiles: ["GET", "/media-files"]
@@ -64,7 +62,6 @@ function apiOperations() as object
         listPlaylistPlayOrder: ["GET", "/profiles/{profileId}/playlists/{playlistId}/play-order"]
         listCollections: ["GET", "/collections"]
         listCollectionMovies: ["GET", "/collections/{collectionId}/movies"]
-        getCollectionArtwork: ["GET", "/collections/{collectionId}/artwork/{kind}"]
         listYouTubeChannels: ["GET", "/youtube/channels"]
         getYouTubeChannel: ["GET", "/youtube/channels/{channelId}"]
         listYouTubeVideos: ["GET", "/youtube/videos"]
@@ -168,11 +165,10 @@ function apiClientHeaders(app as object, device as object) as object
 end function
 
 ' The server-relative address of an image that obj's key names, as an
-' item's posterUrl. The key is absent when there is no image, and then it is
-' the id address op and params name, which misses, leaving the placeholder.
-function apiArtPath(obj as dynamic, key as string, op as string, params as object) as string
+' item's posterUrl; "" when there is no image, which leaves the placeholder.
+function apiArtPath(obj as dynamic, key as string) as string
     if obj <> invalid and obj[key] <> invalid then return obj[key]
-    return apiRequest(op, params).path
+    return ""
 end function
 
 ' Every camelCase name the spec gives a property or parameter, keyed in lower

@@ -271,7 +271,7 @@ sub addTiles(root as object, rows as object)
             if x.imageUrl <> invalid
                 c.hdPosterUrl = m.global.server + x.imageUrl
             else if x.artItemId <> invalid
-                c.hdPosterUrl = uiArtUrl(x, "poster", x.artItemId)
+                c.hdPosterUrl = uiArtUrl(x, "poster")
                 colorId = x.artItemId
             end if
             c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, badge: "", glyph: "playlist", shared: x.shared, smart: x.smart = true })
@@ -279,7 +279,7 @@ sub addTiles(root as object, rows as object)
             c = root.CreateChild("ContentNode")
             c.title = x.name
             c.shortDescriptionLine1 = collectionCaption(x)
-            c.hdPosterUrl = uiCollectionArtUrl(x, "poster")
+            c.hdPosterUrl = uiArtUrl(x, "poster")
             c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, badge: "", glyph: "collection" })
         end if
     end for

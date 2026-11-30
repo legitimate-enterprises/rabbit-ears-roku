@@ -24,7 +24,7 @@ sub onMovies(event as object)
     c = m.top.params.collection
     m.movies = r.data
     m.states = r.states
-    uiArt(m.top, c, "poster", 96, 96, 360, 360, uiCollectionArtUrl(c, "poster"), "collection")
+    uiArt(m.top, c, "poster", 96, 96, 360, 360, uiArtUrl(c, "poster"), "collection")
     title = uiLabel(m.top, c.name, 60, true, "text", 96, 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12

@@ -43,11 +43,9 @@ sub show(sections as object)
         for each x in s.items
             c = row.CreateChild("ContentNode")
             c.addFields({ itemId: x.id, artWidth: w, artHeight: h, badge: "", glyph: s.kind, round: s.kind = "artists" or s.kind = "channels" or s.kind = "people" })
-            art = x.id
-            if s.kind = "songs" then art = x.albumId
-            c.hdPosterUrl = uiArtUrl(x, "poster", art)
+            c.hdPosterUrl = uiArtUrl(x, "poster")
             if s.kind = "people"
-                c.hdPosterUrl = uiPersonArtUrl(x, x.id)
+                c.hdPosterUrl = uiPersonArtUrl(x)
                 c.addFields({ tint: formatPersonColor(x.id) })
                 c.title = x.name
             else if s.kind = "artists"

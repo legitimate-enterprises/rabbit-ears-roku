@@ -68,11 +68,10 @@ end function
 ' The server-relative address of an entry's art, the posterUrl of the
 ' object its kind names.
 function playlistEntryArtPath(e as object) as string
-    id = playlistEntryArtId(e)
-    if e.collectionId <> invalid then return apiArtPath(e.collection, "posterUrl", "getCollectionArtwork", { collectionId: id, kind: "poster" })
+    if e.collectionId <> invalid then return apiArtPath(e.collection, "posterUrl")
     art = e.item
     if e.kind = "artist" or e.kind = "album" or e.kind = "song" then art = e[e.kind]
-    return apiArtPath(art, "posterUrl", "getItemArtwork", { itemId: id, kind: "poster" })
+    return apiArtPath(art, "posterUrl")
 end function
 
 ' What the play order plays, an item or a song per row carrying the row's

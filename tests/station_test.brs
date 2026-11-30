@@ -58,13 +58,13 @@ sub testArtIsWhatIsOnElseWhatIsNextElseNone()
     assertEqual(stationArt({ status: "off_schedule" }), invalid)
 end sub
 
-sub testArtWithoutTheFieldIsTheIdAddress()
+sub testProgramWithoutArtIsThePlainTile()
     now = stationMovie("The Lantern Keeper", "2026-11-13T19:00:00Z", "2026-11-13T20:52:00Z")
     now.item.Delete("backdropUrl")
-    assertEqual(stationArt({ status: "on_air", now: now }), { id: 41, path: "/api/v2/items/41/artwork/backdrop" })
+    assertEqual(stationArt({ status: "on_air", now: now }), invalid)
     song = stationSong("Paper Lanterns", "2026-11-13T21:00:00Z")
     song.song.Delete("posterUrl")
-    assertEqual(stationArt({ status: "on_air", now: song }), { id: 12, path: "/api/v2/items/12/artwork/poster" }, "a song's album")
+    assertEqual(stationArt({ status: "on_air", now: song }), invalid, "a song's album")
 end sub
 
 sub testTunedInPlaysUntilTheProgramEnds()

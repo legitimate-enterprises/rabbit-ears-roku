@@ -145,7 +145,7 @@ end function
 
 ' Artwork from the server over its placeholder block and kind's glyph.
 ' Posters send the scene's Authorization header, set at sign in. url
-' overrides the item's own artwork, as a collection's; glyph names the
+' overrides the item's own artwork, as a song's album's; glyph names the
 ' kind of what it shows when the item has no kind of its own.
 function uiArt(parent as object, item as object, kind as string, x as integer, y as integer, w as integer, h as integer, url = "" as string, glyph = "" as string) as object
     if url = "" then url = uiArtUrl(item, kind)
@@ -224,10 +224,10 @@ sub uiFacts(parent as object, parts as object, x as integer, y as integer)
     end for
 end sub
 
-' Round artwork, an artist's, a channel's or a person's, over its
-' placeholder disc. url and color, when given, replace the item's poster
-' and placeholder color; a url of "" shows the placeholder alone.
-function uiRound(parent as object, itemId as string, x as integer, y as integer, d as integer, glyph = "" as string, url = invalid as dynamic, color = "" as string) as object
+' Round artwork, an artist's, a channel's or a person's, at url over its
+' placeholder disc; color, when given, replaces the placeholder color, and a
+' url of "" shows the placeholder alone.
+function uiRound(parent as object, itemId as string, x as integer, y as integer, d as integer, glyph as string, url as string, color = "" as string) as object
     g = parent.CreateChild("MaskGroup")
     g.maskUri = "pkg:/images/disc.png"
     g.maskSize = [d, d]
@@ -235,7 +235,6 @@ function uiRound(parent as object, itemId as string, x as integer, y as integer,
     if color = "" then color = uiArtColor(itemId)
     uiImage(g, "disc.png", 0, 0, d, d, color)
     uiGlyph(g, glyph, d, d)
-    if url = invalid then url = uiArtUrl({ id: itemId }, "poster")
     uiArtPoster(g, d, d, url)
     return g
 end function
@@ -252,19 +251,21 @@ sub uiAvatar(parent as object, p as object, x as integer, y as integer, size as 
 end sub
 
 ' The image a person's or credit's headshotUrl names.
-function uiPersonArtUrl(person as object, personId as string) as string
-    return m.global.server + apiArtPath(person, "headshotUrl", "getPersonArtwork", { personId: personId })
+function uiPersonArtUrl(person as object) as string
+    return uiServerArt(apiArtPath(person, "headshotUrl"))
 end function
 
-' The image an object's posterUrl or backdropUrl names, by kind. itemId
-' names the item whose image it is when that is not the object's own id.
-function uiArtUrl(obj as dynamic, kind as string, itemId = invalid as dynamic) as string
-    if itemId = invalid then itemId = obj.id
-    return m.global.server + apiArtPath(obj, kind + "Url", "getItemArtwork", { itemId: itemId, kind: kind })
+' The image an object's kind + "Url" names, as posterUrl or a video's
+' channelPosterUrl; "" for none.
+function uiArtUrl(obj as dynamic, kind as string) as string
+    return uiServerArt(apiArtPath(obj, kind + "Url"))
 end function
 
-function uiCollectionArtUrl(collection as object, kind as string) as string
-    return m.global.server + apiArtPath(collection, kind + "Url", "getCollectionArtwork", { collectionId: collection.id, kind: kind })
+' A server-relative image address on this server; "" stays "", which a
+' Poster leaves clear.
+function uiServerArt(path as string) as string
+    if path = "" then return ""
+    return m.global.server + path
 end function
 
 ' The boards' "N new" marker, its right edge at `right`.

@@ -648,13 +648,6 @@ sub testAShuffledQueuePlaysEachRowFromItsStartToTheEnd()
     assertEqual(libraryQueueNext(n.queue), invalid, "nothing after it")
 end sub
 
-sub testChannelArtIsTheVideosChannelPosterUrl()
-    v = { id: uid(5), channelId: uid(2), posterUrl: "/api/v2/artwork/youtube/t.jpg", channelPosterUrl: "/api/v2/artwork/youtube/c.jpg" }
-    assertEqual(libraryChannelArtPath(v), "/api/v2/artwork/youtube/c.jpg")
-    v.Delete("channelPosterUrl")
-    assertEqual(libraryChannelArtPath(v), "/api/v2/items/" + uid(2) + "/artwork/poster", "a channel with no avatar")
-end sub
-
 sub testFavoritesFilterKeepsTheProfilesFavorites()
     movies = [{ id: uid(1), kind: "movie" }, { id: uid(2), kind: "movie" }, { id: uid(3), kind: "movie" }]
     favorites = libraryFavoriteIds([{ itemId: uid(3), kind: "movie", createdAt: "2026-01-02T00:00:00Z" }, { itemId: uid(1), kind: "movie", createdAt: "2026-01-01T00:00:00Z" }])

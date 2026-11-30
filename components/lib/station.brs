@@ -58,16 +58,22 @@ function stationLines(kind as string, onAir as object, nowSeconds = -1 as intege
 end function
 
 ' The artwork a tile shows, of what is on else what is next, as { id,
-' path }, id coloring its placeholder; invalid when neither, for the plain
-' named tile.
+' path }, id coloring its placeholder; invalid when neither or it has no
+' art, for the plain named tile.
 function stationArt(onAir as object) as dynamic
     p = onAir.now
     if p = invalid then p = onAir["next"]
     if p = invalid then return invalid
-    if p.song <> invalid then return { id: p.song.albumId, path: apiArtPath(p.song, "posterUrl", "getItemArtwork", { itemId: p.song.albumId, kind: "poster" }) }
-    kind = "poster"
-    if p.kind = "movie" then kind = "backdrop"
-    return { id: p.itemId, path: apiArtPath(p.item, kind + "Url", "getItemArtwork", { itemId: p.itemId, kind: kind }) }
+    art = { id: p.itemId, path: "" }
+    if p.song <> invalid
+        art = { id: p.song.albumId, path: apiArtPath(p.song, "posterUrl") }
+    else if p.kind = "movie"
+        art.path = apiArtPath(p.item, "backdropUrl")
+    else
+        art.path = apiArtPath(p.item, "posterUrl")
+    end if
+    if art.path = "" then return invalid
+    return art
 end function
 
 ' What a tune-in answer, { stream, onAir, resumesAt }, means at nowSeconds:

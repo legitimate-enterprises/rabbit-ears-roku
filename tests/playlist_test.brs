@@ -42,10 +42,10 @@ sub testEntryArtIsWhatItsKindNamesCarries()
     assertEqual(playlistEntryArtPath({ collectionId: uid(12), kind: "collection", collection: { id: uid(12), posterUrl: "/api/v2/artwork/w500/c.jpg" } }), "/api/v2/artwork/w500/c.jpg")
 end sub
 
-sub testEntryArtWithoutTheFieldIsTheIdAddress()
-    assertEqual(playlistEntryArtPath({ itemId: uid(7), kind: "show", item: { id: uid(7) } }), "/api/v2/items/" + uid(7) + "/artwork/poster")
-    assertEqual(playlistEntryArtPath({ itemId: uid(8), kind: "song", song: { albumId: uid(3) } }), "/api/v2/items/" + uid(3) + "/artwork/poster", "a song's album")
-    assertEqual(playlistEntryArtPath({ collectionId: uid(12), kind: "collection", collection: { id: uid(12) } }), "/api/v2/collections/" + uid(12) + "/artwork/poster")
+sub testEntryArtWithoutTheFieldIsNone()
+    assertEqual(playlistEntryArtPath({ itemId: uid(7), kind: "show", item: { id: uid(7) } }), "")
+    assertEqual(playlistEntryArtPath({ itemId: uid(8), kind: "song", song: { albumId: uid(3) } }), "", "a song's album")
+    assertEqual(playlistEntryArtPath({ collectionId: uid(12), kind: "collection", collection: { id: uid(12) } }), "")
 end sub
 
 sub testPlayOrderStartsAtAnEntrysFirstRow()

@@ -10,7 +10,7 @@ end sub
 
 sub load()
     p = m.top.params.person
-    uiRound(m.top, p.id, 96, 96, 160, "person", uiPersonArtUrl(p, p.id), formatPersonColor(p.id))
+    uiRound(m.top, p.id, 96, 96, 160, "person", uiPersonArtUrl(p), formatPersonColor(p.id))
     name = uiLabel(m.top, p.name, 64, true, "text", 296, 110, 1528)
     name.maxLines = 2
     m.below = 110 + Int(name.boundingRect().height) + 20

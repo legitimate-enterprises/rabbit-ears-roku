@@ -124,7 +124,7 @@ sub castRow(y as integer, below = false as boolean)
         g = m.top.CreateChild("Group")
         g.translation = [x, y + 56]
         g.focusable = true
-        uiRound(g, c.personId, 25, 0, 140, "person", uiPersonArtUrl(c, c.personId), formatPersonColor(c.personId))
+        uiRound(g, c.personId, 25, 0, 140, "person", uiPersonArtUrl(c), formatPersonColor(c.personId))
         m.rings[id] = uiImage(g, "disc-ring.png", 15, -10, 160, 160, uiColor("accent"))
         m.rings[id].visible = false
         n = uiLabel(g, c.name, 24, true, "text", 0, 150)

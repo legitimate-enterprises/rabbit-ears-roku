@@ -50,7 +50,7 @@ sub redraw()
     x = 792
     ' The channel's name opens its page.
     link = uiPanel(m.top, "channel", 12, x - 12, 88, 0, 52, "ground")
-    uiRound(link, v.channelId, 12, 8, 36, "channel", m.global.server + libraryChannelArtPath(v))
+    uiRound(link, v.channelId, 12, 8, 36, "channel", uiArtUrl(v, "channelPoster"))
     name = uiLabel(link, v.channelTitle, 28, true, "accent", 60, 10)
     link.GetChild(0).width = 72 + Int(name.boundingRect().width)
     m.rings.channel.width = link.GetChild(0).width + 20
