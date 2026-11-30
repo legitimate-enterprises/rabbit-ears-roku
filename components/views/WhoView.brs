@@ -44,6 +44,7 @@ function avatar(parent as object, p as object, x as integer, y as integer, size 
     letter.height = size
     letter.horizAlign = "center"
     letter.vertAlign = "center"
+    uiAvatar(g, p, 0, 0, size)
     return g
 end function
 

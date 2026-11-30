@@ -240,6 +240,17 @@ function uiRound(parent as object, itemId as string, x as integer, y as integer,
     return g
 end function
 
+' Over a profile's disc of size at x, y: the server's copy of an adult's
+' Gravatar, faded in over the initial once loaded; nothing without one.
+sub uiAvatar(parent as object, p as object, x as integer, y as integer, size as integer)
+    if p.avatarUrl = invalid then return
+    mask = parent.CreateChild("MaskGroup")
+    mask.maskUri = "pkg:/images/disc.png"
+    mask.maskSize = [size, size]
+    mask.translation = [x, y]
+    uiArtPoster(mask, size, size, m.global.server + p.avatarUrl)
+end sub
+
 ' The image a person's or credit's headshotUrl names.
 function uiPersonArtUrl(person as object, personId as string) as string
     return m.global.server + apiArtPath(person, "headshotUrl", "getPersonArtwork", { personId: personId })

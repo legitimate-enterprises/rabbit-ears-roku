@@ -97,6 +97,7 @@ sub drawBar()
     initial.height = 52
     initial.horizAlign = "center"
     initial.vertAlign = "center"
+    uiAvatar(m.bar, profile, ax, 62, 52)
     m.tabNodes.Push(uiRing(m.bar, ax, 62, 1920 - 96 - ax, 52))
     ' Music draws its now-playing chip in the bar, left of the profile.
     if m.views.Music <> invalid then m.views.Music.chipRight = ax - 32
