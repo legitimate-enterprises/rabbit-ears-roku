@@ -76,12 +76,6 @@ sub testCollectionCaptionCountsMovies()
     assertEqual(collectionCaption({ movieCount: 1 }), "1 movie")
 end sub
 
-sub testCollectionOrderedOnlyWhenHandOrdered()
-    assertTrue(collectionOrdered({ customOrder: true }), "a hand-ordered collection")
-    assertTrue(not collectionOrdered({ customOrder: false }), "a release-ordered one")
-    assertTrue(not collectionOrdered({}), "one with no flag")
-end sub
-
 sub testCollectionMovieCaptionLeadsWithRuntime()
     assertEqual(collectionMovieCaption({ metadata: { runtimeMinutes: 166, releaseDate: "2024-03-01" } }), "2h 46m · 2024")
     assertEqual(collectionMovieCaption({ parsedYear: 1999 }), "1999")

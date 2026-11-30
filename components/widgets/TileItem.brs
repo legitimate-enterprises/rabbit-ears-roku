@@ -6,11 +6,10 @@
 ' when not its item's, and plain, true for a station with no art, drawn
 ' as the brand mark over its name, plays, true for a tile that plays when
 ' selected, with an arrow over its art, progress, 0 to 1, drawn as a bar along
-' the art's foot, and shared, true for a shared playlist, ordered, true for
-' a hand-ordered collection, and smart, true for a list whose rules choose its
-' contents, each marked along the art's bottom trailing edge, stacking leftward,
-' and more, true for the tile that ends a row and opens the whole list, drawn
-' as See all on a raised block.
+' the art's foot, and shared, true for a shared playlist, and smart, true for
+' a list whose rules choose its contents, each marked along the art's bottom
+' trailing edge, stacking leftward, and more, true for the tile that ends a
+' row and opens the whole list, drawn as See all on a raised block.
 ' shortDescriptionLine2 is a second caption line.
 sub draw()
     uiClear(m.top)
@@ -53,7 +52,7 @@ sub draw()
         uiBadge(g, c.badge, w - 10, 10)
     end if
     x = w - 54
-    for each icon in tileBadges(c.shared, c.ordered, c.smart)
+    for each icon in tileBadges(c.shared, c.smart)
         uiImage(g, "disc.png", x, h - 54, 40, 40, "0x00000099")
         uiImage(g, icon, x + 6, h - 48, 28, 28, uiColor("text"))
         x = x - 46

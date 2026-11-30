@@ -21,12 +21,6 @@ function collectionCaption(c as object) as string
     return formatCountOf(c.movieCount, "movie")
 end function
 
-' Whether the household put the collection's movies in its own order; the
-' server lists them in it, so a TV only marks it.
-function collectionOrdered(c as object) as boolean
-    return c.customOrder <> invalid and c.customOrder
-end function
-
 ' A collection's movie row: 2h 46m · 2024.
 function collectionMovieCaption(item as object) as string
     parts = []

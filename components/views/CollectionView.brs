@@ -1,6 +1,6 @@
 ' params.collection is a Collection. Its movies are read in the server's
-' order, release date or the household's own, kept as they arrive, and OK on
-' one opens its details. Shuffle plays every one of them, read again whole.
+' release order, kept as they arrive, and OK on one opens its details.
+' Shuffle plays every one of them, read again whole.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.controls = {}
@@ -28,15 +28,11 @@ sub onMovies(event as object)
     title = uiLabel(m.top, c.name, 60, true, "text", 96, 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
-    uiFacts(m.top, [{ text: smartCaption(collectionCaption(c), c.smart) }], 96, y)
+    uiFacts(m.top, [{ text: collectionCaption(c) }], 96, y)
     y = y + 56
     if libraryShuffles(m.movies)
         m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 96, y, true, "shuffle")
         y = y + 88
-    end if
-    if collectionOrdered(c)
-        uiChip(m.top, "In your order", "dim", "order", 48, 24).translation = [96, y]
-        y = y + 64
     end if
     if c.overview <> invalid and c.overview <> ""
         text = uiLabel(m.top, c.overview, 26, false, "sub", 96, y, 560)

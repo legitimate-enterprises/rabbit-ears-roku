@@ -280,7 +280,7 @@ sub addTiles(root as object, rows as object)
             c.title = x.name
             c.shortDescriptionLine1 = collectionCaption(x)
             c.hdPosterUrl = uiCollectionArtUrl(x, "poster")
-            c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, badge: "", glyph: "collection", ordered: collectionOrdered(x), smart: x.smart = true })
+            c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, badge: "", glyph: "collection" })
         end if
     end for
 end sub

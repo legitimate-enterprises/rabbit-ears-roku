@@ -16,11 +16,11 @@ test("every playlist tile tells TileItem whether it is shared", () => {
 });
 
 test("TileItem draws the badges tileBadges names, Shared from users.png", () => {
-  assert.match(readFileSync(join(root, "components/widgets/TileItem.brs"), "utf8"), /tileBadges\(c\.shared, c\.ordered, c\.smart\)/);
+  assert.match(readFileSync(join(root, "components/widgets/TileItem.brs"), "utf8"), /tileBadges\(c\.shared, c\.smart\)/);
   assert.match(readFileSync(join(root, "components/lib/badges.brs"), "utf8"), /shared[\s\S]*"users\.png"/);
 });
 
-test("playlist, collection and station tiles tell TileItem whether they are smart", () => {
+test("playlist and station tiles tell TileItem whether they are smart", () => {
   for (const file of ["components/views/GridView.brs", "components/views/MediaView.brs", "components/common/stations.brs"])
     assert.match(readFileSync(join(root, file), "utf8"), /smart: [^,}]*\.smart = true/, file);
 });
