@@ -16,7 +16,6 @@ sub testServerBaseAddsSchemeAndDefaultPort()
 end sub
 
 sub testOnlyReadingLoadsMayBeCancelled()
-    assertTrue(apiLoadReads("home"), "home")
     assertTrue(apiLoadReads("details"), "details")
     assertTrue(not apiLoadReads("markAll"), "markAll writes")
     assertTrue(not apiLoadReads("update"), "update writes")

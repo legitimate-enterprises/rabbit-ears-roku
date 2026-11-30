@@ -1,0 +1,17 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
+const view = read("../components/views/HomeView.brs");
+
+test("Home is one getHome request with the device's date", () => {
+  assert.match(body(view, "load"), /netCall\("getHome", \{ profileId: m\.global\.profileId \}, \{ date: formatToday\(\) \}/);
+  assert.doesNotMatch(read("../components/tasks/ApiTask.brs"), /loadHome/);
+});
+
+test("a failed getHome shows the load error, and Home with no row says so", () => {
+  const drawn = body(view, "onHome");
+  assert.match(drawn, /if not r\.ok\s+uiLabel\(m\.top, "Couldn't load Home: " \+ r\.message[\s\S]*?return\s+end if\s+m\.model = libraryHome\(r\.data\)\s+if libraryHomeEmpty\(m\.model\)\s+uiLabel\(m\.top, "Nothing here yet\."/);
+});

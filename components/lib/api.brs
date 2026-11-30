@@ -21,6 +21,7 @@ function apiOperations() as object
         putFavorite: ["PUT", "/profiles/{profileId}/favorites/{itemId}"]
         deleteFavorite: ["DELETE", "/profiles/{profileId}/favorites/{itemId}"]
         listWatchStates: ["GET", "/profiles/{profileId}/watch-state"]
+        getHome: ["GET", "/profiles/{profileId}/home"]
         listShowProgress: ["GET", "/profiles/{profileId}/show-progress"]
         getWatchState: ["GET", "/profiles/{profileId}/watch-state/{itemId}"]
         putWatchState: ["PUT", "/profiles/{profileId}/watch-state/{itemId}"]

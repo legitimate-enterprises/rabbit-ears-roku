@@ -54,99 +54,113 @@ sub testNextSeasonSkipsSpecials()
     assertEqual(libraryNextSeason(seasons, 0).id, 31, "after the specials, never the specials")
 end sub
 
-sub testHomeHeroIsTheLatestInProgress()
-    states = [{ itemId: 9, watched: false, positionMs: 60000, lastPlayedAt: "2025-03-03T00:00:00Z" }, { itemId: 8, watched: true, positionMs: 0, lastPlayedAt: "2025-03-02T00:00:00Z" }, { itemId: 7, watched: false, positionMs: 1000, lastPlayedAt: "2025-03-01T00:00:00Z" }]
-    items = { "9": { id: 9, kind: "episode" }, "7": { id: 7, kind: "movie" } }
-    h = libraryHome(states, items, [], {})
-    assertEqual(h.hero.item.id, 9)
-    assertEqual(h.hero.state.positionMs, 60000)
-    assertEqual(h.nextUp.Count(), 0, "an item in progress is Also in progress, not Next up")
-    assertEqual(h.also.Count(), 1)
-    assertEqual(h.also[0].item.id, 7)
-end sub
-
-sub testHomeHasNoHeroWithNothingInProgress()
-    states = [{ itemId: 8, watched: true, positionMs: 0, lastPlayedAt: "2025-03-02T00:00:00Z" }]
-    h = libraryHome(states, { "8": { id: 8, kind: "movie" } }, [{ id: 1, parsedTitle: "a", addedAt: "2025-01-01T00:00:00Z" }], {})
-    assertEqual(h.hero, invalid)
-    assertEqual(h.also.Count(), 0)
-    assertEqual(h.recent.Count(), 1, "Recently added stays a row")
-end sub
-
 sub testAWatchedItemWithAPositionIsInProgress()
     assertTrue(libraryInProgress({ watched: true, positionMs: 5000 }), "played again partway")
     assertTrue(not libraryInProgress({ watched: true, positionMs: 0 }))
-    states = [{ itemId: 9, watched: true, positionMs: 60000, lastPlayedAt: "2025-03-03T00:00:00Z" }]
-    h = libraryHome(states, { "9": { id: 9, kind: "movie" } }, [], {})
-    assertEqual(h.hero.item.id, 9)
 end sub
 
-sub testHomeMergesVideosInProgressByWhenPlayed()
-    states = [{ itemId: 9, watched: false, positionMs: 1000, lastPlayedAt: "2025-03-02T00:00:00Z" }, { itemId: 50, watched: false, positionMs: 1000, lastPlayedAt: "2025-03-03T00:00:00Z" }]
-    videos = [{ id: 50, title: "v", positionMs: 1000, lastPlayedAt: "2025-03-03T00:00:00Z" }, { id: 51, title: "w", positionMs: 2000, watched: true, lastPlayedAt: "2025-03-01T00:00:00Z" }]
-    q = libraryHomeQueue(states, {}, videos)
-    assertEqual([q[0].itemId, q[1].itemId, q[2].itemId], [50, 9, 51], "a video's own state is not a second entry")
-    items = { "9": { id: 9, kind: "movie" }, "50": videos[0], "51": videos[1] }
-    h = libraryHome(states, items, [], {}, videos)
-    assertEqual([h.hero.item.id, h.also[0].item.id, h.also[1].item.id], [50, 9, 51])
-    assertEqual([h.hero.video, h.also[0].video, h.also[1].video], [true, false, true])
-end sub
+' One Home entry of the server's, as the rows of HomeEntry carry them.
+function homeItem(n as integer, kind = "movie" as string) as object
+    return { item: { id: uid(n), kind: kind } }
+end function
 
-sub testHomeRecentlyAddedNewestFirst()
-    titles = [{ id: 1, parsedTitle: "a", addedAt: "2025-01-01T00:00:00Z" }, { id: 2, parsedTitle: "b", addedAt: "2025-03-01T00:00:00Z" }, { id: 3, parsedTitle: "c", addedAt: "2025-02-01T00:00:00Z" }]
-    h = libraryHome([], {}, titles, {})
-    assertEqual(h.hero, invalid)
-    assertEqual([h.recent[0].id, h.recent[1].id, h.recent[2].id], [2, 3, 1])
-end sub
-
-sub testHomeIsEmptyOnlyWithNothingToShow()
-    none = { hero: invalid, onNow: [], also: [], nextUp: [], occasions: [], recent: [], videos: [] }
-    assertEqual(libraryHomeEmpty(none), true)
-    for each k in ["onNow", "also", "nextUp", "occasions", "recent", "videos"]
-        h = {}
-        h.Append(none)
-        h[k] = [{ id: 1 }]
-        assertEqual(libraryHomeEmpty(h), false, k)
+sub testHomeDrawsTheServersRowsInTheServersOrder()
+    h = libraryHome({
+        rows: [
+            { kind: "recently_added", entries: [homeItem(1)] }
+            { kind: "next_up", entries: [homeItem(2, "episode")] }
+            { kind: "on_now", entries: [{ station: { id: uid(3), name: "Movies" } }] }
+            { kind: "new_videos", entries: [{ video: { id: uid(4), title: "v" } }] }
+        ]
+    })
+    titles = []
+    for each r in h.rows
+        titles.Push(r.title)
     end for
-    h = {}
-    h.Append(none)
-    h.hero = { item: { id: 1 } }
-    assertEqual(libraryHomeEmpty(h), false, "a hero")
+    assertEqual(titles, ["Recently added", "Next up", "On now", "New from your channels"])
 end sub
 
-sub testNextUpHoldsAShowsNextEpisodeByWhenItWasPlayed()
-    states = [{ itemId: 2, watched: true, positionMs: 0, lastPlayedAt: "2025-03-02T00:00:00Z" }, { itemId: 7, watched: false, positionMs: 5000, lastPlayedAt: "2025-03-01T00:00:00Z" }, { itemId: 9, watched: false, positionMs: 5000, lastPlayedAt: "2025-02-01T00:00:00Z" }]
-    progress = { "100": { showId: 100, nextEpisodeId: 3, lastPlayedAt: "2025-03-02T00:00:00Z" } }
-    q = libraryHomeQueue(states, progress)
-    assertEqual([q[0].itemId, q[1].itemId, q[2].itemId], [3, 7, 9])
-    assertEqual(q[0].showId, 100)
-    assertEqual(q[0].state, invalid, "never played")
-    items = { "3": { id: 3, kind: "episode" }, "7": { id: 7, kind: "movie" }, "9": { id: 9, kind: "movie" } }
-    h = libraryHome(states, items, [], progress)
-    assertEqual(h.hero.item.id, 7)
-    assertEqual([h.nextUp[0].item.id, h.also[0].item.id], [3, 9])
-    assertEqual(h.nextUp[0].showId, 100)
-end sub
-
-sub testNextUpSkipsAShowAtAnEpisodeInProgressOrFinished()
-    states = [{ itemId: 2, watched: false, positionMs: 900, lastPlayedAt: "2025-03-03T00:00:00Z" }, { itemId: 21, watched: true, positionMs: 0, lastPlayedAt: "2025-03-02T00:00:00Z" }]
-    progress = { "100": { showId: 100, nextEpisodeId: 2, lastPlayedAt: "2025-03-03T00:00:00Z" }, "200": { showId: 200, lastPlayedAt: "2025-03-02T00:00:00Z" }, "300": { showId: 300, nextEpisodeId: 31 } }
-    q = libraryHomeQueue(states, progress)
-    assertEqual(q.Count(), 1, "show 100 resumes in the hero, 200 is done, 300 never played")
-    assertEqual(q[0].itemId, 2)
-    assertEqual(q[0].showId, 100, "an episode in progress takes its show from the show it is next in")
-end sub
-
-sub testNextUpHoldsADozen()
-    states = []
-    items = {}
-    for id = 1 to 14
-        states.Push({ itemId: id, watched: false, positionMs: 1000, lastPlayedAt: "2025-03-01T00:00:00Z" })
-        items[id.ToStr()] = { id: id, kind: "movie" }
+sub testEachHomeRowKindMapsToItsTileType()
+    h = libraryHome({
+        rows: [
+            { kind: "continue_watching", entries: [homeItem(1), homeItem(2)] }
+            { kind: "next_up", entries: [homeItem(3, "episode")] }
+            { kind: "on_now", entries: [{ station: { id: uid(4) } }] }
+            { kind: "occasion", occasion: { id: uid(5), name: "Halloween" }, entries: [homeItem(6)] }
+            { kind: "recently_added", entries: [homeItem(7)] }
+            { kind: "new_videos", entries: [{ video: { id: uid(8) } }] }
+        ]
+    })
+    tiles = []
+    for each r in h.rows
+        tiles.Push(r.tiles)
     end for
-    h = libraryHome(states, items, [], {})
-    assertEqual(h.hero.item.id, 1)
-    assertEqual(h.also.Count(), 12)
+    assertEqual(tiles, ["progress", "next", "station", "title", "title", "video"])
+    assertEqual(h.rows[2].entries[0].id, uid(4), "a station row holds the stations")
+    assertEqual(h.rows[3].entries[0].id, uid(6), "a title row holds the items")
+    assertEqual(h.rows[5].entries[0].id, uid(8), "a video row holds the videos")
+end sub
+
+sub testTheFirstOfContinueWatchingIsTheHeroAndTheRestAreAlsoInProgress()
+    state = { itemId: uid(1), positionMs: 60000 }
+    h = libraryHome({
+        rows: [{
+            kind: "continue_watching", entries: [
+                { item: { id: uid(1), kind: "episode" }, show: { id: uid(9), kind: "show" }, watchState: state }
+                homeItem(2)
+                { video: { id: uid(3), title: "v", positionMs: 1000 } }
+            ]
+        }]
+    })
+    assertEqual(h.hero.item.id, uid(1))
+    assertEqual(h.hero.show.id, uid(9), "the server names an episode's show")
+    assertEqual(h.hero.state, state)
+    assertEqual(h.hero.video, false)
+    assertEqual(h.rows.Count(), 1)
+    assertEqual(h.rows[0].title, "Also in progress")
+    assertEqual([h.rows[0].entries[0].item.id, h.rows[0].entries[1].item.id], [uid(2), uid(3)])
+    assertEqual([h.rows[0].entries[0].video, h.rows[0].entries[1].video], [false, true])
+    assertEqual(h.rows[0].entries[1].state.positionMs, 1000, "a video is its own state")
+end sub
+
+sub testAnEmptyHomeRowIsNotDrawnAndHomeWithNoRowIsEmpty()
+    h = libraryHome({ rows: [{ kind: "continue_watching", entries: [homeItem(1)] }, { kind: "next_up", entries: [] }, { kind: "recently_added", entries: [] }] })
+    assertEqual(h.rows.Count(), 0, "a hero alone leaves no row")
+    assertEqual(h.hero.item.id, uid(1))
+    assertEqual(libraryHomeEmpty(h), false, "a hero is something to show")
+    assertEqual(libraryHomeEmpty(libraryHome({ rows: [{ kind: "on_now", entries: [] }] })), true)
+    assertEqual(libraryHomeEmpty(libraryHome({ rows: [] })), true)
+    assertEqual(libraryHomeEmpty(libraryHome({ rows: [{ kind: "recently_added", entries: [homeItem(2)] }] })), false)
+end sub
+
+sub testHomeKeepsEachEntrysStateAndShowProgressForItsTile()
+    h = libraryHome({
+        rows: [{
+            kind: "recently_added", entries: [
+                { item: { id: uid(1), kind: "movie" }, watchState: { itemId: uid(1), watched: true } }
+                { item: { id: uid(2), kind: "show" }, showProgress: { showId: uid(2), seasons: 3 } }
+            ]
+        }]
+    })
+    assertEqual(h.states[uid(1)].watched, true)
+    assertEqual(h.progress[uid(2)].seasons, 3)
+    assertEqual(libraryCaption(h.rows[0].entries[1], h.progress), "3 seasons")
+end sub
+
+sub testAnOccasionRowIsTitledByItsHeadlineElseItsNameAndOpensItsOccasion()
+    h = libraryHome({
+        rows: [
+            { kind: "occasion", occasion: { id: uid(7), name: "Christmas", headline: "Ho, Ho, Ho!" }, entries: [homeItem(1)] }
+            { kind: "occasion", occasion: { id: uid(8), name: "Halloween" }, entries: [homeItem(2)] }
+            { kind: "occasion", occasion: { id: uid(9), name: "Easter", headline: "  " }, entries: [homeItem(3)] }
+        ]
+    })
+    assertEqual([h.rows[0].title, h.rows[1].title, h.rows[2].title], ["Ho, Ho, Ho!", "Halloween", "Easter"])
+    assertEqual(h.rows[0].occasion.id, uid(7))
+end sub
+
+sub testGetHomeAsksForTheDeviceDate()
+    assertEqual(apiRequest("getHome", { profileId: uid(3) }, { date: "2026-12-05" }).path, "/api/v2/profiles/" + uid(3) + "/home?date=2026-12-05")
 end sub
 
 sub testSortByTitle()
@@ -454,23 +468,6 @@ sub testNoNeighborsWithoutThem()
     assertEqual(libraryNeighbors(apiResult(200, "{""collections"":[],""similar"":[]}").data), [], "neither")
 end sub
 
-sub testOccasionRowsKeepTheServersOrderAndSkipAnEmptyOne()
-    active = [{ id: 8, name: "Halloween" }, { id: 7, name: "Christmas" }, { id: 6, name: "Easter" }]
-    rows = libraryHomeOccasions(active, [[{ id: 1 }], [{ id: 2 }, { id: 3 }], []])
-    assertEqual([rows[0].name, rows[1].name], ["Halloween", "Christmas"])
-    assertEqual(rows.Count(), 2)
-    assertEqual(rows[1].items.Count(), 2)
-    assertEqual(libraryHomeOccasions([], []).Count(), 0)
-end sub
-
-sub testAnOccasionsRowIsTitledByItsHeadlineElseItsName()
-    active = [{ id: 7, name: "Christmas", headline: "Ho, Ho, Ho!" }, { id: 8, name: "Halloween" }, { id: 9, name: "Easter", headline: "  " }]
-    rows = libraryHomeOccasions(active, [[{ id: 1 }], [{ id: 2 }], [{ id: 3 }]])
-    assertEqual([rows[0].title, rows[1].title, rows[2].title], ["Ho, Ho, Ho!", "Halloween", "Easter"])
-    assertEqual([rows[0].name, rows[1].name, rows[2].name], ["Christmas", "Halloween", "Easter"])
-    assertEqual(rows[0].occasion.id, 7)
-end sub
-
 sub testAWashBrightensEachColorAndGlowsColorTwoLastFromTheBottomCenter()
     wash = libraryWash(["#1F6B45", "#B3263E", "#E0B252"], { strength: 200, brightness: 15, sharpness: 0, reach: 100 })
     assertEqual(washGlows(wash), [["0x418161FF", 480, 1536, 0, 0, "glow0.png"], ["0xE5BE6CFF", 480, 1536, 1920, 0, "glow0.png"], ["0xBE475BFF", 600, 1536, 960, 1080, "glow0.png"]])
@@ -523,10 +520,9 @@ sub testActiveOccasionsForATitleAskForItsId()
     assertEqual(r.path, "/api/v2/profiles/" + uid(3) + "/occasions?date=2026-12-05&itemId=" + uid(31))
 end sub
 
-sub testActiveOccasionsAskForTheDeviceDateAndEachOneItsTitles()
+sub testActiveOccasionsAskForTheDeviceDate()
     r = apiRequest("listActiveOccasions", { profileId: 3 }, { date: "2026-12-05" })
     assertEqual(r.path, "/api/v2/profiles/3/occasions?date=2026-12-05")
-    assertEqual(apiRequest("listItems", {}, libraryOccasionRowQuery(8)).path, "/api/v2/items?limit=20&occasionId=8&sort=daily")
 end sub
 
 sub testCrewLinesGroupEachJobInCreditOrder()

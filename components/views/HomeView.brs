@@ -16,7 +16,7 @@ sub onVersion(event as object)
 end sub
 
 sub load()
-    netLoad("home", { profileId: m.global.profileId }, "onHome")
+    netCall("getHome", { profileId: m.global.profileId }, { date: formatToday() }, invalid, "onHome")
 end sub
 
 ' One ContentNode per tile, as TileItem draws it.
@@ -78,14 +78,6 @@ sub addSeeAllTile(row as object, w as integer, h as integer)
     c.addFields({ itemId: "", artWidth: w, artHeight: h, badge: "", glyph: "", more: true })
 end sub
 
-function alsoItems(entries as object) as object
-    items = []
-    for each e in entries
-        items.Push(e.item)
-    end for
-    return items
-end function
-
 ' Built whole on every load; focus returns to the control that had it.
 sub onHome(event as object)
     r = event.getData()
@@ -107,14 +99,14 @@ sub onHome(event as object)
         if focused then m.top.setFocus(true)
         return
     end if
-    if libraryHomeEmpty(r.data)
+    m.model = libraryHome(r.data)
+    if libraryHomeEmpty(m.model)
         uiLabel(m.top, "Nothing here yet.", 30, false, "dim", 96, 200)
         m.current = invalid
         if focused then m.top.setFocus(true)
         return
     end if
-    m.data = r.data
-    hero = r.data.hero
+    hero = m.model.hero
     top = 190
     if hero <> invalid
         m.heroItem = hero.item
@@ -151,67 +143,40 @@ sub onHome(event as object)
     rows = CreateObject("roSGNode", "ContentNode")
     sizes = []
     heights = []
-    m.rowItems = []
-    m.stationRow = -1
-    m.alsoRow = -1
-    if r.data.also.Count() > 0
-        m.alsoRow = m.rowItems.Count()
-        addProgressRow(rows, "Also in progress", r.data.also)
-        m.rowItems.Push(alsoItems(r.data.also))
-        sizes.Push([400, 305])
-        heights.Push(380)
-    end if
-    m.nextUpRow = -1
-    if r.data.nextUp.Count() > 0
-        m.nextUpRow = m.rowItems.Count()
-        addProgressRow(rows, "Next up", r.data.nextUp, true)
-        m.rowItems.Push(alsoItems(r.data.nextUp))
-        sizes.Push([400, 305])
-        heights.Push(380)
-    end if
-    if r.data.onNow.Count() > 0
-        row = rows.CreateChild("ContentNode")
-        row.title = "On now"
-        for each s in r.data.onNow
-            row.appendChild(stationTile(s, 400, 225, true))
-        end for
-        m.stationRow = m.rowItems.Count()
-        m.rowItems.Push(r.data.onNow)
-        sizes.Push([400, 337])
-        heights.Push(412)
-    end if
-    for each o in r.data.occasions
-        addTitleRow(rows, o.title, o.items, r.data.states, r.data.progress)
-        addSeeAllTile(rows.getChild(rows.getChildCount() - 1), 220, 330)
-        entries = []
-        entries.Append(o.items)
-        entries.Push({ seeAll: true, occasion: o.occasion })
-        m.rowItems.Push(entries)
-        sizes.Push([220, 410])
-        heights.Push(480)
+    for each group in m.model.rows
+        if group.tiles = "station"
+            row = rows.CreateChild("ContentNode")
+            row.title = group.title
+            for each s in group.entries
+                row.appendChild(stationTile(s, 400, 225, true))
+            end for
+            sizes.Push([400, 337])
+            heights.Push(412)
+        else if group.tiles = "video"
+            row = rows.CreateChild("ContentNode")
+            row.title = group.title
+            today = formatToday()
+            for each v in group.entries
+                c = tile(v, v.title, formatVideoCaption(v, today, true), "poster", 400, 225)
+                c.glyph = "video"
+                c.badge = "dot"
+                done = libraryResumeFraction({ item: v, state: v, video: true })
+                if done <> invalid then c.addFields({ progress: done })
+                row.appendChild(c)
+            end for
+            sizes.Push([400, 305])
+            heights.Push(380)
+        else if group.tiles = "title"
+            addTitleRow(rows, group.title, group.entries, m.model.states, m.model.progress)
+            if group.occasion <> invalid then addSeeAllTile(rows.getChild(rows.getChildCount() - 1), 220, 330)
+            sizes.Push([220, 410])
+            heights.Push(480)
+        else
+            addProgressRow(rows, group.title, group.entries, group.tiles = "next")
+            sizes.Push([400, 305])
+            heights.Push(380)
+        end if
     end for
-    addTitleRow(rows, "Recently added", r.data.recent, r.data.states, r.data.progress)
-    m.rowItems.Push(r.data.recent)
-    sizes.Push([220, 410])
-    heights.Push(480)
-    m.videoRow = -1
-    if r.data.videos.Count() > 0
-        row = rows.CreateChild("ContentNode")
-        row.title = "New from your channels"
-        today = formatToday()
-        for each v in r.data.videos
-            c = tile(v, v.title, formatVideoCaption(v, today, true), "poster", 400, 225)
-            c.glyph = "video"
-            c.badge = "dot"
-            done = libraryResumeFraction({ item: v, state: v, video: true })
-            if done <> invalid then c.addFields({ progress: done })
-            row.appendChild(c)
-        end for
-        m.videoRow = m.rowItems.Count()
-        m.rowItems.Push(r.data.videos)
-        sizes.Push([400, 305])
-        heights.Push(380)
-    end if
     m.rows = m.top.CreateChild("RowList")
     m.rows.itemComponentName = "TileItem"
     m.rows.numRows = 2
@@ -246,17 +211,23 @@ end sub
 
 sub onPick(event as object)
     at = event.getData()
-    item = m.rowItems[at[0]][at[1]]
-    if item.DoesExist("seeAll")
-        m.top.navigate = { to: "details", view: "OccasionView", occasion: item.occasion }
-    else if at[0] = m.stationRow
-        stationTuneIn(item)
-    else if at[0] = m.nextUpRow
-        m.top.navigate = libraryNextUpRoute(m.data.nextUp[at[1]])
-    else if at[0] = m.videoRow or (at[0] = m.alsoRow and m.data.also[at[1]].video)
-        m.top.navigate = { to: "details", view: "VideoView", video: item }
+    row = m.model.rows[at[0]]
+    ' An occasion row's last tile is its See all.
+    if at[1] >= row.entries.Count()
+        m.top.navigate = { to: "details", view: "OccasionView", occasion: row.occasion }
+        return
+    end if
+    e = row.entries[at[1]]
+    if row.tiles = "station"
+        stationTuneIn(e)
+    else if row.tiles = "next"
+        m.top.navigate = libraryNextUpRoute(e)
+    else if row.tiles = "video"
+        m.top.navigate = { to: "details", view: "VideoView", video: e }
+    else if row.tiles = "progress"
+        if e.video then m.top.navigate = { to: "details", view: "VideoView", video: e.item } else m.top.navigate = { to: "details", item: e.item }
     else
-        m.top.navigate = { to: "details", item: item }
+        m.top.navigate = { to: "details", item: e }
     end if
 end sub
 
@@ -266,24 +237,24 @@ function entryTarget(e as object, plays as boolean) as object
     if e.video then return itemMenuVideo(e.item)
     states = {}
     if e.state <> invalid then states[e.item.id.ToStr()] = e.state
-    t = itemMenuTitle(e.item, states, m.data.progress, invalid, plays)
+    t = itemMenuTitle(e.item, states, m.model.progress, invalid, plays)
     if plays then t.play = libraryNextUpRoute(e)
     return t
 end function
 
 ' The focused tile's target, or the hero's; invalid on a station or See all.
 function focusedTarget() as dynamic
-    if m.current = "resume" or m.current = "details" then return entryTarget(m.data.hero, false)
+    if m.current = "resume" or m.current = "details" then return entryTarget(m.model.hero, false)
     if m.current <> "rows" or m.rows = invalid then return invalid
     at = m.rows.rowItemFocused
     if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return invalid
-    if at[0] = m.stationRow then return invalid
-    if at[0] = m.alsoRow then return entryTarget(m.data.also[at[1]], false)
-    if at[0] = m.nextUpRow then return entryTarget(m.data.nextUp[at[1]], true)
-    item = m.rowItems[at[0]][at[1]]
-    if item.DoesExist("seeAll") then return invalid
-    if at[0] = m.videoRow then return itemMenuVideo(item)
-    return itemMenuTitle(item, m.data.states, m.data.progress)
+    row = m.model.rows[at[0]]
+    if row.tiles = "station" or at[1] >= row.entries.Count() then return invalid
+    e = row.entries[at[1]]
+    if row.tiles = "progress" then return entryTarget(e, false)
+    if row.tiles = "next" then return entryTarget(e, true)
+    if row.tiles = "video" then return itemMenuVideo(e)
+    return itemMenuTitle(e, m.model.states, m.model.progress)
 end function
 
 function onKeyEvent(key as string, press as boolean) as boolean

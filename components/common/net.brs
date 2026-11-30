@@ -6,7 +6,7 @@ sub netCall(op as string, params as object, query as object, body as dynamic, ha
     netRun({ op: op, params: params, query: query, body: body }, handler)
 end sub
 
-' A composite load that ApiTask runs as one sequence: home, grid, details,
+' A composite load that ApiTask runs as one sequence: grid, details,
 ' play and so on.
 sub netLoad(name as string, args as object, handler as string)
     netRun({ load: name, args: args }, handler)

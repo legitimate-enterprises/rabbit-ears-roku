@@ -17,10 +17,10 @@ function cacheContext(dir as string, slot as function, fetch as function, expire
 end function
 
 ' Reads never kept: what something waits on to change or what changes with
-' the time, Me, which names the active profile, a link's token, and
-' whether the server is up.
+' the time (Home's On now), Me, which names the active profile, a link's
+' token, and whether the server is up.
 function cacheAsked() as object
-    return { getme: true, listevents: true, getwatchstate: true, getupnext: true, listplaybacksessions: true, getplaybacksession: true, listwatchtogethers: true, getwatchtogether: true, liststations: true, getstation: true, polldevicelink: true, gethealth: true }
+    return { getme: true, listevents: true, getwatchstate: true, getupnext: true, listplaybacksessions: true, getplaybacksession: true, listwatchtogethers: true, getwatchtogether: true, liststations: true, getstation: true, gethome: true, polldevicelink: true, gethealth: true }
 end function
 
 ' Whether a write's answer of code has the next read of everything kept ask

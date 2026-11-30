@@ -101,87 +101,61 @@ function libraryNextSeason(seasons as object, seasonNumber as integer) as dynami
     return pick
 end function
 
-' Home's candidates, most recently played first: each state in progress,
-' each YouTube video in progress and each played show's next episode
-' unless that is in progress, as { itemId, state, showId, video }. state is
-' invalid for an unplayed episode; showId is set for an episode that is
-' some show's next; video is the YouTube video, which is its own state.
-' progress is ShowProgress keyed by show id.
-function libraryHomeQueue(states as object, progress as object, videos = [] as object) as object
-    byId = {}
-    for each w in states
-        byId[w.itemId.ToStr()] = w
-    end for
-    showOf = {}
-    queue = []
-    taken = {}
-    for each v in videos
-        if libraryInProgress(v)
-            ' A video's own watch state is in states too; the video stands for it.
-            taken[v.id.ToStr()] = true
-            at = ""
-            if v.lastPlayedAt <> invalid then at = v.lastPlayedAt
-            queue.Push({ itemId: v.id, state: v, video: v, at: at })
-        end if
-    end for
-    for each key in progress
-        p = progress[key]
-        if p.nextEpisodeId <> invalid
-            showOf[p.nextEpisodeId.ToStr()] = p.showId
-            w = byId[p.nextEpisodeId.ToStr()]
-            if p.lastPlayedAt <> invalid and not libraryInProgress(w) then queue.Push({ itemId: p.nextEpisodeId, state: w, showId: p.showId, at: p.lastPlayedAt })
-        end if
-    end for
-    for each w in states
-        if libraryInProgress(w) and not taken.DoesExist(w.itemId.ToStr())
-            at = ""
-            if w.lastPlayedAt <> invalid then at = w.lastPlayedAt
-            queue.Push({ itemId: w.itemId, state: w, showId: showOf[w.itemId.ToStr()], at: at })
-        end if
-    end for
-    queue.SortBy("at", "r")
-    return queue
-end function
-
-' Home: the hero is the latest title or video in progress and absent when
-' none is; Also in progress a dozen of the other ones in progress, Next up a
-' dozen of the next episodes not started, and Recently added the newest
-' movies and shows. items, keyed by item id, resolves the queue; an entry without one
-' counts for nothing. Entries are { item, state, showId, video }, video
-' true when item is a YouTube video.
-function libraryHome(states as object, items as object, titles as object, progress as object, videos = [] as object) as object
-    home = { hero: invalid, also: [], nextUp: [], recent: librarySort(titles, "added") }
-    for each q in libraryHomeQueue(states, progress, videos)
-        item = items[q.itemId.ToStr()]
-        if item <> invalid
-            e = { item: item, state: q.state, showId: q.showId, video: q.video <> invalid }
-            if home.hero = invalid and libraryInProgress(q.state)
-                home.hero = e
-            else if libraryInProgress(q.state)
-                if home.also.Count() < 12 then home.also.Push(e)
-            else if home.nextUp.Count() < 12
-                home.nextUp.Push(e)
+' Home as the server assembled it, for drawing: hero, the first of Continue
+' watching, and rows in the server's order, each { title, tiles, entries,
+' occasion } with tiles progress, next, station, title or video. A progress
+' or next entry is { item, state, show, video }, video true when item is a
+' YouTube video, which is its own state; the others are the station, item
+' or video itself. states, keyed by item id, and progress, ShowProgress
+' keyed by show id, are what the title tiles read.
+function libraryHome(home as object) as object
+    model = { hero: invalid, rows: [], states: {}, progress: {} }
+    kinds = {
+        continue_watching: { title: "Also in progress", tiles: "progress" }
+        next_up: { title: "Next up", tiles: "next" }
+        on_now: { title: "On now", tiles: "station" }
+        occasion: { title: "", tiles: "title" }
+        recently_added: { title: "Recently added", tiles: "title" }
+        new_videos: { title: "New from your channels", tiles: "video" }
+    }
+    for each r in home.rows
+        kind = kinds[r.kind]
+        if kind <> invalid and r.entries.Count() > 0
+            row = { title: kind.title, tiles: kind.tiles, entries: [], occasion: r.occasion }
+            if r.occasion <> invalid
+                row.title = r.occasion.name
+                h = r.occasion.headline
+                if h <> invalid and GetInterface(h, "ifString") <> invalid and h.Trim() <> "" then row.title = h
+            end if
+            for each e in r.entries
+                if e.watchState <> invalid then model.states[e.watchState.itemId.ToStr()] = e.watchState
+                if e.showProgress <> invalid then model.progress[e.showProgress.showId.ToStr()] = e.showProgress
+                if e.station <> invalid
+                    row.entries.Push(e.station)
+                else if row.tiles = "video"
+                    row.entries.Push(e.video)
+                else if row.tiles = "title"
+                    row.entries.Push(e.item)
+                else if e.video <> invalid
+                    row.entries.Push({ item: e.video, state: e.video, show: invalid, video: true })
+                else
+                    row.entries.Push({ item: e.item, state: e.watchState, show: e.show, video: false })
+                end if
+            end for
+            if r.kind = "continue_watching"
+                model.hero = row.entries.Shift()
+                if row.entries.Count() > 0 then model.rows.Push(row)
+            else
+                model.rows.Push(row)
             end if
         end if
     end for
-    return home
+    return model
 end function
 
-' Home's occasion rows: each active occasion, in the server's order, with the
-' titles listed for it; one with no title has no row. The row's title is the
-' occasion's headline when it has one, else its name, which the occasion's
-' own screen keeps.
-function libraryHomeOccasions(active as object, lists as object) as object
-    rows = []
-    for i = 0 to active.Count() - 1
-        if lists[i].Count() > 0
-            title = active[i].name
-            h = active[i].headline
-            if h <> invalid and GetInterface(h, "ifString") <> invalid and h.Trim() <> "" then title = h
-            rows.Push({ title: title, name: active[i].name, occasion: active[i], items: lists[i] })
-        end if
-    end for
-    return rows
+' Whether libraryHome's model has no hero and no row to show.
+function libraryHomeEmpty(model as object) as boolean
+    return model.hero = invalid and model.rows.Count() = 0
 end function
 
 ' A details page's occasion rows, as libraryRelated's shelves: each active
@@ -231,22 +205,6 @@ function libraryWash(colors as dynamic, settings as object) as object
         glows.Push({ color: color + "FF", opacity: opacity, radius: radius, x: centers[i][0], y: centers[i][1], image: image })
     end for
     return glows
-end function
-
-' An occasion's Home row: its first titles in the server's order for the
-' UTC day, so the row changes daily.
-function libraryOccasionRowQuery(occasionId as dynamic) as object
-    return { occasionId: occasionId, sort: "daily", limit: 20 }
-end function
-
-' Whether the home load, as ApiTask's loadHome answers it, has no row and
-' no hero to show.
-function libraryHomeEmpty(home as object) as boolean
-    if home.hero <> invalid then return false
-    for each k in ["onNow", "also", "nextUp", "occasions", "recent", "videos"]
-        if home[k].Count() > 0 then return false
-    end for
-    return true
 end function
 
 function librarySorts() as object

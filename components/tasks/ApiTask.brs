@@ -33,9 +33,7 @@ function answer(r as object) as object
     m.cache = cacheContext("cachefs:/", cacheSlot, deliver, m.global.cacheExpired)
     if r.load = invalid then return send(r.op, r.params, r.query, r.body)
     a = r.args
-    if r.load = "home"
-        result = loadHome(a)
-    else if r.load = "grid"
+    if r.load = "grid"
         result = loadGrid(a)
     else if r.load = "genre"
         result = loadGenre(a)
@@ -333,118 +331,6 @@ function progressById(profileId as string) as object
         byId[p.showId.ToStr()] = p
     end for
     return { ok: true, data: byId }
-end function
-
-' Home resolves only what it shows: libraryHomeQueue's items in order,
-' each by getItem unless it is a title or a video, until the hero and a
-' full Also in progress and Next up are found. An episode the queue names no show for takes it
-' from its season.
-function loadHome(a as object) as object
-    states = sendAll("listWatchStates", { profileId: a.profileId }, {})
-    if not states.ok then return states
-    progress = progressById(a.profileId)
-    if not progress.ok then return progress
-    ' The 20 newest of each kind hold the 20 newest of both.
-    titles = []
-    for each kind in ["movie", "show"]
-        r = send("listItems", {}, { kind: kind, sort: "added", limit: 20 })
-        if not r.ok then return r
-        titles.Append(r.data.items)
-    end for
-    known = {}
-    for each t in titles
-        known[t.id.ToStr()] = t
-    end for
-    ' Continue watching's videos: the 13 latest played fill the hero and Also
-    ' in progress, so an older video's state never shows. A failure leaves them out.
-    playing = []
-    r = send("listYouTubeVideos", {}, { inProgress: true, sort: "played", limit: 13 })
-    if r.ok then playing = r.data.items
-    items = {}
-    hero = false
-    rest = 0
-    for each q in libraryHomeQueue(states.data, progress.data, playing)
-        if hero and rest >= 12 then exit for
-        starts = not hero and libraryInProgress(q.state)
-        if starts or rest < 12
-            key = q.itemId.ToStr()
-            if q.video <> invalid then known[key] = q.video
-            if known[key] = invalid
-                r = send("getItem", { itemId: q.itemId })
-                ' A video's state the list left out is older than any shown.
-                if r.ok and r.data.kind <> "video" then known[key] = r.data
-            end if
-            if known[key] <> invalid
-                items[key] = known[key]
-                if starts then hero = true else rest = rest + 1
-            end if
-        end if
-    end for
-    home = libraryHome(states.data, items, titles, progress.data, playing)
-    entries = [home.hero]
-    entries.Append(home.also)
-    entries.Append(home.nextUp)
-    for each e in entries
-        if e <> invalid and not e.video and e.item.kind = "episode"
-            showId = e.showId
-            if showId = invalid and e.item.parentId <> invalid
-                r = send("getItem", { itemId: e.item.parentId })
-                if r.ok then showId = r.data.parentId
-            end if
-            if showId <> invalid
-                key = showId.ToStr()
-                if known[key] = invalid
-                    r = send("getItem", { itemId: showId })
-                    if r.ok then known[key] = r.data
-                end if
-                e.show = known[key]
-            end if
-        end if
-    end for
-    recent = []
-    for each t in home.recent
-        if recent.Count() >= 20 then exit for
-        recent.Push(t)
-    end for
-    ' Occasions in season on this device's calendar date; a failure leaves the rows out.
-    active = []
-    lists = []
-    r = send("listActiveOccasions", { profileId: a.profileId }, { date: formatToday() })
-    if r.ok
-        for each o in r.data.items
-            r = send("listItems", {}, libraryOccasionRowQuery(o.id))
-            if not r.ok then exit for
-            active.Push(o)
-            lists.Push(r.data.items)
-        end for
-    end if
-    ' New from your channels: a failure leaves the row out.
-    videos = []
-    r = send("listYouTubeVideos", {}, { sort: "newest", unwatched: true, limit: 20 })
-    if r.ok then videos = r.data.items
-    ' On now: every kind's stations with something on; a failure leaves the row out.
-    onNow = []
-    r = sendAll("listStations", {}, {})
-    if r.ok
-        for each s in r.data
-            if s.onAir.status = "on_air" then onNow.Push(s)
-        end for
-    end if
-    ' The title rows' resume bars read their titles' states, keyed by item id.
-    shown = {}
-    for each l in lists
-        for each t in l
-            shown[t.id.ToStr()] = true
-        end for
-    end for
-    for each t in recent
-        shown[t.id.ToStr()] = true
-    end for
-    titleStates = {}
-    for each w in states.data
-        if shown.DoesExist(w.itemId.ToStr()) then titleStates[w.itemId.ToStr()] = w
-    end for
-    return done({ hero: home.hero, onNow: onNow, also: home.also, nextUp: home.nextUp, occasions: libraryHomeOccasions(active, lists), recent: recent, videos: videos, states: titleStates, progress: progress.data })
 end function
 
 ' A library's titles with what its filters, badges and captions read: watch
