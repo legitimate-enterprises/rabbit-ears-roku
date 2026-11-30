@@ -17,14 +17,9 @@ sub init()
     ' The last local check, as lib/home.brs reads it.
     m.global.addFields({ home: { url: "", at: 0 } })
     m.global.observeFieldScoped("cacheVersion", "onCached")
-    ' An ApiTask sets clientError to an error to report, and reportDue once
-    ' a request succeeded.
+    ' An ApiTask sets clientError to an error to report.
     m.global.addField("clientError", "assocarray", true)
-    m.global.addField("reportDue", "boolean", true)
     m.global.observeFieldScoped("clientError", "onClientError")
-    m.global.observeFieldScoped("reportDue", "onReportDue")
-    m.global.observeFieldScoped("token", "onToken")
-    m.report = reportState()
     m.live = { cursor: "", waitMs: 1000 }
     m.stale = false
     m.liveTimer = m.top.CreateChild("Timer")
@@ -195,31 +190,15 @@ sub onPreferences(event as object)
     if moved then m.global.hideVersion = m.global.hideVersion + 1
 end sub
 
-' Only a signed-in device reports, and sends.
+' Only a signed-in device reports.
 sub onClientError(event as object)
     if m.global.token = "" then return
-    now = CreateObject("roDateTime")
-    seconds = now.AsSeconds()
-    reportTake(m.report, event.getData(), reportUuid(seconds, now.GetMilliseconds(), CreateObject("roDeviceInfo").GetRandomUUID()), now.ToISOString(), seconds)
-end sub
-
-sub onReportDue()
-    if m.global.token = "" then return
-    batch = reportNext(m.report)
-    if batch = invalid then return
-    body = reportBody(CreateObject("roAppInfo").GetVersion(), CreateObject("roDeviceInfo").GetOSVersion(), batch)
+    body = reportBody(CreateObject("roAppInfo").GetVersion(), CreateObject("roDeviceInfo").GetOSVersion(), event.getData(), CreateObject("roDateTime").ToISOString())
     netCall("reportClientErrors", {}, {}, body, "onErrorsSent")
 end sub
 
-' Signing out, being signed out by the server, and signing in anew all
-' change the token.
-sub onToken()
-    reportForget(m.report)
-    netDrop("onErrorsSent")
-end sub
-
-sub onErrorsSent(event as object)
-    reportSent(m.report, event.getData().status)
+' A report is sent once, whatever the answer.
+sub onErrorsSent()
 end sub
 
 ' Views read again what a refresh changed, as on a resync.

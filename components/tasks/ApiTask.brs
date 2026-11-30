@@ -5,12 +5,10 @@ sub init()
 end sub
 
 ' An error raised while answering, as a reply that lacks what the code
-' reads, is reported and answers as an unreadable reply. A success has the
-' scene send the errors it holds, after this answer and on its own task.
+' reads, is reported and answers as an unreadable reply.
 sub work()
     try
         m.top.response = answer(m.top.request)
-        if m.top.response.ok = true and m.top.request.op <> "reportClientErrors" then m.global.reportDue = true
         refresh()
     catch e
         reportError(e.message, reportTrace(e))
