@@ -137,7 +137,6 @@ end function
 ' VPN is invisible to an app. quality is {}, { auto: true } or
 ' { maxBitrate: n }.
 function capabilityNetwork(discovered as boolean, quality as object) as object
-    ' auto is always sent: the server treats a snapshot without it as a v1 client.
     n = { discoveredLocally: discovered, metered: false, lowData: false, vpn: false, auto: false }
     n.Append(quality)
     return n

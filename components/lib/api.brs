@@ -221,6 +221,7 @@ function apiNames() as object
         "occasionId", "sampleRateHz", "actingProfileId", "apiMax", "apiMin", "apiVersion", "changedAt", "createdBy"
         "fileModifiedAt", "modifiedBy", "ownPlaylistId", "schemaMax", "schemaMin", "appVersion", "minLength", "osVersion"
         "playDays", "publicUrl", "secondsLeft", "skipBackSeconds", "skipForwardSeconds"
+        "deviceCookie", "showProgress", "watchState"
     ]
     for each name in names
         m.apiNames[LCase(name)] = name
