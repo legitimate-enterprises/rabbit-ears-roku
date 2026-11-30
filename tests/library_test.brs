@@ -421,7 +421,6 @@ end sub
 ' and a franchise neighbor on each side.
 function relatedAnswer() as object
     text = "{""collections"":[{""collection"":{""id"":1,""name"":""The Lord of the Rings""},""items"":[{""id"":11,""kind"":""movie"",""parsedTitle"":""a"",""metadata"":{""title"":""The Fellowship of the Ring""}},{""id"":13,""kind"":""movie"",""parsedTitle"":""c"",""metadata"":{""title"":""The Return of the King""}}]},{""collection"":{""id"":2,""name"":""Favorites""},""items"":[{""id"":21,""kind"":""movie"",""parsedTitle"":""The Hobbit""}]}],"
-    text = text + """similar"":[],"
     text = text + """previous"":{""id"":11,""kind"":""movie"",""parsedTitle"":""a"",""metadata"":{""title"":""The Fellowship of the Ring""}},""next"":{""id"":13,""kind"":""movie"",""parsedTitle"":""c"",""metadata"":{""title"":""The Return of the King""}}}"
     return apiResult(200, text).data
 end function
@@ -440,7 +439,7 @@ end sub
 
 sub testRelatedIsEmptyUntilAnAnswerAndWhenItIsEmpty()
     assertEqual(libraryRelated(invalid), [], "loading or failed")
-    assertEqual(libraryRelated(apiResult(200, "{""collections"":[],""similar"":[]}").data), [], "empty")
+    assertEqual(libraryRelated(apiResult(200, "{""collections"":[]}").data), [], "empty")
 end sub
 
 sub testNeighborsNameTheFilmTheyOpenInPlace()
@@ -456,7 +455,7 @@ sub testNeighborsNameTheFilmTheyOpenInPlace()
 end sub
 
 sub testNeighborsOfAnEpisodeNameItsCode()
-    text = "{""collections"":[],""similar"":[],""next"":{""id"":40,""kind"":""episode"",""parsedTitle"":""Pilot"",""seasonNumber"":2,""episodeNumber"":1}}"
+    text = "{""collections"":[],""next"":{""id"":40,""kind"":""episode"",""parsedTitle"":""Pilot"",""seasonNumber"":2,""episodeNumber"":1}}"
     n = libraryNeighbors(apiResult(200, text).data)
     assertEqual(n.Count(), 1, "no previous at the first episode")
     assertEqual(n[0].id, "next")
@@ -465,7 +464,7 @@ end sub
 
 sub testNoNeighborsWithoutThem()
     assertEqual(libraryNeighbors(invalid), [], "loading or failed")
-    assertEqual(libraryNeighbors(apiResult(200, "{""collections"":[],""similar"":[]}").data), [], "neither")
+    assertEqual(libraryNeighbors(apiResult(200, "{""collections"":[]}").data), [], "neither")
 end sub
 
 sub testAWashBrightensEachColorAndGlowsColorTwoLastFromTheBottomCenter()

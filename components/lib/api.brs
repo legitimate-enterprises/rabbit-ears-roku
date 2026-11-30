@@ -214,10 +214,10 @@ function apiNames() as object
         "transcodeCacheBytes", "transcodeCacheCapBytes", "transcodeReason", "tvCeiling", "uniqueItems"
         "unwatchedCount", "upNext", "usedAt", "videoAction", "videoCodecs", "videoCount"
         "videoId", "videoToolbox", "watchFiles", "watchTogetherId"
-        "anchorDate", "customOrder", "daysAfter", "daysBefore", "firstDate", "keywordIds", "lastDate"
+        "anchorDate", "daysAfter", "daysBefore", "firstDate", "keywordIds", "lastDate"
         "occasionId", "sampleRateHz", "actingProfileId", "apiMax", "apiMin", "apiVersion", "changedAt", "createdBy"
         "fileModifiedAt", "modifiedBy", "ownPlaylistId", "schemaMax", "schemaMin", "appVersion", "minLength", "osVersion"
-        "playDays", "publicUrl", "secondsLeft", "skipBackSeconds", "skipForwardSeconds"
+        "playDays", "publicUrl", "secondsLeft", "skipBackSeconds", "skipForwardSeconds", "homeRows", "timeZone"
         "deviceCookie", "showProgress", "watchState"
     ]
     for each name in names
