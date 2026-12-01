@@ -20,6 +20,7 @@ sub init()
     m.shape = ""
     m.chipNode = invalid
     m.keep = invalid
+    m.shared = false
     m.sorts = { albums: "added", songs: "title", videos: "newest", channels: "title" }
 end sub
 
@@ -28,7 +29,10 @@ sub onParams()
     ' The view is this device's and each list's sort the profile's, kept
     ' across launches.
     r = CreateObject("roRegistrySection", "RabbitEars")
-    m.chip = libraryStoredView(m.top.params.kind, r.Read(storeKey("chip")))
+    stored = r.Read(storeKey("chip"))
+    ' A kid's remembered Playlists stays until the server says none is shared.
+    m.shared = stored = "playlists"
+    m.chip = libraryStoredView(m.top.params.kind, stored, isAdult() or m.shared)
     for each chip in m.sorts
         stored = r.Read(sortKey(chip))
         for each s in sortsOf(chip)
@@ -45,6 +49,7 @@ sub onParams()
         m.global.observeFieldScoped("stationVersion", "onListingVersion")
         m.global.observeFieldScoped("playlistVersion", "onListingVersion")
         nowRow()
+        loadShared()
     else
         drawBar()
     end if
@@ -78,10 +83,26 @@ end sub
 sub onListingVersion(event as object)
     if uiDetached()
         m.global.unobserveFieldScoped(event.getField())
-    else if m.grid <> invalid and event.getField() = { stations: "stationVersion", playlists: "playlistVersion" }[m.chip]
+        return
+    end if
+    if event.getField() = "playlistVersion" then loadShared()
+    if m.grid <> invalid and event.getField() = { stations: "stationVersion", playlists: "playlistVersion" }[m.chip]
         m.keep = m.grid.itemFocused
         load()
     end if
+end sub
+
+' A kid has Playlists once a music one is shared with them.
+sub loadShared()
+    if not isAdult() then netCall("listPlaylists", { profileId: m.global.profileId }, { kind: "music", limit: 1 }, invalid, "onShared")
+end sub
+
+sub onShared(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.shared = r.data.items.Count() > 0
+    if not m.shared and m.current = "playlists" then m.current = "albums"
+    if not m.shared and m.chip = "playlists" then choose("albums") else drawBar()
 end sub
 
 sub onStateVersion()
@@ -123,7 +144,7 @@ function isAdult() as boolean
 end function
 
 function barTabs() as object
-    return libraryBar(m.top.params.kind, isAdult(), m.chip)
+    return libraryBar(m.top.params.kind, isAdult(), m.chip, m.shared)
 end function
 
 function storeKey(name as string) as string
@@ -323,22 +344,26 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK" and m.current = m.chip
         ' The view showing stays as it is.
     else if key = "OK" and m.current <> "grid"
-        m.kept[m.chip] = { on: m.on, pick: m.pick }
-        m.chip = m.current
-        kept = m.kept[m.chip]
-        if kept = invalid then kept = { on: {}, pick: invalid }
-        m.on = kept.on
-        m.pick = kept.pick
-        store(storeKey("chip"), m.chip)
-        m.items = []
-        m.total = invalid
-        m.all = invalid
-        m.note = ""
-        if m.grid <> invalid then m.grid.content = invalid
-        drawBar()
-        load()
+        choose(m.current)
     else
         return uiArrow(key)
     end if
     return true
 end function
+
+sub choose(chip as string)
+    m.kept[m.chip] = { on: m.on, pick: m.pick }
+    m.chip = chip
+    kept = m.kept[m.chip]
+    if kept = invalid then kept = { on: {}, pick: invalid }
+    m.on = kept.on
+    m.pick = kept.pick
+    store(storeKey("chip"), m.chip)
+    m.items = []
+    m.total = invalid
+    m.all = invalid
+    m.note = ""
+    if m.grid <> invalid then m.grid.content = invalid
+    drawBar()
+    load()
+end sub

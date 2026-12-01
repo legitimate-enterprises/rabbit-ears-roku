@@ -19,7 +19,9 @@ sub sessionSave(server as string, token as string)
     r.Flush()
 end sub
 
+' The writes still queued are the signed-out device's, and go with it.
 sub sessionClear()
+    m.global.queue.command = { op: "drop" }
     r = CreateObject("roRegistrySection", "RabbitEars")
     r.Delete("token")
     r.Flush()

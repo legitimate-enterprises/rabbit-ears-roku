@@ -29,6 +29,10 @@ sub init()
     m.sayTimer.observeFieldScoped("fire", "onSaid")
     ' Music plays on under every view until a video plays or Who's watching shows.
     m.global.addFields({ music: m.top.CreateChild("MusicPlayer") })
+    ' Writes wait in the queue for the server; ApiTask hands them over.
+    m.global.addFields({ queue: CreateObject("roSGNode", "QueueTask") })
+    m.global.queue.observeFieldScoped("notice", "onQueueNotice")
+    m.global.queue.control = "run"
     m.stack = []
     m.pending = invalid
     m.launch = { launched: false, inDialog: false }
@@ -195,6 +199,10 @@ sub onClientError(event as object)
     if m.global.token = "" then return
     body = reportBody(CreateObject("roAppInfo").GetVersion(), CreateObject("roDeviceInfo").GetOSVersion(), event.getData(), CreateObject("roDateTime").ToISOString())
     netCall("reportClientErrors", {}, {}, body, "onErrorsSent")
+end sub
+
+sub onQueueNotice(event as object)
+    say(event.getData())
 end sub
 
 ' A report is sent once, whatever the answer.

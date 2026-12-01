@@ -19,6 +19,7 @@ sub init()
     m.stations = []
     m.totals = {}
     m.kidsOnly = false
+    m.shared = false
     m.grid = invalid
     m.listed = ""
     m.data = { states: {}, progress: {}, genres: [], favorites: {} }
@@ -39,6 +40,7 @@ sub onParams()
     m.global.observeFieldScoped("stationVersion", "onListingVersion")
     m.global.observeFieldScoped("playlistVersion", "onListingVersion")
     load()
+    loadShared()
 end sub
 
 ' The stations or playlists showing load again as the server says they
@@ -54,6 +56,7 @@ sub onListingVersion(event as object)
     end if
     if m.view = "stations" and event.getField() = "stationVersion" then loadStations()
     if m.view = "playlists" and event.getField() = "playlistVersion" then loadPlaylists()
+    if event.getField() = "playlistVersion" then loadShared()
 end sub
 
 ' Posters, or wide tiles four across with two caption lines for stations.
@@ -109,6 +112,27 @@ sub loadPlaylists()
     netLoad("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onPlaylists")
 end sub
 
+' A kid has Playlists once one of this kind is shared with them.
+sub loadShared()
+    if isAdult() then return
+    kind = { movie: "movies", show: "tv" }[m.top.params.kind]
+    netCall("listPlaylists", { profileId: m.global.profileId }, { kind: kind, limit: 1 }, invalid, "onShared")
+end sub
+
+sub onShared(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.shared = r.data.items.Count() > 0
+    if not m.shared and m.current = "playlists" then m.current = "library"
+    if not m.shared and m.view = "playlists"
+        batchStop()
+        m.view = "library"
+        fill()
+    else
+        drawBar()
+    end if
+end sub
+
 sub loadStations()
     netLoad("list", { op: "listStations", params: {}, query: { kind: { movie: "movies", show: "tv" }[m.top.params.kind] } }, "onStations")
 end sub
@@ -121,7 +145,7 @@ function isAdult() as boolean
 end function
 
 function barTabs() as object
-    return libraryBar(m.top.params.kind, isAdult(), m.view)
+    return libraryBar(m.top.params.kind, isAdult(), m.view, m.shared)
 end function
 
 function barSorts() as object

@@ -2,12 +2,13 @@
 
 ' The call that makes itemId, an item of kind, a favorite of profileId or
 ' no longer one, as { op, params }; invalid for a kind that is no
-' FavoriteKind, as a channel. Neither sends at: the call goes now.
+' FavoriteKind, as a channel. params keeps kind, which no path names, for
+' the queue's local view.
 function favoriteCall(kind as string, profileId as string, itemId as string, on as boolean) as dynamic
     if not { movie: true, show: true, season: true, episode: true, artist: true, album: true, song: true, video: true }.DoesExist(kind) then return invalid
     op = "deleteFavorite"
     if on then op = "putFavorite"
-    return { op: op, params: { profileId: profileId, itemId: itemId } }
+    return { op: op, params: { profileId: profileId, itemId: itemId, kind: kind } }
 end function
 
 ' The Favorite toggle as a details button draws it, lit while on as
@@ -21,14 +22,18 @@ end function
 ' rows. t is { kind, unwatched, inProgress, favorite, details }: unwatched
 ' counts what Mark would mark, inProgress whether the item has its own
 ' resume position, favorite whether it is starred, and details whether the
-' tile plays when selected, so the menu opens its details. An album has
-' only Play, Shuffle and its star.
+' tile plays when selected, so the menu opens its details. show, channel
+' and artist, set where the tile is not already on that page, add Go to
+' show to an episode, Go to channel to a video and Go to artist to an
+' album, which otherwise has only Play, Shuffle and its star.
 function libraryItemMenu(t as object) as object
     rows = [{ id: "play", label: "Play" }]
     if t.kind = "album"
         rows.Push({ id: "shuffle", label: "Shuffle" })
+        if t.artist <> invalid then rows.Push({ id: "artist", label: "Go to artist" })
     else
         if t.details = true then rows.Push({ id: "details", label: "Go to details" })
+        if t.show <> invalid then rows.Push({ id: "show", label: "Go to show" })
         ' A show or season marks every episode under it.
         all = ""
         if t.kind = "show" or t.kind = "season" then all = "all "
@@ -38,6 +43,7 @@ function libraryItemMenu(t as object) as object
             rows.Push({ id: "unwatched", label: "Mark " + all + "unwatched" })
         end if
         if t.inProgress then rows.Push({ id: "dismiss", label: "Dismiss" })
+        if t.channel <> invalid then rows.Push({ id: "channel", label: "Go to channel" })
     end if
     if t.favorite = true then rows.Push({ id: "favorite", label: "Remove from Favorites" })
     if t.favorite = false then rows.Push({ id: "favorite", label: "Add to Favorites" })

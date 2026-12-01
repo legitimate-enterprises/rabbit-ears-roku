@@ -43,3 +43,12 @@ test("apiNames() holds every camelCase name in the spec", () => {
   const names = new Set([...listed[1].matchAll(/"(\w+)"/g)].map((m) => m[1]));
   assert.deepEqual([...spec].filter((n) => !names.has(n)).sort(), []);
 });
+
+// replaySyncActions names the spec a queued batch was built from.
+test("queueApiVersion() is the spec's info.version", () => {
+  const version = /^info:[\s\S]*?^  version:\s*"?([^"\s]+)"?\s*$/m.exec(read("../openapi.yaml"));
+  assert.ok(version, "found no info.version");
+  const queued = /function queueApiVersion\(\)[\s\S]*?return "([^"]+)"/.exec(read("../components/lib/queue.brs"));
+  assert.ok(queued, "found no queueApiVersion()");
+  assert.equal(queued[1], version[1]);
+});

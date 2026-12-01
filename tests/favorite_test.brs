@@ -2,6 +2,7 @@ sub testFavoriteToggleCallsAndState()
     on = favoriteCall("episode", uid(1), uid(2), true)
     r = apiRequest(on.op, on.params)
     assertEqual([r.method, r.path, r.body], ["PUT", "/api/v2/profiles/" + uid(1) + "/favorites/" + uid(2), ""])
+    assertEqual(on.params.kind, "episode", "kept for the queue's local view, which no path names")
     off = favoriteCall("video", uid(1), uid(2), false)
     r = apiRequest(off.op, off.params)
     assertEqual([r.method, r.path], ["DELETE", "/api/v2/profiles/" + uid(1) + "/favorites/" + uid(2)])
@@ -43,4 +44,25 @@ end sub
 sub testAVideosAndAnAlbumsMenus()
     assertEqual(menuLabels(libraryItemMenu({ kind: "video", unwatched: 0, inProgress: true, favorite: false, details: false })), ["Play", "Mark unwatched", "Dismiss", "Add to Favorites"])
     assertEqual(menuLabels(libraryItemMenu({ kind: "album", favorite: true })), ["Play", "Shuffle", "Remove from Favorites"])
+end sub
+
+sub testAnEpisodeTileGoesToItsShowAfterDetails()
+    show = { to: "details", item: { id: uid(3), kind: "show" } }
+    rows = libraryItemMenu({ kind: "episode", unwatched: 1, inProgress: true, favorite: false, details: true, show: show })
+    assertEqual(menuLabels(rows), ["Play", "Go to details", "Go to show", "Mark watched", "Dismiss", "Add to Favorites"])
+    assertEqual(rows[2].id, "show")
+    assertEqual(menuLabels(libraryItemMenu({ kind: "episode", unwatched: 0, inProgress: false, favorite: false, details: false })), ["Play", "Mark unwatched", "Add to Favorites"], "an episode row on its show's page")
+end sub
+
+sub testAVideoGoesToItsChannelBeforeTheStar()
+    rows = libraryItemMenu({ kind: "video", unwatched: 1, inProgress: true, favorite: true, details: false, channel: { to: "details" } })
+    assertEqual(menuLabels(rows), ["Play", "Mark watched", "Dismiss", "Go to channel", "Remove from Favorites"])
+    assertEqual(rows[3].id, "channel")
+    assertEqual(menuLabels(libraryItemMenu({ kind: "video", unwatched: 1, inProgress: false, favorite: invalid, details: false, channel: { to: "details" } })), ["Play", "Mark watched", "Go to channel"], "the star unknown")
+end sub
+
+sub testAnAlbumGoesToItsArtistAfterShuffle()
+    rows = libraryItemMenu({ kind: "album", favorite: false, artist: { to: "details" } })
+    assertEqual(menuLabels(rows), ["Play", "Shuffle", "Go to artist", "Add to Favorites"])
+    assertEqual(rows[2].id, "artist")
 end sub

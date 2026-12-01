@@ -10,6 +10,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/quality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/favorite.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/favorite.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="load" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

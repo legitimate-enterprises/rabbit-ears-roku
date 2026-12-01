@@ -154,6 +154,48 @@ sub musicGrow(queue as object, ordered as object, shuffle as boolean, batch as o
     if shuffle then queue.Append(musicDeal(batch))
 end sub
 
+' Numbers each song joining the queue from next on, as its entry, so the
+' same song queued twice is two entries; the number after the last.
+function musicNumber(songs as object, first as integer) as integer
+    for each s in songs
+        s.entry = first
+        first = first + 1
+    end for
+    return first
+end function
+
+' The queue index of the entry, -1 once it has left the queue.
+function musicEntryAt(queue as object, entry as integer) as integer
+    for i = 0 to queue.Count() - 1
+        if queue[i].entry = entry then return i
+    end for
+    return -1
+end function
+
+' Takes an Up next entry, one after index, out of the queue and out of
+' ordered, which is the same array while unshuffled; false for the playing
+' entry, history, or one already gone.
+function musicRemove(queue as object, ordered as object, index as integer, entry as integer) as boolean
+    at = musicEntryAt(queue, entry)
+    if at <= index then return false
+    queue.Delete(at)
+    at = musicEntryAt(ordered, entry)
+    if at >= 0 then ordered.Delete(at)
+    return true
+end function
+
+' Empties Up next: every entry after index leaves the queue and ordered.
+sub musicClearUpNext(queue as object, ordered as object, index as integer)
+    cleared = {}
+    while queue.Count() > index + 1
+        song = queue.Pop()
+        cleared[song.entry.ToStr()] = true
+    end while
+    for i = ordered.Count() - 1 to 0 step -1
+        if cleared.DoesExist(ordered[i].entry.ToStr()) then ordered.Delete(i)
+    end for
+end sub
+
 ' 2007, 10 songs, 42m: Album details' facts before the Lossless tag.
 function musicAlbumFacts(album as object) as object
     facts = []

@@ -239,12 +239,17 @@ function entryTarget(e as object, plays as boolean) as object
     if e.state <> invalid then states[e.item.id.ToStr()] = e.state
     t = itemMenuTitle(e.item, states, m.model.progress, invalid, plays)
     if plays then t.play = libraryNextUpRoute(e)
+    if e.show <> invalid and t.show <> invalid then t.show = e.show
     return t
 end function
 
 ' The focused tile's target, or the hero's; invalid on a station or See all.
 function focusedTarget() as dynamic
-    if m.current = "resume" or m.current = "details" then return entryTarget(m.model.hero, false)
+    if m.current = "resume" or m.current = "details"
+        t = entryTarget(m.model.hero, false)
+        t.show = invalid
+        return t
+    end if
     if m.current <> "rows" or m.rows = invalid then return invalid
     at = m.rows.rowItemFocused
     if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return invalid

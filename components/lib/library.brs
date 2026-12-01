@@ -351,10 +351,11 @@ end function
 ' filters, the Filter menu's toggles as [{ id, text }], and pick, "genre"
 ' or "channel" for the one-value filter it offers, else "". screen is
 ' movie, show, music or youtube. Kids is an adult's, as a kid's library is
-' already filtered; a kid's Playlists holds those shared with them.
-' Collections, playlists and stations, whose order is their content, have
-' none. YouTube channels cannot be favorited.
-function libraryBar(screen as string, adult as boolean, view as string) as object
+' already filtered; a kid's Playlists holds those shared with them, so a
+' kid has it only once shared is true. Collections, playlists and
+' stations, whose order is their content, have none. YouTube channels
+' cannot be favorited.
+function libraryBar(screen as string, adult as boolean, view as string, shared = false as boolean) as object
     unwatched = { id: "unwatched", text: "Unwatched" }
     progress = { id: "progress", text: "In progress" }
     favorites = { id: "favorites", text: "Favorites" }
@@ -362,7 +363,7 @@ function libraryBar(screen as string, adult as boolean, view as string) as objec
     pick = ""
     if screen = "music"
         views = [{ id: "albums", text: "Albums" }, { id: "artists", text: "Artists" }, { id: "songs", text: "Songs" }]
-        views.Push({ id: "playlists", text: "Playlists" })
+        if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
         if view = "albums" or view = "artists" or view = "songs"
             filters = [favorites]
@@ -378,7 +379,7 @@ function libraryBar(screen as string, adult as boolean, view as string) as objec
     else
         views = [{ id: "library", text: { movie: "Movies", show: "Shows" }[screen] }]
         if screen = "movie" then views.Push({ id: "collections", text: "Collections" })
-        views.Push({ id: "playlists", text: "Playlists" })
+        if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
         if view = "library"
             filters = [unwatched, progress, favorites]
@@ -389,10 +390,11 @@ function libraryBar(screen as string, adult as boolean, view as string) as objec
     return { views: views, view: view, filters: filters, pick: pick }
 end function
 
-' A tab's remembered view while its bar still offers it, else its first.
-' Movies and TV always open on their library.
-function libraryStoredView(screen as string, stored as string) as string
-    views = libraryBar(screen, false, "").views
+' A tab's remembered view while its bar still offers it, else its first;
+' playlists is whether it offers Playlists. Movies and TV always open on
+' their library.
+function libraryStoredView(screen as string, stored as string, playlists = true as boolean) as string
+    views = libraryBar(screen, playlists, "").views
     if screen = "music" or screen = "youtube"
         for each v in views
             if v.id = stored then return stored

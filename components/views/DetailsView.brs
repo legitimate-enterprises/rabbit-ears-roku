@@ -553,7 +553,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "options" and m.current <> invalid and m.d.item.kind = "episode" and Left(m.current, 1) = "u"
-        itemMenu(itemMenuTitle(m.d.upNext[m.current.Mid(1).ToInt()], m.d.states, {}))
+        t = itemMenuTitle(m.d.upNext[m.current.Mid(1).ToInt()], m.d.states, {})
+        t.show = invalid
+        itemMenu(t)
         return true
     end if
     if key = "OK" and m.current <> invalid

@@ -1,10 +1,14 @@
 ' The options key's menu on a tile, as Apple TV's long press: Play, Go to
-' details for a tile that plays, Mark, Dismiss and the star, or an album's
-' Play, Shuffle and star. The view calls itemMenuKey first in its
-' onKeyEvent and itemMenu with the focused tile's target, { item, kind,
-' unwatched, inProgress, details, play, open, favorite }: play and open
-' are the navigations Play and Go to details make, play invalid for an
-' album, and favorite whether it is starred, invalid to ask the server.
+' details for a tile that plays, Go to show, Mark, Dismiss, Go to channel
+' and the star, or an album's Play, Shuffle, Go to artist and star. The
+' view calls itemMenuKey first in its onKeyEvent and itemMenu with the
+' focused tile's target, { item, kind, unwatched, inProgress, details,
+' play, open, favorite, show, channel, artist }: play and open are the
+' navigations Play and Go to details make, play invalid for an album, and
+' favorite whether it is starred, invalid to ask the server. show is an
+' episode's show, or { seasonId } to find it through its season; channel
+' and artist are navigations. A view on the page Go to would open sets it
+' invalid.
 ' Whatever the menu changes, the views that show watch state read it again.
 
 sub itemMenu(target as object)
@@ -76,6 +80,14 @@ sub onItemMenuChosen(event as object)
         m.top.navigate = t.play
     else if id = "details"
         m.top.navigate = t.open
+    else if id = "show" and t.show.id <> invalid
+        m.top.navigate = { to: "details", item: t.show }
+    else if id = "show"
+        netCall("getItem", { itemId: t.show.seasonId }, {}, invalid, "onItemMenuSeason")
+    else if id = "channel"
+        m.top.navigate = t.channel
+    else if id = "artist"
+        m.top.navigate = t.artist
     else if (id = "watched" or id = "unwatched") and (t.kind = "show" or t.kind = "season")
         netLoad("markAll", { profileId: profileId, itemIds: [itemId], watched: id = "watched" }, "onItemMenuDone")
     else if id = "watched" or id = "unwatched"
@@ -90,6 +102,11 @@ end sub
 
 sub onItemMenuDone(event as object)
     if event.getData().ok then m.global.stateVersion = m.global.stateVersion + 1
+end sub
+
+sub onItemMenuSeason(event as object)
+    r = event.getData()
+    if r.ok and r.data.parentId <> invalid then m.top.navigate = { to: "details", item: { id: r.data.parentId, kind: "show" } }
 end sub
 
 ' An album plays from its first song, or shuffled from a random one.
@@ -120,18 +137,22 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     ' A show the progress lacks has had nothing played: all of it is unwatched.
     if item.kind = "show" and progress[item.id.ToStr()] = invalid then standing.unwatched = 1
     inProgress = item.kind <> "show" and item.kind <> "season" and standing.inProgress
-    return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: toPlayer, open: toDetails, favorite: favorite }
+    toShow = invalid
+    if item.kind = "episode" and item.parentId <> invalid then toShow = { seasonId: item.parentId }
+    return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: toPlayer, open: toDetails, favorite: favorite, show: toShow }
 end function
 
 ' A YouTube video's target; it carries its own watch state.
 function itemMenuVideo(v as object, favorite = invalid as dynamic) as object
     unwatched = 1
     if v.watched then unwatched = 0
-    return { item: v, kind: "video", unwatched: unwatched, inProgress: v.positionMs > 0, details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite }
+    channel = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
+    return { item: v, kind: "video", unwatched: unwatched, inProgress: v.positionMs > 0, details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite, channel: channel }
 end function
 
 function itemMenuAlbum(album as object, favorite = invalid as dynamic) as object
-    return { item: album, kind: "album", details: false, favorite: favorite }
+    artist = { to: "details", view: "ArtistView", artist: { id: album.artistId, name: album.artistName } }
+    return { item: album, kind: "album", details: false, favorite: favorite, artist: artist }
 end function
 
 ' A season's target on its show's page, from its episodes: Play resumes

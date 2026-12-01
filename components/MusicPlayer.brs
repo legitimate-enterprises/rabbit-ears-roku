@@ -10,6 +10,7 @@
 sub init()
     m.queue = []
     m.ordered = []
+    m.entries = 0
     m.index = -1
     m.from = ""
     m.playlistId = invalid
@@ -58,6 +59,7 @@ sub onCommand(event as object)
         m.heldMs = invalid
         m.ordered = c.songs
         m.queue = c.songs
+        m.entries = musicNumber(c.songs, m.entries)
         m.index = c.index
         m.from = c.from
         m.playlistId = c.playlistId
@@ -98,6 +100,22 @@ sub onCommand(event as object)
     else if c.op = "repeat"
         m.repeat = musicRepeatAfter(m.repeat)
         publish()
+    else if c.op = "jumpTo"
+        ' Up next rows name their entry, as the queue may have moved on since they were drawn.
+        at = musicEntryAt(m.queue, c.entry)
+        if at > m.index
+            m.heldMs = invalid
+            jump(at)
+        end if
+    else if c.op = "remove"
+        if musicRemove(m.queue, m.ordered, m.index, c.entry) then publish()
+    else if c.op = "clearUpNext"
+        ' Nothing more joins a cleared queue.
+        netDrop("onMore")
+        m.more = invalid
+        m.loadingMore = false
+        musicClearUpNext(m.queue, m.ordered, m.index)
+        publish()
     end if
 end sub
 
@@ -112,7 +130,7 @@ sub reorder(shuffle as boolean)
     else
         m.queue = m.ordered
         for i = 0 to m.ordered.Count() - 1
-            if m.ordered[i].id = song.id then m.index = i
+            if m.ordered[i].entry = song.entry then m.index = i
         end for
     end if
     publish()
@@ -154,6 +172,7 @@ sub onMore(event as object)
     r = event.getData()
     if not r.ok then return
     m.more = r.rest
+    m.entries = musicNumber(r.data, m.entries)
     musicGrow(m.queue, m.ordered, m.shuffle, r.data)
     publish()
 end sub

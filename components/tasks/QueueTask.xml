@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The writes that wait for the server, kept across launches and sent in order. -->
+<component name="QueueTask" extends="Task">
+    <script type="text/brightscript" uri="QueueTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/queue.brs" />
+    <interface>
+        <field id="submit" type="assocarray" alwaysNotify="true" />
+        <field id="command" type="assocarray" alwaysNotify="true" />
+        <field id="ack" type="assocarray" alwaysNotify="true" />
+        <field id="pending" type="array" />
+        <field id="notice" type="string" alwaysNotify="true" />
+    </interface>
+</component>

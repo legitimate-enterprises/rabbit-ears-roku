@@ -1,18 +1,25 @@
 ' Draws the MusicPlayer's now and follows it; Back returns to where it was
 ' opened. Play/pause toggles, rewind and fast forward change track, and
-' left and right on the seek bar seek; Stop clears the queue; the options
-' key (*) swaps the art for the song's file details and back. A station has only Stop and
-' a read-only Up next; off air it shows the station's name and when it is
-' back, and Back stops it.
+' left and right on the seek bar seek; Favorite stars the song; Stop clears
+' the queue; the options key (*) swaps the art for the song's file details
+' and back. Right from Stop goes to Up next, whose rows play when selected
+' and leave it on *, and whose Clear empties it. A station has only Stop
+' and a read-only Up next; off air it shows the station's name and when it
+' is back, and Back stops it.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.music = m.global.music
     m.music.observeFieldScoped("now", "onNow")
     m.music.observeFieldScoped("position", "onPosition")
+    m.global.observeFieldScoped("stateVersion", "onStateVersion")
     m.controls = {}
     m.rings = {}
-    m.layout = [["shuffle", "repeat", "stop"], ["seek"]]
+    m.layout = [["shuffle", "repeat", "favorite", "stop"], ["seek"]]
+    m.list = []
     m.current = "seek"
+    m.favorite = false
+    m.favoriteOf = ""
+    m.hint = invalid
     m.clock = invalid
     m.knob = invalid
     m.drawn = false
@@ -39,8 +46,31 @@ function gone() as boolean
     if not uiDetached() then return false
     m.music.unobserveFieldScoped("now")
     m.music.unobserveFieldScoped("position")
+    m.global.unobserveFieldScoped("stateVersion")
     return true
 end function
+
+' A star toggled anywhere, here too, has the song's asked again.
+sub onStateVersion()
+    if gone() or m.favoriteOf = "" then return
+    netLoad("favorite", { profileId: m.global.profileId, kind: "song", itemId: m.favoriteOf }, "onFavoriteState")
+end sub
+
+' Asks whether the song is starred whenever the song changes; until the
+' answer the button shows it is not.
+sub askFavorite(song as object)
+    if song.id = m.favoriteOf then return
+    m.favoriteOf = song.id
+    m.favorite = false
+    onStateVersion()
+end sub
+
+sub onFavoriteState(event as object)
+    r = event.getData()
+    if not r.ok or r.data.on = m.favorite then return
+    m.favorite = r.data.on
+    draw()
+end sub
 
 sub draw()
     now = m.music.now
@@ -58,7 +88,9 @@ sub draw()
     m.rings = {}
     m.clock = invalid
     m.knob = invalid
-    m.layout = [["shuffle", "repeat", "stop"], ["seek"]]
+    m.hint = invalid
+    m.layout = [["shuffle", "repeat", "favorite", "stop"], ["seek"]]
+    m.list = []
     if now.station <> invalid then m.layout = [["stop"]]
     if song = invalid
         offAir(now)
@@ -91,8 +123,10 @@ sub draw()
     else
         m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", uiPick(now.shuffle, "p", "s"), 0, 0, true, "shuffle")
         m.controls.repeat = uiButton(m.top, "repeat", musicRepeatLabel(now.repeat), uiPick(now.repeat <> "off", "p", "s"), 0, 0, true, "repeat")
+        askFavorite(song)
+        favoriteControl(m.top, true)
         m.controls.stop = uiButton(m.top, "stop", "Stop", "s", 0, 0, true, "stop")
-        uiRow([m.controls.shuffle, m.controls.repeat, m.controls.stop], x, 683, 20)
+        uiRow([m.controls.shuffle, m.controls.repeat, m.controls.favorite, m.controls.stop], x, 683, 20)
     end if
     m.clock = uiLabel(m.top, "", 30, false, "text", 96, 764)
     m.left = uiLabel(m.top, "", 30, false, "text", 1012, 764)
@@ -114,7 +148,7 @@ sub draw()
         m.rings.seek.visible = false
         uiLabel(m.top, "Play/pause on the remote. Rewind and fast forward change track; left and right seek.", 26, false, "sub", 96, 824)
     end if
-    if m.groups.Count() > 0 then uiLabel(m.top, uiPick(m.details, "* shows the album art.", "* shows the file details."), 26, false, "sub", 96, 864)
+    m.hint = uiLabel(m.top, "", 26, false, "sub", 96, 864)
     upNext(now.upNext, now.station <> invalid)
     tick()
     refocus(focused)
@@ -158,11 +192,29 @@ sub detailsPanel(groups as object)
     end for
 end sub
 
-' Focus stays on its control while the screen has it; a station and the
-' queue have none in common.
+' Focus stays on its control while the screen has it, or on Up next's last
+' row once its own is gone; a station and the queue have none in common.
 sub refocus(focused as boolean)
+    if m.controls[m.current] = invalid and m.list.Count() > 0 and (m.current = "clear" or Left(m.current, 1) = "u") then m.current = m.list.Peek()
     if m.controls[m.current] = invalid then m.current = m.layout[m.layout.Count() - 1][0]
     if focused then uiFocus(m.current)
+    hint()
+end sub
+
+sub focus(id as string)
+    uiFocus(id)
+    hint()
+end sub
+
+' The line under the seek bar says what * does on the control focused.
+sub hint()
+    if m.hint = invalid then return
+    m.hint.text = ""
+    if Left(m.current, 1) = "u"
+        m.hint.text = "* removes the song from Up next."
+    else if m.groups.Count() > 0
+        m.hint.text = uiPick(m.details, "* shows the album art.", "* shows the file details.")
+    end if
 end sub
 
 ' A station with nothing playing: its own image, else the brand mark, in
@@ -183,20 +235,38 @@ sub offAir(now as object)
     m.controls.stop = uiButton(m.top, "stop", "Stop", "s", x, y + 122, true, "stop")
 end sub
 
+' A queue's rows, with Clear while it has any, are m.list, top to bottom;
+' a station's are read-only.
 sub upNext(songs as object, station as boolean)
     if songs.Count() = 0 and station then return
     uiLabel(m.top, "Up next", 36, true, "text", 1220, 226)
+    if songs.Count() > 0 and not station
+        clear = uiButton(m.top, "clear", "Clear", "s", 0, 216, true)
+        clear.translation = [1808 - Int(clear.boundingRect().width), 216]
+        m.controls.clear = clear
+        m.list.Push("clear")
+    end if
     y = 298
     if songs.Count() = 0 then uiLabel(m.top, "Nothing after this", 30, false, "dim", 1220, y)
     ' Rows past seven, as a station's ten or a queue's eight, close up to stay on screen.
     pitch = 96
     if songs.Count() > 7 then pitch = 742 \ songs.Count()
-    for each s in songs
-        uiArt(m.top, { id: s.albumId }, "poster", 1220, y, 60, 60, uiArtUrl(s, "poster"), "album")
-        uiLabel(m.top, s.title, 30, true, "text", 1304, y - 6).width = 400
-        uiLabel(m.top, s.artistName, 26, false, "dim", 1304, y + 34).width = 400
+    for i = 0 to songs.Count() - 1
+        s = songs[i]
+        row = m.top.CreateChild("Group")
+        row.translation = [1208, y - 12]
+        if not station
+            id = "u" + i.ToStr()
+            row.focusable = true
+            m.controls[id] = row
+            m.rings[id] = uiRing(row, 0, 0, 612, 84)
+            m.list.Push(id)
+        end if
+        uiArt(row, { id: s.albumId }, "poster", 12, 12, 60, 60, uiArtUrl(s, "poster"), "album")
+        uiLabel(row, s.title, 30, true, "text", 96, 6).width = 400
+        uiLabel(row, s.artistName, 26, false, "dim", 96, 46).width = 400
         if s.durationMs <> invalid
-            d = uiLabel(m.top, formatClock(Int(s.durationMs / 1000)), 30, false, "dim", 1708, y + 10)
+            d = uiLabel(row, formatClock(Int(s.durationMs / 1000)), 30, false, "dim", 500, 22)
             d.width = 100
             d.horizAlign = "right"
         end if
@@ -227,6 +297,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.music.command = { op: "stopStation" }
         return true
     end if
+    if Left(m.current, 1) = "u" and m.controls[m.current] <> invalid and (key = "OK" or key = "options")
+        entry = now.upNext[m.current.Mid(1).ToInt()].entry
+        m.music.command = { op: uiPick(key = "OK", "jumpTo", "remove"), entry: entry }
+        return true
+    end if
     if key = "options" and now.song <> invalid and m.groups.Count() > 0
         m.details = not m.details
         draw()
@@ -234,6 +309,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "OK" and m.current = "stop"
         m.music.command = { op: uiPick(now.station <> invalid, "stopStation", "stop") }
+        return true
+    end if
+    if key = "OK" and m.current = "clear"
+        m.music.command = { op: "clearUpNext" }
+        return true
+    end if
+    if key = "OK" and m.current = "favorite"
+        favoriteToggle("song", now.song.id)
         return true
     end if
     op = { play: "toggle", rewind: "previous", fastforward: "next" }[key]
@@ -248,5 +331,27 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.music.command = { op: "seek", by: by }
         return true
     end if
-    return uiArrow(key)
+    return listArrow(key)
+end function
+
+' Up next is a column right of the controls: up and down move along it,
+' left goes back to Stop.
+function listArrow(key as string) as boolean
+    at = -1
+    for i = 0 to m.list.Count() - 1
+        if m.list[i] = m.current then at = i
+    end for
+    if at < 0 and key = "right" and m.current = "stop" and m.list.Count() > 0
+        focus(m.list[0])
+        return true
+    end if
+    if at < 0
+        moved = uiArrow(key)
+        hint()
+        return moved
+    end if
+    if key = "left" then focus("stop")
+    if key = "up" and at > 0 then focus(m.list[at - 1])
+    if key = "down" and at < m.list.Count() - 1 then focus(m.list[at + 1])
+    return key = "left" or key = "right" or key = "up" or key = "down"
 end function

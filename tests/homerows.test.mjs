@@ -12,6 +12,7 @@ test("a Home row's action saves the whole list with setProfilePreferences", () =
 
 test("a saved Home row list replaces the profile's and Home asks for itself again", () => {
   const saved = body(tabs, "onHomeSaved");
-  assert.match(saved, /p\.AddReplace\("homeRows", r\.data\.homeRows\)/);
+  // A queued save answers before the server has it, with no body: the list saved is the whole list.
+  assert.match(saved, /s = m\.homeSave[\s\S]*?p\.AddReplace\("homeRows", s\.rows\)/);
   assert.match(saved, /m\.page\.removeChild\(v\)\s+m\.views\.Delete\("Home"\)\s+if m\.tabs\[m\.tab\] = "Home" then show\(m\.tab\)/);
 });

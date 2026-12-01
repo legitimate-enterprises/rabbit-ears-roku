@@ -77,6 +77,7 @@ function apiOperations() as object
         getStation: ["GET", "/stations/{stationId}"]
         startStationPlayback: ["POST", "/stations/{stationId}/playback"]
         reportClientErrors: ["POST", "/client-errors"]
+        replaySyncActions: ["POST", "/sync/actions"]
     }
 end function
 

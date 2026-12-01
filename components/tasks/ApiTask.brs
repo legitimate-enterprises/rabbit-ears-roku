@@ -212,9 +212,13 @@ function finish(xfer as object, started as boolean, waitMs = 20000 as integer) a
     return { code: msg.GetResponseCode(), text: msg.GetString(), type: kind, retryAfter: retry }
 end function
 
-' Reads go through what is kept; a write the server answered has the next
-' read of everything kept ask first.
+' Reads go through what is kept, with the writes still queued shown over
+' them; a write the server answered has the next read of everything kept
+' ask first. A queued write answers once the queue keeps it, and a
+' sign-out waits for the queue to be sent.
 function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
+    if m.global.queue <> invalid and queueOps().DoesExist(op) then return queueSubmit({ op: op, params: params, query: query, body: body }, 10000)
+    if m.global.queue <> invalid and op = "signOut" then queueSubmit({ op: "settle" }, 30000)
     req = apiRequest(op, params, query, body)
     req.waitMs = apiWaitMs(op, query)
     if req.method = "GET"
@@ -227,8 +231,36 @@ function send(op as string, params = {} as object, query = {} as object, body = 
         end if
     end if
     r = apiResult(reply.code, reply.text, reply.retryAfter)
+    if req.method = "GET" and m.global.queue <> invalid then r = queueOverlay(op, params, query, r, m.global.queue.pending, m.global.profileId)
     if reportWorth(op, r) then reportError(r.message, op + " " + r.status.ToStr() + " " + r.code)
     return r
+end function
+
+' Hands the QueueTask a write, or a settle command, and waits up to waitMs
+' for its answer.
+function queueSubmit(submit as object, waitMs as integer) as object
+    q = m.global.queue
+    port = CreateObject("roMessagePort")
+    q.observeFieldScoped("ack", port)
+    submit.id = CreateObject("roDeviceInfo").GetRandomUUID()
+    result = { ok: false, status: 0, data: invalid, code: "network", message: "The change could not be kept." }
+    if submit.op = "settle"
+        q.command = submit
+    else
+        submit.acting = m.global.profileId
+        if submit.acting = "" and m.global.me.account <> invalid then submit.acting = m.global.me.account.id
+        q.submit = submit
+    end if
+    msg = Wait(waitMs, port)
+    while msg <> invalid
+        if msg.getData().id = submit.id
+            result = msg.getData().result
+            exit while
+        end if
+        msg = Wait(waitMs, port)
+    end while
+    q.unobserveFieldScoped("ack")
+    return result
 end function
 
 ' The server's reply to one apiRequest with its waitMs.

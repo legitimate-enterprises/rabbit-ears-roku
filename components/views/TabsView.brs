@@ -309,7 +309,7 @@ sub onSkipSaved(event as object)
     if m.menu <> invalid and m.prefs then openPreferences()
 end sub
 
-' The profile keeps the rows as the server now states them and Home asks
+' The profile keeps the rows as saved, the whole list, and Home asks
 ' for itself again; the actions stay open on the row where it now is. A
 ' failed save leaves the rows as they were and says why under that row.
 sub onHomeSaved(event as object)
@@ -323,7 +323,7 @@ sub onHomeSaved(event as object)
     end if
     who = m.global.me
     for each p in who.profiles
-        if p.id = m.profile.id then p.AddReplace("homeRows", r.data.homeRows)
+        if p.id = m.profile.id then p.AddReplace("homeRows", s.rows)
     end for
     m.global.me = who
     readProfile()

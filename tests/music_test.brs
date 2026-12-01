@@ -162,3 +162,54 @@ sub testSongNumbersAreTrackNumbersOrPositions()
     assertEqual(musicSongNumber({ trackNumber: 4 }, 0), "4")
     assertEqual(musicSongNumber({}, 2), "3")
 end sub
+
+function entryIds(songs as object) as object
+    out = []
+    for each s in songs
+        out.Push(s.entry)
+    end for
+    return out
+end function
+
+sub testEntriesAreNumberedSoTheSameSongQueuedTwiceIsTwo()
+    songs = [{ id: 1 }, { id: 2 }, { id: 1 }]
+    assertEqual(musicNumber(songs, 5), 8, "the number after the last")
+    assertEqual(entryIds(songs), [5, 6, 7])
+    assertEqual(musicEntryAt(songs, 7), 2)
+    assertEqual(musicEntryAt(songs, 9), -1, "gone")
+end sub
+
+sub testRemovingTakesOnlyAnUpNextEntryOutOfBothOrders()
+    ordered = [{ id: 1 }, { id: 2 }, { id: 1 }, { id: 3 }]
+    musicNumber(ordered, 0)
+    queue = [ordered[1], ordered[2], ordered[0], ordered[3]]
+    assertTrue(musicRemove(queue, ordered, 0, 0), "the first song 1, queued after the playing one")
+    assertEqual(entryIds(queue), [1, 2, 3])
+    assertEqual(entryIds(ordered), [1, 2, 3], "shuffle off finds it gone too, not the other song 1")
+    assertTrue(not musicRemove(queue, ordered, 0, 1), "the playing entry stays")
+    assertTrue(not musicRemove(queue, ordered, 1, 1), "nor history")
+    assertTrue(not musicRemove(queue, ordered, 0, 9), "nor one already gone")
+    assertEqual(entryIds(queue), [1, 2, 3])
+end sub
+
+sub testRemovingFromAnUnshuffledQueueRemovesItOnce()
+    q = [{ id: 1 }, { id: 2 }, { id: 3 }]
+    musicNumber(q, 0)
+    assertTrue(musicRemove(q, q, 0, 2))
+    assertEqual(entryIds(q), [0, 1])
+end sub
+
+sub testClearingEmptiesUpNextAndKeepsTheRest()
+    ordered = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
+    musicNumber(ordered, 0)
+    queue = [ordered[3], ordered[1], ordered[0], ordered[2]]
+    musicClearUpNext(queue, ordered, 1)
+    assertEqual(entryIds(queue), [3, 1], "history and the playing song")
+    assertEqual(entryIds(ordered), [1, 3], "shuffle off has only those")
+    q = [{ id: 1 }, { id: 2 }, { id: 3 }]
+    musicNumber(q, 0)
+    musicClearUpNext(q, q, 0)
+    assertEqual(entryIds(q), [0], "unshuffled")
+    musicClearUpNext(q, q, 0)
+    assertEqual(entryIds(q), [0], "already empty")
+end sub
