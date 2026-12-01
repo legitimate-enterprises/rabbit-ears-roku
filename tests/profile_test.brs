@@ -14,23 +14,86 @@ sub testKidMenuHasNoPreferences()
     assertEqual(profileMenu(false), ["Switch profile", "Sign out"])
 end sub
 
-sub testPreferencesHoldHideSkipsRememberAndSkipPin()
-    rows = profilePreferences(true, { forward: 30, back: 10 }, { remember: true, skipPin: false })
-    assertEqual(labels(rows), ["Hide kids' content", "Skip forward", "Skip back", "Home", "Remember profile", "Skip PIN"])
-    assertEqual([rows[0].checked, rows[4].checked, rows[5].checked], [true, true, false])
-    assertEqual(rows[3].more, true, "Home opens its rows")
+' What Preferences shows from: the profile's settings and this device's.
+function prefs(hides as boolean, forward as integer, back as integer, remember as boolean, skipPin as boolean) as object
+    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows() }
+end function
+
+sub testPreferencesAreBrowsingPlaybackAndThisRokuEachSayingItsSetting()
+    rows = profileSections(prefs(true, 30, 10, false, false))
+    assertEqual(labels(rows), ["Browsing", "Playback", "This Roku"])
+    assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content hidden", "30 s ahead, 10 s back", "Remember profile off"])
+    assertEqual([rows[0].more, rows[1].more, rows[2].more], [true, true, true], "each opens its settings")
+    rows = profileSections(prefs(false, 10, 60, true, false))
+    assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content shown", "10 s ahead, 60 s back", "Remember profile on"])
 end sub
 
-sub testSkipPinOnlyWhileRemembered()
-    rows = profilePreferences(false, { forward: 10, back: 10 }, { remember: false, skipPin: true })
-    assertEqual(labels(rows), ["Hide kids' content", "Skip forward", "Skip back", "Home", "Remember profile"])
-    assertEqual([rows[0].checked, rows[4].checked], [false, false])
+sub testBrowsingIsHideKidsContentOverHomesRows()
+    rows = profilePreferences("Browsing", prefs(true, 10, 10, false, false))
+    assertEqual(labels(rows), ["Hide kids' content", "Recently added", "Next up", "On now", "Occasions", "New from your channels"])
+    assertEqual([rows[0].key, rows[0].box, rows[0].rule, rows[0].under], ["hideKidsContent", true, true, "Home · after Resume"])
+    assertEqual([rows[1].key, rows[1].home, rows[2].home, rows[5].home], ["homeRows", 0, 1, 4], "each Home row by its place in the list")
+    assertEqual(profilePreferences("Browsing", prefs(false, 10, 10, false, false))[0].box, false)
 end sub
 
-sub testTheSkipRowsSayEachAmount()
-    rows = profilePreferences(false, { forward: 60, back: 20 }, { remember: false, skipPin: false })
-    assertEqual([rows[1].verdict, rows[2].verdict], ["60 seconds", "20 seconds"])
-    assertEqual([rows[1].checked, rows[2].checked], [false, false])
+sub testPlaybackIsTheTwoSkipAmountsEachSayingItsOwn()
+    rows = profilePreferences("Playback", prefs(false, 60, 20, false, false))
+    assertEqual(labels(rows), ["Skip forward", "Skip back"])
+    assertEqual([rows[0].key, rows[1].key], ["skipForwardSeconds", "skipBackSeconds"])
+    assertEqual([rows[0].verdict, rows[1].verdict], ["60 seconds", "20 seconds"])
+    assertEqual([rows[0].more, rows[1].more, rows[0].checked], [true, true, false])
+end sub
+
+sub testThisRokuHasSkipPinOnlyWhileRemembered()
+    rows = profilePreferences("This Roku", prefs(false, 10, 10, true, false))
+    assertEqual(labels(rows), ["Remember profile", "Skip PIN"])
+    assertEqual([rows[0].key, rows[0].box, rows[1].key, rows[1].box], ["remember", true, "skipPin", false])
+    rows = profilePreferences("This Roku", prefs(false, 10, 10, false, true))
+    assertEqual(labels(rows), ["Remember profile"])
+    assertEqual(rows[0].box, false)
+end sub
+
+sub testASkipAmountOpensItsFourAndABoxNothing()
+    p = prefs(false, 20, 60, true, false)
+    playback = profilePreferences("Playback", p)
+    forward = profileChoices(playback[0], p)
+    assertEqual([labels(forward), forward[1].checked], [["10 seconds", "20 seconds", "30 seconds", "60 seconds"], true])
+    assertEqual(profileChoices(playback[1], p)[3].checked, true, "Skip back's own amount")
+    assertEqual(profileChoices(profilePreferences("This Roku", p)[0], p), [])
+    assertEqual(profileChoices(profilePreferences("Browsing", p)[0], p), [])
+end sub
+
+sub testAHomeRowOpensItsActions()
+    p = prefs(false, 10, 10, false, false)
+    browsing = profilePreferences("Browsing", p)
+    actions = profileChoices(browsing[2], p)
+    assertEqual(labels(actions), ["Show on Home", "Move up", "Move down"])
+    assertEqual([actions[0].box, actions[1].disabled, actions[2].disabled], [false, false, false], "Next up, off, second")
+    assertEqual(profileChoices(browsing[1], p)[1].disabled, true, "the first cannot move up")
+end sub
+
+sub testAChosenAmountSavesItsSeconds()
+    p = prefs(false, 10, 10, false, false)
+    playback = profilePreferences("Playback", p)
+    assertEqual(profileChoiceSave(playback[0], 2, p).body, { skipForwardSeconds: 30 })
+    assertEqual(profileChoiceSave(playback[1], 3, p).body, { skipBackSeconds: 60 })
+end sub
+
+sub testAHomeRowsActionSavesTheWholeNewList()
+    p = prefs(false, 10, 10, false, false)
+    browsing = profilePreferences("Browsing", p)
+    off = profileChoiceSave(browsing[1], 0, p)
+    assertEqual(off.body.homeRows[0], { kind: "recently_added", enabled: false })
+    assertEqual([off.body.homeRows.Count(), off.index], [5, 0])
+    down = profileChoiceSave(browsing[3], 2, p)
+    assertEqual([down.body.homeRows[2].kind, down.body.homeRows[3].kind, down.index], ["occasion", "on_now", 3])
+    assertEqual(p.homeRows[2].kind, "on_now", "the profile's list as it was until the save")
+end sub
+
+sub testTheActiveProfileElseTheAccount()
+    who = { account: { id: uid(1), name: "Ada" }, profiles: [{ id: uid(1), name: "Ada" }, { id: uid(2), name: "Bea" }] }
+    assertEqual(profileActive(who, uid(2)).name, "Bea")
+    assertEqual(profileActive({ account: { id: uid(1), name: "Ada" }, profiles: [] }, uid(1)).name, "Ada")
 end sub
 
 sub testASkipAmountIsOneOfTheFourWithItsOwnChecked()
@@ -48,15 +111,17 @@ sub testUnlockErrorsReadAsTheAppleBoardsWord()
 end sub
 
 sub testAFailedSaveSaysWhyUnderItsRow()
-    skips = { forward: 10, back: 10 }
-    off = { remember: false, skipPin: false }
-    rows = profilePreferences(false, skips, off, { "Hide kids' content": "Can't reach the server." })
+    p = prefs(false, 10, 10, false, false)
+    rows = profilePreferences("Browsing", p, { "Hide kids' content": "Can't reach the server." })
     assertEqual([rows[0].detail, rows[0].detailTone], ["Can't reach the server.", "accent"])
     assertEqual(rows[1].detailTone, invalid, "the others as they were")
-    rows = profilePreferences(false, skips, off, { "Skip back": "Can't reach the server." })
-    assertEqual([rows[2].detail, rows[2].detailTone], ["Can't reach the server.", "accent"])
+    rows = profilePreferences("Browsing", p, { next_up: "Can't reach the server." })
+    assertEqual([rows[2].detail, rows[2].detailTone], ["Can't reach the server.", "accent"], "a Home row by its kind")
     assertEqual(rows[0].detailTone, invalid, "Hide as it was")
-    assertEqual(profilePreferences(false, skips, off)[0].detailTone, invalid)
+    rows = profilePreferences("Playback", p, { "Skip back": "Can't reach the server." })
+    assertEqual([rows[1].detail, rows[1].detailTone], ["Can't reach the server.", "accent"])
+    assertEqual(rows[0].detailTone, invalid, "Skip forward as it was")
+    assertEqual(profilePreferences("Browsing", p)[0].detailTone, invalid)
 end sub
 
 ' Account.homeRows as the server sends it, in the profile's order.

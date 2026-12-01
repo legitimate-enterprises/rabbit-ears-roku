@@ -183,8 +183,8 @@ end sub
 
 ' The household as another device left it: names, colors, PINs and new
 ' profiles show at once. A profile's Hide kids' content saved there applies
-' here as the profile menu's own toggle does: the tabs rebuild as the server
-' now answers.
+' here as one saved in Preferences does: the tabs rebuild as the server now
+' answers.
 sub onPreferences(event as object)
     r = event.getData()
     if not r.ok or m.global.locked or m.global.me.activeProfileId = invalid then return

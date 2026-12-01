@@ -1,4 +1,4 @@
-' The profile menu on the browse bar and its Preferences.
+' The profile menu on the browse bar and PreferencesView's settings.
 
 ' The profile menu's entries; Preferences is an adult's only.
 function profileMenu(adult as boolean) as object
@@ -6,24 +6,74 @@ function profileMenu(adult as boolean) as object
     return ["Switch profile", "Sign out"]
 end function
 
-' Preferences as OptionMenu rows: the profile's Hide kids' content, skip
-' amounts, skips { forward, back } in seconds, and Home rows, and this
-' device's Remember profile with Skip PIN under it while it is on. errors,
-' why a row last failed to save by its label, takes the place of that row's
-' detail.
-function profilePreferences(hides as boolean, skips as object, remember as object, errors = {} as object) as object
-    rows = [
-        { label: "Hide kids' content", detail: "Leave kids' titles out of what you browse", checked: hides, disabled: false }
-        { label: "Skip forward", detail: "How far Right moves", verdict: skips.forward.ToStr() + " seconds", tone: "sub", checked: false, disabled: false }
-        { label: "Skip back", detail: "How far Left and Instant Replay move", verdict: skips.back.ToStr() + " seconds", tone: "sub", checked: false, disabled: false }
-        { label: "Home", detail: "Which rows Home shows, and in what order", more: true, checked: false, disabled: false }
-        { label: "Remember profile", detail: "Start as the last profile, not Who's watching", checked: remember.remember, disabled: false }
+' The profile the browse bar and Preferences are for: the active one, else
+' the account standing in for one.
+function profileActive(who as object, profileId as string) as object
+    for each p in who.profiles
+        if p.id = profileId then return p
+    end for
+    return who.account
+end function
+
+' Preferences' sections as OptionMenu rows, each saying what it is set to.
+' p is { hides, skips { forward, back } in seconds, remember { remember,
+' skipPin }, homeRows }: the profile's settings and this device's.
+function profileSections(p as object) as object
+    kids = "Kids' content shown"
+    if p.hides then kids = "Kids' content hidden"
+    remember = "Remember profile off"
+    if p.remember.remember then remember = "Remember profile on"
+    return [
+        { label: "Browsing", detail: kids, more: true, checked: false, disabled: false }
+        { label: "Playback", detail: p.skips.forward.ToStr() + " s ahead, " + p.skips.back.ToStr() + " s back", more: true, checked: false, disabled: false }
+        { label: "This Roku", detail: remember, more: true, checked: false, disabled: false }
     ]
-    if remember.remember then rows.Push({ label: "Skip PIN", detail: "Start without asking for its PIN", checked: remember.skipPin, disabled: false })
+end function
+
+' A section's settings as OptionMenu rows, each with the key it saves by:
+' Browsing's Hide kids' content over Home's rows, Playback's skip amounts,
+' and This Roku's Remember profile with Skip PIN under it while it is on.
+' errors, why a row last failed to save by its label or a Home row's by its
+' kind, takes the place of that row's detail.
+function profilePreferences(section as string, p as object, errors = {} as object) as object
+    if section = "Browsing"
+        rows = [{ key: "hideKidsContent", label: "Hide kids' content", detail: "Leave kids' titles out of what you browse", box: p.hides, rule: true, under: "Home · after Resume", checked: false, disabled: false }]
+        rows.Append(profileHomeRows(p.homeRows, errors))
+    else if section = "Playback"
+        rows = [
+            { key: "skipForwardSeconds", label: "Skip forward", detail: "How far Right moves", verdict: p.skips.forward.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
+            { key: "skipBackSeconds", label: "Skip back", detail: "How far Left and Instant Replay move", verdict: p.skips.back.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
+        ]
+    else
+        rows = [{ key: "remember", label: "Remember profile", detail: "Start as the last profile, not Who's watching", box: p.remember.remember, checked: false, disabled: false }]
+        if p.remember.remember then rows.Push({ key: "skipPin", label: "Skip PIN", detail: "Start without asking for its PIN", box: p.remember.skipPin, checked: false, disabled: false })
+    end if
     for each row in rows
         if errors[row.label] <> invalid then row.Append({ detail: errors[row.label], detailTone: "accent" })
     end for
     return rows
+end function
+
+' The list a settings row opens: a skip amount's four or a Home row's
+' actions; a box opens none.
+function profileChoices(row as object, p as object) as object
+    if row.key = "skipForwardSeconds" then return profileSkipOptions(p.skips.forward)
+    if row.key = "skipBackSeconds" then return profileSkipOptions(p.skips.back)
+    if row.key = "homeRows" then return profileHomeActions(p.homeRows, row.home)
+    return []
+end function
+
+' What choice i of row's list saves: { body } for setProfilePreferences,
+' and for a Home row the whole new list as rows and index, where that row
+' now is.
+function profileChoiceSave(row as object, i as integer, p as object) as object
+    if row.key = "homeRows"
+        change = profileHomeChange(p.homeRows, row.home, profileHomeActions(p.homeRows, row.home)[i].label)
+        return { body: { homeRows: change.rows }, rows: change.rows, index: change.index }
+    end if
+    body = {}
+    body.AddReplace(row.key, profileSkipOptions(0)[i].seconds)
+    return { body: body }
 end function
 
 ' A skip amount's menu: the four the server takes, seconds checked.
@@ -44,7 +94,7 @@ function profileHomeRows(rows as object, errors = {} as object) as object
     for each r in rows
         label = names[r.kind]
         if label = invalid then label = r.kind
-        row = { label: label, box: r.enabled, more: true, checked: false, disabled: false }
+        row = { key: "homeRows", home: out.Count(), label: label, box: r.enabled, more: true, checked: false, disabled: false }
         if errors[r.kind] <> invalid then row.Append({ detail: errors[r.kind], detailTone: "accent" })
         out.Push(row)
     end for

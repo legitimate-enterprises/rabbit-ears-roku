@@ -68,7 +68,12 @@ sub draw()
             uiRect(m.rows, 22, y + 2, w - 44, 1, "0xFFFFFF1A")
             y = y + 8
         end if
+        if o.under <> invalid
+            uiLabel(m.rows, o.under, 24, false, "dim", 30, y + 4)
+            y = y + 44
+        end if
     end for
+    if m.current <> invalid then m.top.focused = m.current.ToInt()
     m.height = y + 8
     if m.top.maxHeight > 0 and m.height > m.top.maxHeight
         m.height = m.top.maxHeight
@@ -94,9 +99,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.top.chosen = m.current.ToInt()
     else if key = "back"
         m.top.cancelled = true
+    else if m.top.sideways and (key = "left" or key = "right")
+        return false
     else if key <> "options"
         uiArrow(key)
         reveal()
+        if m.current <> invalid then m.top.focused = m.current.ToInt()
     end if
     ' The menu is modal: no key but options reaches the player beneath it.
     return key <> "options"

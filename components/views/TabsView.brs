@@ -6,10 +6,6 @@ sub init()
     m.views = {}
     m.tab = 0
     m.onBar = false
-    m.prefErrors = {}
-    m.homeErrors = {}
-    m.homeList = false
-    m.homeRow = -1
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("serverName", "onServerName")
     m.global.observeFieldScoped("me", "onMe")
@@ -56,11 +52,7 @@ sub onLibraries(event as object)
 end sub
 
 sub readProfile()
-    m.profile = invalid
-    for each p in m.global.me.profiles
-        if p.id = m.global.profileId then m.profile = p
-    end for
-    if m.profile = invalid then m.profile = m.global.me.account
+    m.profile = profileActive(m.global.me, m.global.profileId)
 end sub
 
 ' The bar follows the profile's name and color as the household changes;
@@ -159,44 +151,35 @@ end sub
 
 sub onFocus()
     if not m.top.hasFocus() then return
+    if m.homeShown <> invalid
+        preferencesClosed()
+        return
+    end if
     if m.onBar then focusBar() else focusPage()
 end sub
 
-sub openProfile()
-    m.prefs = false
-    m.skipMenu = invalid
-    m.homeList = false
-    m.homeRow = -1
+' The profile menu, focused on entry start, else the first.
+sub openProfile(start = -1 as integer)
     options = []
     for each label in profileMenu(m.profile.kind = "adult")
         options.Push({ label: label, checked: false, disabled: false })
     end for
-    showMenu(m.profile.name, options)
+    showMenu(m.profile.name, options, start)
 end sub
 
-' Back from Preferences returns to the profile menu, from a skip amount's
-' menu or Home's rows to Preferences, and from a Home row's actions to
-' Home's rows.
-sub openPreferences()
-    m.prefs = true
-    m.skipMenu = invalid
-    m.homeList = false
-    m.homeRow = -1
-    skips = { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }
-    showMenu("Preferences", profilePreferences(libraryHides(m.global.me.profiles, m.profile.id), skips, rememberRead(m.global.me), m.prefErrors))
-end sub
-
-' Home's rows, focused on row start, else the first.
-sub openHomeRows(start = -1 as integer)
-    m.homeList = true
-    m.homeRow = -1
-    showMenu("Home", profileHomeRows(homeRowsOf(m.profile), m.homeErrors), start)
-end sub
-
-' Row i's actions, focused on action start.
-sub openHomeActions(i as integer, start = -1 as integer)
-    m.homeRow = i
-    showMenu(profileHomeRows(homeRowsOf(m.profile))[i].label, profileHomeActions(homeRowsOf(m.profile), i), start)
+' Back from Preferences returns to the profile menu on Preferences, its
+' second entry; Home asks for itself again if its rows changed there.
+sub preferencesClosed()
+    if FormatJson(homeRowsOf(m.profile)) <> m.homeShown
+        v = m.views.Home
+        if v <> invalid
+            m.page.removeChild(v)
+            m.views.Delete("Home")
+            if m.tabs[m.tab] = "Home" then show(m.tab)
+        end if
+    end if
+    m.homeShown = invalid
+    openProfile(1)
 end sub
 
 function homeRowsOf(profile as object) as object
@@ -209,7 +192,7 @@ sub showMenu(heading as string, options as object, start = -1 as integer)
         m.menu = m.top.CreateChild("OptionMenu")
         m.menu.translation = [1920 - 96 - 660, 130]
         m.menu.observeFieldScoped("chosen", "onProfileChosen")
-        m.menu.observeFieldScoped("cancelled", "onMenuCancelled")
+        m.menu.observeFieldScoped("cancelled", "closeMenu")
     end if
     m.menu.heading = heading
     m.menu.start = start
@@ -217,126 +200,23 @@ sub showMenu(heading as string, options as object, start = -1 as integer)
     m.menu.setFocus(true)
 end sub
 
-sub onMenuCancelled()
-    if m.homeRow >= 0
-        openHomeRows(m.homeRow)
-    else if m.skipMenu <> invalid or m.homeList
-        openPreferences()
-    else if m.prefs
-        openProfile()
-    else
-        closeMenu()
-    end if
-end sub
-
 sub onProfileChosen(event as object)
-    o = m.menu.options[event.getData()]
-    label = o.label
-    if m.homeRow >= 0
-        rows = homeRowsOf(m.profile)
-        m.homeSave = profileHomeChange(rows, m.homeRow, label)
-        m.homeSave.Append({ kind: rows[m.homeRow].kind, action: event.getData() })
-        netCall("setProfilePreferences", { profileId: m.profile.id }, {}, { homeRows: m.homeSave.rows }, "onHomeSaved")
-    else if m.homeList
-        openHomeActions(event.getData(), 0)
-    else if m.skipMenu <> invalid
-        m.skipSave = { label: m.skipMenu.label, key: m.skipMenu.key, seconds: o.seconds }
-        body = {}
-        body.AddReplace(m.skipSave.key, o.seconds)
-        netCall("setProfilePreferences", { profileId: m.profile.id }, {}, body, "onSkipSaved")
-    else if label = "Switch profile"
+    label = m.menu.options[event.getData()].label
+    if label = "Switch profile"
         closeMenu()
         m.top.navigate = { to: "WhoView" }
     else if label = "Preferences"
-        openPreferences()
+        ' The bar keeps the profile's ring for the menu to reopen under.
+        m.homeShown = FormatJson(homeRowsOf(m.profile))
+        m.top.removeChild(m.menu)
+        m.menu = invalid
+        m.top.navigate = { to: "details", view: "PreferencesView" }
     else if label = "Sign out"
         netCall("signOut", {}, {}, invalid, "onSignedOut")
-    else if label = "Hide kids' content"
-        m.hide = not libraryHides(m.global.me.profiles, m.profile.id)
-        body = {}
-        body.AddReplace("hideKidsContent", m.hide)
-        netCall("setProfilePreferences", { profileId: m.profile.id }, {}, body, "onHideSaved")
-    else if label = "Skip forward"
-        showMenu(label, profileSkipOptions(playerSkipForward(m.profile)))
-        m.skipMenu = { label: label, key: "skipForwardSeconds" }
-    else if label = "Skip back"
-        showMenu(label, profileSkipOptions(playerSkipBack(m.profile)))
-        m.skipMenu = { label: label, key: "skipBackSeconds" }
-    else if label = "Home"
-        openHomeRows()
-    else
-        s = rememberRead(m.global.me)
-        if label = "Remember profile" then s.remember = not s.remember else s.skipPin = not s.skipPin
-        rememberSave(m.global.me, s)
-        openPreferences()
     end if
 end sub
 
-' The profile keeps the choice, and every tab loads again as the server now
-' answers; a failed save leaves the toggle as it was and says why under it.
-sub onHideSaved(event as object)
-    r = event.getData()
-    m.prefErrors.Delete("Hide kids' content")
-    if not r.ok
-        m.prefErrors["Hide kids' content"] = r.message
-        if m.menu <> invalid and m.prefs then openPreferences()
-        return
-    end if
-    who = m.global.me
-    for each p in who.profiles
-        if p.id = m.profile.id then p.AddReplace("hideKidsContent", m.hide)
-    end for
-    m.global.me = who
-    onHideChanged()
-end sub
-
-' The profile keeps the amount, which the player reads, and Preferences
-' shows it; a failed save leaves it as it was and says why under it.
-sub onSkipSaved(event as object)
-    r = event.getData()
-    s = m.skipSave
-    m.prefErrors.Delete(s.label)
-    if r.ok
-        who = m.global.me
-        for each p in who.profiles
-            if p.id = m.profile.id then p.AddReplace(s.key, s.seconds)
-        end for
-        m.global.me = who
-        readProfile()
-    else
-        m.prefErrors[s.label] = r.message
-    end if
-    if m.menu <> invalid and m.prefs then openPreferences()
-end sub
-
-' The profile keeps the rows as saved, the whole list, and Home asks
-' for itself again; the actions stay open on the row where it now is. A
-' failed save leaves the rows as they were and says why under that row.
-sub onHomeSaved(event as object)
-    r = event.getData()
-    s = m.homeSave
-    m.homeErrors.Delete(s.kind)
-    if not r.ok
-        m.homeErrors[s.kind] = r.message
-        if m.menu <> invalid and m.homeRow >= 0 then openHomeRows(m.homeRow)
-        return
-    end if
-    who = m.global.me
-    for each p in who.profiles
-        if p.id = m.profile.id then p.AddReplace("homeRows", s.rows)
-    end for
-    m.global.me = who
-    readProfile()
-    v = m.views.Home
-    if v <> invalid
-        m.page.removeChild(v)
-        m.views.Delete("Home")
-        if m.tabs[m.tab] = "Home" then show(m.tab)
-    end if
-    if m.menu <> invalid and m.homeRow >= 0 then openHomeActions(s.index, s.action)
-end sub
-
-' Every tab loads again, as when this device's own toggle saved.
+' Every tab loads again, as when Preferences saved Hide kids' content.
 sub onHideChanged()
     if uiDetached()
         m.global.unobserveFieldScoped("hideVersion")
@@ -347,8 +227,7 @@ sub onHideChanged()
     end for
     m.views = {}
     show(m.tab)
-    if m.menu = invalid then return
-    if m.prefs then openPreferences() else openProfile()
+    if m.menu <> invalid then openProfile()
 end sub
 
 sub closeMenu()
