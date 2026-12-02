@@ -23,7 +23,6 @@ sub draw()
     shape = uiShape(g, 14, 0, 0, 0, 64, uiColor("raised"))
     uiArt(g, { id: song.albumId }, "poster", 8, 8, 48, 48, uiArtUrl(song, "poster"), "album")
     uiImage(g, "bars.png", 72, 19, 26, 26, uiColor("accent"))
-    ' The title over the artist, as Apple TV's chip shows them.
     l = uiLabel(g, song.title, 24, true, "text", 108, 4)
     artist = uiLabel(g, song.artistName, 22, false, "dim", 108, 34)
     textW = l.boundingRect().width

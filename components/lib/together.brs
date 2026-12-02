@@ -1,6 +1,5 @@
-' Watch together as the TV follows it: which stage details shows, its
-' lines, and the timing and drift rules the player keeps. sinceMs is the
-' time since the server's answer arrived.
+' Watch together. sinceMs, throughout, is the time since the server's
+' answer arrived.
 
 ' The one a details screen shows: the one the profile is in, else one
 ' someone else waits in; invalid for none.

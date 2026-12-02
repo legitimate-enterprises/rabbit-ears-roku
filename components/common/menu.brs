@@ -1,6 +1,4 @@
-' The options key's menu on a tile, as Apple TV's long press: Play, Go to
-' details for a tile that plays, Go to show, Mark, Dismiss, Go to channel
-' and the star, or an album's Play, Shuffle, Go to artist and star. The
+' The options key's menu on a tile, its rows from libraryItemMenu. The
 ' view calls itemMenuKey first in its onKeyEvent and itemMenu with the
 ' focused tile's target, { item, kind, unwatched, inProgress, details,
 ' play, open, favorite, show, channel, artist }: play and open are the

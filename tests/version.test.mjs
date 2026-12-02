@@ -1,6 +1,6 @@
-// The version M.m.N: M.m from manifest, N the commit count. Runs the
-// Makefile's stamp and scripts/cut-release.sh in throwaway repositories,
-// the script against a bare origin, so nothing here touches build/ or GitHub.
+// Runs the Makefile's stamp and scripts/cut-release.sh in throwaway
+// repositories, the script against a bare origin, so nothing here touches
+// build/ or GitHub.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";

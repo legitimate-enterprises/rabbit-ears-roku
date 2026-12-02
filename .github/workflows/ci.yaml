@@ -1,8 +1,5 @@
 name: ci
 
-# Each job is one `make` target on a GitHub-hosted runner. Lint starts when
-# style is green, the build and the tests when lint is.
-#
 # `branches` is spelled out: a bare `push:` also matches tags.
 on:
   push:

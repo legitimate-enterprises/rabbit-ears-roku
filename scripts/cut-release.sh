@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Tags the app for release. Its version is M.m.N: M.m is the
-# major_version.minor_version that manifest states on origin/main, which only
-# the owner raises, and N is the count of commits on origin/main, so there is
-# no bump to choose here: the tag is v<version>, cut on origin/main once ci is
-# green there, and pushing it starts release.yaml.
+# Tags origin/main v<version> once ci is green there; the tag starts
+# release.yaml. The version comes from manifest and the commit count, so
+# there is no bump to choose.
 #
 # Usage: cut-release.sh                  the version and its state
 #        cut-release.sh --yes            tag and push
@@ -78,9 +76,9 @@ esac
 tag="${state##* }"
 [ -n "$confirmed" ] || { echo "usage: make deploy"; exit 0; }
 
-# A tag is a promise that its commit passed ci, so the check comes before
-# the tag exists; release.yaml asserts it again and never waits, because a
-# release job waiting on ci would hold a runner ci needs.
+# A tag vouches that its commit passed ci, so ci is checked before the tag
+# exists. release.yaml checks again but never waits: a waiting release job
+# would hold a runner ci needs.
 sha="$(git rev-parse origin/main)"
 echo "tagging origin/main at ${sha:0:8}: $(git log -1 --format=%s "$sha")"
 command -v gh >/dev/null 2>&1 || die "gh is required to verify ci before tagging (brew install gh)"

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The boards' button: primary goldenrod (kind p), glass (kind s) or a goldenrod outline (kind o). -->
+<!-- A button: primary goldenrod (kind p), glass (kind s) or a goldenrod outline (kind o). -->
 <component name="Button" extends="Group">
     <script type="text/brightscript" uri="Button.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />

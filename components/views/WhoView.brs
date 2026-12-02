@@ -48,7 +48,7 @@ function avatar(parent as object, p as object, x as integer, y as integer, size 
     return g
 end function
 
-' The WhoRoku board; with a profile in pinFor, the PinRoku pad over it.
+' With a profile in pinFor, the PIN pad over the profiles.
 sub draw()
     uiClear(m.top)
     m.controls = {}

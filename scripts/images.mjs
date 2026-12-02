@@ -72,7 +72,7 @@ const ring = () => {
   const c = r + 0.5;
   return ninePatch(2 * r + 1, (x, y) => cover(box(x, y, c, c, c, c, r)) - cover(box(x, y, c, c, c - 5, c - 5, r - 5)));
 };
-// Icons on a 24-unit grid, stroked 2.5 units like the boards' glyphs.
+// Icons on a 24-unit grid, stroked 2.5 units.
 const icon = (size, dist) => {
   const s = size / 24;
   return image(size, size, (x, y) => [WHITE, cover(dist(x / s, y / s) * s)]);
@@ -84,7 +84,7 @@ const convex = (points) => (x, y) => {
   const inside = edges.every(([ax, ay, bx, by]) => (bx - ax) * (y - ay) - (by - ay) * (x - ax) <= 0);
   return inside ? -d : d;
 };
-// The play glyph: M6 4v16l14-8z.
+// The play glyph.
 const triangle = convex([[6, 4], [6, 20], [20, 12]]);
 // A five-pointed star's corners, outer and inner in turn from the top.
 const starCorners = Array.from({ length: 10 }, (_, i) => {

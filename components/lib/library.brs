@@ -35,11 +35,10 @@ function libraryProgressLine(e as object) as string
     return line
 end function
 
-' Index of the episode Play or Resume starts, as Apple TV picks it, among
-' the regular episodes unless there are only specials: the latest played
-' in progress, else the first unwatched after the latest watched, else the
-' first unwatched, else the first; -1 without episodes. states is keyed by
-' item id.
+' Index of the episode Play or Resume starts, among the regular episodes
+' unless there are only specials: the latest played in progress, else the
+' first unwatched after the latest watched, else the first unwatched, else
+' the first; -1 without episodes. states is keyed by item id.
 function libraryNextEpisode(episodes as object, states as object) as integer
     regular = []
     for i = 0 to episodes.Count() - 1
@@ -153,7 +152,6 @@ function libraryHome(home as object) as object
     return model
 end function
 
-' Whether libraryHome's model has no hero and no row to show.
 function libraryHomeEmpty(model as object) as boolean
     return model.hero = invalid and model.rows.Count() = 0
 end function
@@ -211,7 +209,6 @@ function librarySorts() as object
     return ["added", "title", "year", "watched"]
 end function
 
-' Where a list's sort is kept: each profile's own, per screen and view.
 function librarySortKey(screen as string, profileId as string, view as string) as string
     return "sort." + profileId + "." + screen + "." + view
 end function
@@ -224,9 +221,8 @@ function libraryStoredSort(stored as string) as string
     return "added"
 end function
 
-' The web grid's sorts: "added" newest first, "title" A to Z by the
-' server's sortTitle, else the title, "watched" most recently played first
-' by libraryStanding, and "year" newest first by parsed year. Unplayed and
+' "added" and "year" sort newest first, "title" A to Z by sortTitle, else
+' the title, and "watched" most recently played first. Unplayed and
 ' undated items go last.
 function librarySort(items as object, by as string, states = {} as object, progress = {} as object) as object
     list = []
@@ -439,7 +435,6 @@ function libraryKidsOnly(on as object, hides as boolean) as boolean
     return on.DoesExist("kids") and hides
 end function
 
-' Whether the profile is an adult who hides kids' content.
 function libraryHides(profiles as object, profileId as string) as boolean
     for each p in profiles
         if p.id = profileId then return p.kind = "adult" and p.hideKidsContent = true
@@ -549,7 +544,6 @@ function searchSections(r as object) as object
     return out
 end function
 
-' The item ids of listFavorites' rows, as a set.
 function libraryFavoriteIds(favorites as object) as object
     out = {}
     for each f in favorites
@@ -583,9 +577,8 @@ function libraryNeighbors(related as dynamic) as object
     return out
 end function
 
-' Each crew job once, in credit order, with everyone who held it. An
-' episode words Director and Writer as its board does and adds its first
-' three cast as Guest stars.
+' Each crew job once, in credit order, with everyone who held it; an
+' episode adds its first three cast as Guest stars.
 function libraryCrewLines(crew as object, cast as object, episode as boolean) as object
     order = []
     names = {}

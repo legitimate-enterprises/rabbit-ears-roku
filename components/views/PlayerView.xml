@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The player: the Video node under the boards' overlay. -->
+<!-- The player: the Video node under its overlay. -->
 <component name="PlayerView" extends="Group">
     <script type="text/brightscript" uri="PlayerView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />

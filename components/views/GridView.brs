@@ -193,8 +193,8 @@ sub onGrid(event as object)
         drawBar()
         return
     end if
-    ' The boards open a library on its first poster; a reload after
-    ' playback keeps the same title in focus while it stays listed.
+    ' A library opens on its first poster; a reload after playback keeps
+    ' the same title in focus while it stays listed.
     was = invalid
     at = m.grid.itemFocused
     if m.grid.content = invalid

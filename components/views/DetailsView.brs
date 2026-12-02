@@ -35,9 +35,8 @@ sub lift(id as dynamic)
     m.top.translation = [0, y]
 end sub
 
-' Director, Genres, Audio, Subtitles, Video, as the boards list them.
 ' Short, under Watch together's note, leaves out Genres, Subtitles and
-' Written by, as its board does, and rows that would pass bottom.
+' Written by, and rows that would pass bottom.
 function facts(rows as object, x as integer, y as integer, bottom as integer, short as boolean) as integer
     for each r in rows
         menu = (r[0] = "Audio" and m.audio.Count() > 1) or r[0] = "Edition"

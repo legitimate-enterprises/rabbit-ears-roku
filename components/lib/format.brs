@@ -1,5 +1,3 @@
-' Labels as the boards print them.
-
 ' Runtime leads with hours: 2h 46m, 2h, 50m.
 function formatRuntime(minutes as dynamic) as string
     if minutes = invalid or minutes <= 0 then return ""
@@ -229,8 +227,8 @@ function formatDayNumber(iso as string) as integer
     return era * 146097 + doe - 719468
 end function
 
-' How long before today a day was, as the YouTube boards word it: today,
-' yesterday, 3 days ago, last week, 2 weeks ago, last month, 2 months ago.
+' How long before today a day was: today, yesterday, 3 days ago, last week,
+' 2 weeks ago, last month, 2 months ago.
 function formatAgo(iso as dynamic, today as string) as string
     if iso = invalid or Len(iso) < 10 then return ""
     days = formatDayNumber(today) - formatDayNumber(iso)
