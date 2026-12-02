@@ -1,5 +1,5 @@
-' Builds the boards' nodes in code: one palette, the system font at the
-' boards' sizes, white 9-patch shapes tinted per use.
+' Builds nodes in code: one palette, the system font, and white 9-patch
+' shapes tinted per use.
 
 function uiColor(name as string) as string
     return {
@@ -17,7 +17,7 @@ function uiColor(name as string) as string
     }[name]
 end function
 
-' Placeholder art: a flat block per item, as on the boards.
+' Placeholder art: a flat block per item.
 function uiArtColor(id as string) as string
     colors = ["0x2E6B8AFF", "0x6B3A2EFF", "0x5B6B3FFF", "0x4A3F5BFF", "0x3F5B8AFF", "0x5A2B2BFF", "0x2B5A4AFF", "0x8A5A2BFF", "0x3B3F55FF", "0x4C4A48FF"]
     return colors[apiIdPick(id, colors.Count())]
@@ -250,7 +250,6 @@ sub uiAvatar(parent as object, p as object, x as integer, y as integer, size as 
     uiArtPoster(mask, size, size, m.global.server + p.avatarUrl)
 end sub
 
-' The image a person's or credit's headshotUrl names.
 function uiPersonArtUrl(person as object) as string
     return uiServerArt(apiArtPath(person, "headshotUrl"))
 end function
@@ -268,7 +267,7 @@ function uiServerArt(path as string) as string
     return m.global.server + path
 end function
 
-' The boards' "N new" marker, its right edge at `right`.
+' The "N new" marker, its right edge at `right`.
 sub uiBadge(parent as object, text as string, right as integer, y as integer)
     shape = uiShape(parent, 16, 0, y, 0, 34, uiColor("accent"))
     l = uiLabel(parent, text, 22, true, "ground", 0, y)

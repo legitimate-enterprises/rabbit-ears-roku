@@ -1,13 +1,8 @@
 name: release
 
-# A `v<version>` tag, which `make deploy` pushes, signs the app on the
-# developer-mode Roku at ROKU_HOST and attaches the package to the tag's
-# GitHub release, for upload by hand in the Roku Developer Dashboard.
-#
-# The job runs on the self-hosted runner: that Roku holds the app's signing
-# key and is reachable only from the runner's network. Only a tag starts it,
-# and only an account with write access can push one, so nothing a fork
-# proposes runs on that host.
+# The job is self-hosted: the Roku that holds the signing key is reachable
+# only from the runner's network. Only a tag, which needs write access,
+# starts it, so nothing a fork proposes runs on that host.
 on:
   push:
     tags: ['v[0-9]*']

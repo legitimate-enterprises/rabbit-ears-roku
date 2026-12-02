@@ -17,7 +17,6 @@ sub batchStop()
     netDrop("batchOnRows")
 end sub
 
-' Whether rows remain to load.
 function batchMore() as boolean
     return m.batch <> invalid and m.batch.rest <> invalid
 end function

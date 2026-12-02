@@ -19,7 +19,6 @@ function bifFrameFile(sessionId as dynamic, n as integer) as string
     return "tmp:/rabbit-ears-" + sessionId.ToStr() + "-" + n.ToStr() + ".jpg"
 end function
 
-' The roFileSystem.Match patterns for a session's BIF and frames in tmp:.
 function bifPatterns(sessionId as dynamic) as object
     id = sessionId.ToStr()
     return ["rabbit-ears-" + id + ".bif", "rabbit-ears-" + id + "-*"]

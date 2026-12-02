@@ -13,8 +13,6 @@ deps: ## Install npm packages from the lockfile
 generate: ## Draw the icons, splash screens and focus images into build/images
 	node scripts/images.mjs build/images
 
-# build_version is the commit's ordinal on main, which a shallow clone
-# cannot count.
 build/manifest:
 	@[ "$$(git rev-parse --is-shallow-repository)" = false ] || \
 		{ echo "error: a shallow clone cannot count commits; fetch the full history" >&2; exit 1; }
@@ -29,7 +27,6 @@ build: generate build/manifest ## Validate with bsc and zip the app into build/r
 	zip -qr build/rabbit-ears.zip source components -x '*.DS_Store'
 	cd build && zip -qr rabbit-ears.zip manifest images
 
-# Developer mode only; the store build is uploaded by hand.
 run: ## Sideload the package to ROKU_HOST with ROKU_PASSWORD
 	@[ -n "$$ROKU_HOST" ] && [ -n "$$ROKU_PASSWORD" ] || \
 		{ echo "usage: ROKU_HOST=<device address> ROKU_PASSWORD=<developer password> make run" >&2; exit 64; }
@@ -37,20 +34,15 @@ run: ## Sideload the package to ROKU_HOST with ROKU_PASSWORD
 	curl -sS --fail --digest -u "rokudev:$$ROKU_PASSWORD" -F mysubmit=Install \
 		-F "archive=@build/rabbit-ears.zip" "http://$$ROKU_HOST/plugin_install" >/dev/null
 
-# The file's info.version is the server release this app is built against.
 spec: ## Replace openapi.yaml with the one from server release VERSION (make spec VERSION=0.20.0)
 	@[ -n "$(VERSION)" ] || { echo "usage: make spec VERSION=<server version>" >&2; exit 64; }
 	curl --fail --silent --show-error --location --output openapi.yaml.new \
 		"https://raw.githubusercontent.com/legitimate-enterprises/rabbit-ears/v$(VERSION)/server/api/openapi.yaml"
 	mv openapi.yaml.new openapi.yaml
 
-# There is no local publish path.
 deploy: ## Tag origin/main v<version> once CI is green there, and push the tag
 	scripts/cut-release.sh --yes
 
-# CI only, for a v<version> tag. Needs ROKU_HOST, ROKU_PASSWORD,
-# ROKU_SIGNING_PASSWORD and GH_TOKEN; the host is a Roku in developer mode
-# that holds the app's signing key.
 release: ## Sign the package on the Roku at ROKU_HOST and attach it to TAG's GitHub release
 	scripts/release.sh $(TAG)
 

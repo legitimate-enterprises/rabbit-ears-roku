@@ -45,7 +45,7 @@ function secondsLeft() as integer
     return m.expires.AsSeconds() - now.AsSeconds()
 end function
 
-' The SignInRokuCode board. status replaces the footer's waiting line.
+' status replaces the footer's waiting line.
 sub draw(status as string)
     uiClear(m.top)
     m.controls = {}

@@ -1,18 +1,15 @@
-' params: { item, editionId, positionMs, audioTrackId, together, queue, playlistId,
-' index, shuffle }, or { station } to tune in. index is the playlist row playing.
-' At the end Up next offers what the server plays next, Play now focused,
-' and with Autoplay on plays it after a countdown; with nothing next, or
-' together, the player closes.
-' The remote does pause, seek and back; the overlay holds the seek bar,
-' the pill, Subtitles and Next episode. The options key is never bound
-' here. A Watch together keeps this player in step with the other
-' member's; queue is a playlist's play order after this one, or with
+' params: { item, editionId, positionMs, audioTrackId, together, queue,
+' playlistId, index, shuffle }, or { station } to tune in. index is the
+' playlist row playing; queue is a playlist's play order after it, or with
 ' shuffle Shuffle's rows, which Up next and Next follow to the last with no
-' getUpNext. A station plays what is on with no pause, seek or knob, and
-' between programs and off schedule shows its name until it asks again. A title still playing
-' on another device of the profile is asked about first: Move here, Watch
-' together or Cancel. Another device may in turn take this player's
-' session, which closes it, or ask it into a Watch together.
+' getUpNext. At the end Up next offers what the server plays next, Play now
+' focused, and with Autoplay on plays it after a countdown; with nothing
+' next, or together, the player closes. The options key passes through.
+' A station plays what is on with no pause, seek or knob, and between
+' programs and off schedule shows its name until it asks again. A title
+' still playing on another device of the profile is asked about first:
+' Move here, Watch together or Cancel. Another device may in turn take
+' this player's session, which closes it, or ask it into a Watch together.
 sub init()
     m.quality = { auto: true }
     m.subtitle = "forced"
@@ -309,8 +306,8 @@ sub onTuned(event as object)
     load(r.data.stream)
 end sub
 
-' The station's own image or the brand mark, its name and Next or Back, as
-' the boards draw a station between programs and off schedule.
+' A station between programs or off schedule: its own image or the brand
+' mark, its name, and Next or Back.
 sub waiting(lines as object)
     uiRect(m.waiting, 0, 0, 1920, 1080, uiColor("ground"))
     if m.station.imageUrl <> invalid

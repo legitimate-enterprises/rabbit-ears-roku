@@ -138,7 +138,6 @@ function homeFound() as string
     return found
 end function
 
-' The lowercase hex HMAC-SHA256 of text under key.
 function homeProof(key as object, text as string) as string
     hmac = CreateObject("roHMAC")
     if hmac.Setup("sha256", key) <> 0 then return ""
@@ -263,7 +262,6 @@ function queueSubmit(submit as object, waitMs as integer) as object
     return result
 end function
 
-' The server's reply to one apiRequest with its waitMs.
 function deliver(req as object) as object
     xfer = transfer(req.path)
     xfer.AddHeader("Accept", "application/json")
@@ -352,7 +350,6 @@ function stateOf(profileId as string, itemId as string) as dynamic
     return invalid
 end function
 
-' ShowProgress keyed by show id.
 function progressById(profileId as string) as object
     r = sendAll("listShowProgress", { profileId: profileId }, {})
     if not r.ok then return r
@@ -694,7 +691,7 @@ end function
 ' filters in a.on and a.filterId, the Genre menu's genres for Music, and
 ' every channel for YouTube's Channel menu and captions. total is the
 ' rows that match, when known, and all, while a filter is on, those that
-' match none. Music's Playlists are the profile's own.
+' match none.
 ' shortcut: Favorites loads every page and keeps the profile's favorites,
 ' as no list takes a favorite parameter; slow on a very large library,
 ' until the API filters on favorites.

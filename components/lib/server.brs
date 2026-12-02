@@ -92,7 +92,6 @@ function serverReply(r as object) as string
     return "silent"
 end function
 
-' The name a Health answer gives its server, "" for none.
 function serverTitle(health as object) as string
     return serverString(health.serverName).Trim()
 end function

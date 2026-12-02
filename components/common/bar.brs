@@ -1,4 +1,4 @@
-' The browse boards' view-tab line: the view tabs, the count, and at the
+' The browse screens' view-tab line: the view tabs, the count, and at the
 ' right Filter and Sort, with the menus they open. A view defines
 ' barTabs() as libraryBar gives it; barSorts() as [[value, name]], [] for
 ' none, and barSorted(), the value in force; barPicks() as [{ id, name }],
@@ -7,7 +7,6 @@
 ' choice or invalid, m.note, m.items and m.bar, and may put rows above the
 ' line in m.above.
 
-' Whether any filter is on.
 function barOn() as boolean
     return m.on.Count() > 0 or m.pick <> invalid
 end function

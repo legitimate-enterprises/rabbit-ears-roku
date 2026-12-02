@@ -1,9 +1,6 @@
-' Starring an item: the call that toggles it and the button that shows it.
-
-' The call that makes itemId, an item of kind, a favorite of profileId or
-' no longer one, as { op, params }; invalid for a kind that is no
-' FavoriteKind, as a channel. params keeps kind, which no path names, for
-' the queue's local view.
+' The call that stars or unstars itemId for profileId, as { op, params };
+' invalid for a kind that is no FavoriteKind, as a channel. params keeps
+' kind, which no path names, for the queue's local view.
 function favoriteCall(kind as string, profileId as string, itemId as string, on as boolean) as dynamic
     if not { movie: true, show: true, season: true, episode: true, artist: true, album: true, song: true, video: true }.DoesExist(kind) then return invalid
     op = "deleteFavorite"
@@ -18,8 +15,8 @@ function favoriteButton(on as boolean) as object
     return { text: "Favorite", kind: "s", icon: "star" }
 end function
 
-' A tile's options-key menu, as Apple TV's long press, as { id, label }
-' rows. t is { kind, unwatched, inProgress, favorite, details }: unwatched
+' A tile's options-key menu as { id, label } rows.
+' t is { kind, unwatched, inProgress, favorite, details }: unwatched
 ' counts what Mark would mark, inProgress whether the item has its own
 ' resume position, favorite whether it is starred, and details whether the
 ' tile plays when selected, so the menu opens its details. show, channel

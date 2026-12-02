@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The music queue and its Audio node, kept by the scene so a song plays on across Music, Artist, Album and Now playing. -->
+<!-- The music queue and its Audio node, kept by the scene so a song plays on across views. -->
 <component name="MusicPlayer" extends="Group">
     <script type="text/brightscript" uri="MusicPlayer.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />

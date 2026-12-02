@@ -11,7 +11,6 @@ function homeDue(server as string, home as object, nowSeconds as integer) as boo
     return home.at = 0 or nowSeconds - home.at >= 600
 end function
 
-' The base a stream's URL is fetched at.
 function homeStreamBase(server as string, home as object) as string
     if home.url <> "" then return home.url
     return server

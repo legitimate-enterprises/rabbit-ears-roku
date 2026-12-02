@@ -54,7 +54,6 @@ function capabilityDecoder(di as object) as object
             ' HDR needs a 10-bit decode; which formats is the display's answer.
             hdr = []
             if depth >= 10 then hdr = capabilityHdr(di)
-            ' Literal keys keep their case in the JSON body; dot assignment would lowercase them.
             d = { codec: probe.codec, profiles: profiles, hardware: true, maxWidth: Int(height * 16 / 9), maxHeight: height, maxFrameRate: fps, maxBitDepth: depth, hdrFormats: hdr }
             if level <> invalid then d.AddReplace("maxLevel", level)
             if probe.codec = "hevc" then ceiling = { height: height, fps: fps }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The browse chrome: brand, the tabs (Music and YouTube for adults only), the active profile, and the tab's screen. -->
+<!-- The browse chrome: brand, the tabs, the active profile, and the tab's screen. -->
 <component name="TabsView" extends="Group">
     <script type="text/brightscript" uri="TabsView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />

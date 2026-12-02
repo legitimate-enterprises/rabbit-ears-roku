@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# Signs the Roku app on the developer-mode Roku at ROKU_HOST and attaches the
-# signed package to the tag's GitHub release, for the owner to upload in the
-# Roku Developer Dashboard. The device holds the app's signing key and
-# ROKU_SIGNING_PASSWORD is that key's password.
-#
-# CI only: it is what a release job for a v<version> tag runs, with
-# ROKU_HOST, ROKU_PASSWORD, ROKU_SIGNING_PASSWORD and GH_TOKEN in its
-# environment. The version is HEAD's, as cut-release.sh --check reads it.
+# Signs the app on the developer-mode Roku at ROKU_HOST, which holds the
+# signing key that ROKU_SIGNING_PASSWORD unlocks, and attaches the package
+# to the tag's GitHub release for the owner to upload to the Roku Developer
+# Dashboard.
 #
 #   release.sh v<version>
 set -euo pipefail

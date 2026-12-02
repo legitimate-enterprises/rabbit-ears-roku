@@ -1,5 +1,5 @@
-' The server's REST API as the app calls it: request building and response
-' handling, free of roUrlTransfer so they run under the test interpreter.
+' Request building and response handling for the server's REST API, free of
+' roUrlTransfer so the test interpreter runs them.
 
 ' Every operation the app calls, as [method, path]. tests/spec.test.mjs fails
 ' when one is missing from openapi.yaml.
@@ -103,8 +103,7 @@ function apiSecure(base as string) as boolean
     return LCase(Left(base, 7)) = "http://" and apiLocal(base)
 end function
 
-' Whether base names a host a local network alone reaches: localhost, mDNS
-' .local, RFC 1918, link-local, IPv6 loopback, unique and link-local.
+' Whether base names a host a local network alone reaches.
 function apiLocal(base as string) as boolean
     scheme = Instr(1, base, "://")
     if scheme = 0 then return false
@@ -159,14 +158,13 @@ function apiRequest(name as string, params = {} as object, query = {} as object,
     return { method: op[0], path: "/api/v2" + path, body: text }
 end function
 
-' What every request to the server says of the app and this device, from
-' roAppInfo and roDeviceInfo: the version error reports name, and the model.
+' The headers every request carries: the app version, which error reports
+' name, and the device model.
 function apiClientHeaders(app as object, device as object) as object
     return { "X-Client-Version": app.GetVersion(), "X-Device-Model": device.GetModelDisplayName() }
 end function
 
-' The server-relative address of an image that obj's key names, as an
-' item's posterUrl; "" when there is no image, which leaves the placeholder.
+' "" when obj has no image under key, which leaves the placeholder.
 function apiArtPath(obj as dynamic, key as string) as string
     if obj <> invalid and obj[key] <> invalid then return obj[key]
     return ""
@@ -339,10 +337,8 @@ function apiSignedOut(r as object) as boolean
     return r.code = "unauthorized"
 end function
 
-' A long listing loads in batches. The args of the "list" load for the
-' batch after one that stopped at offset: the same op, params and query, so
-' the sort and filter stay the ones the list was loaded with; invalid when
-' no rows remain.
+' The "list" load for the batch after one that stopped at offset, keeping
+' the list's sort and filter; invalid when no rows remain.
 function apiNextBatch(op as string, params as object, query as object, offset as dynamic) as dynamic
     if offset = invalid then return invalid
     return { op: op, params: params, query: query, offset: offset }

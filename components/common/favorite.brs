@@ -1,5 +1,5 @@
-' The details views' Favorite button. m.favorite is whether the item is a
-' favorite of the profile, and m.controls.favorite is the button.
+' The Favorite button. m.favorite is whether the item is a favorite of the
+' profile, and m.controls.favorite is the button.
 
 function favoriteControl(parent as object, small = false as boolean) as object
     f = favoriteButton(m.favorite)

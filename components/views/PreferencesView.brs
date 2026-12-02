@@ -1,9 +1,9 @@
-' Preferences as the boards draw Roku's own Settings: a column of rows on
-' the left and, dimmed on the right, what the focused row opens. Right or
-' OK moves a level in, sliding the panels left: the sections, a section's
-' settings, then a skip amount's choices or a Home row's actions. Left or
-' Back moves a level out, and Back from the sections leaves. OK on a box
-' toggles it; a choice saves and its list stays open.
+' Laid out as Roku's own Settings: a column of rows on the left and,
+' dimmed on the right, what the focused row opens. Right or OK moves a
+' level in, sliding the panels left: the sections, a section's settings,
+' then a skip amount's choices or a Home row's actions. Left or Back moves
+' a level out, and Back from the sections leaves. OK on a box toggles it;
+' a choice saves and its list stays open.
 sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("hideVersion", "onHideVersion")

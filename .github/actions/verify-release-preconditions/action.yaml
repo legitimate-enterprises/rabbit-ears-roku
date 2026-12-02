@@ -27,8 +27,6 @@ runs:
       shell: bash
       run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
 
-    # The tag and main's HEAD are the same commit, so that commit's ci run is
-    # what vouches for whatever is about to be signed and published.
     - name: verify ci passed for this commit
       shell: bash
       env:

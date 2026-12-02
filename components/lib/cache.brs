@@ -1,17 +1,16 @@
 ' The server's answers to this device's reads, kept as files by active
 ' profile, server and request. A read is answered at once from what is
-' kept, of any age, and the server is asked behind it; an answer the
-' server changed or refused is taken, and views are told to read again. A
-' write the server answered has the next read of each kept answer wait on
-' the server first. What is kept stands in while the server cannot be
-' reached or is failing.
+' kept, of any age, while the server is asked behind it; a changed or
+' refused answer is taken and views read again. After a write the server
+' answered, the next read of each kept answer waits on the server. Kept
+' answers stand in while the server is unreachable or failing.
 
-' What one ApiTask run reads through: dir, the folder answers are kept in;
-' slot, the function naming the profile and server active now, or "" for
-' none, as while locked, when nothing is kept or answered; fetch, the
-' function asking the server for { method, path } and answering
-' { code, text, type, retryAfter }; and expired, the second at or before
-' which a kept answer is asked for first.
+' One ApiTask run's context. dir: the folder answers are kept in. slot: a
+' function naming the active profile and server, or "" for none (as while
+' locked), when nothing is kept or answered. fetch: a function asking the
+' server for { method, path } and answering { code, text, type,
+' retryAfter }. expired: the second at or before which a kept answer is
+' asked for first.
 function cacheContext(dir as string, slot as function, fetch as function, expired as integer) as object
     return { dir: dir, slot: slot, at: slot(), fetch: fetch, expired: expired, behind: [], files: invalid }
 end function

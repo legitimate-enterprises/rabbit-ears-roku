@@ -1,5 +1,3 @@
-' Link a TV: what a poll's answer means for the code on screen.
-
 ' "signIn" for the one answer that carries the device token, whichever link
 ' it was for, since the server hands it over once. Otherwise an answer for a
 ' link other than shownId, the one on screen, is "stale"; "wait" while it is

@@ -1,6 +1,5 @@
-' The name the interface gives the place the viewer is in: the server's
-' own, set by its admin, once the app talks to that server, and the
-' product's before then. The mark beside it never changes.
+' The name beside the logo: the server's own once the app talks to that
+' server, else the product's.
 
 ' shown is the server the screen is about and server the one the app talks
 ' to, whose name is name; a name is never shown for another server.
@@ -9,8 +8,7 @@ function brandName(shown as string, server as string, name as string) as string
     return name
 end function
 
-' The brand label beside the logo, cut short with an ellipsis past
-' maxWidth. shown is as for brandName.
+' Cut short with an ellipsis past maxWidth. shown is as for brandName.
 function brandLabel(parent as object, shown as string, x as integer, y as integer, maxWidth as integer) as object
     m.brandShown = shown
     m.brand = uiLabel(parent, "", 30, true, "text", x, y)

@@ -1,6 +1,3 @@
-' Music as the TV screens show and play it: the file details, the queue
-' and the facts lines.
-
 ' The details panel's groups from a song session's audio object, [{ title,
 ' rows: [{ label, value, tone, tag }] }], a row left out when the server has
 ' no value for it and a group when it has no rows. tone is a uiColor name;
@@ -95,7 +92,6 @@ function musicAdvance(index as integer, count as integer, repeat as string, step
     return i
 end function
 
-' What one press of Repeat moves to.
 function musicRepeatAfter(repeat as string) as string
     return { off: "all", all: "one", one: "off" }[repeat]
 end function

@@ -1,5 +1,5 @@
-' Shared by Music, Artist and Album: track lists, starting the queue and
-' the now-playing chip.
+' Shared by Music, Artist, Album and Playlist: track lists, starting the
+' queue and the now-playing chip.
 
 ' A MarkupList of SongItem rows; its content comes from songRows.
 function songList(x as integer, y as integer, w as integer, rows as integer) as object

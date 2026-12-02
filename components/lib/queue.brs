@@ -1,10 +1,9 @@
-' Writes that wait for the server, as Apple TV's action queue keeps them:
-' each is kept as an entry, { id, seq, op, params, query, body, acting,
-' at }, sent in seq order through replaySyncActions, and shown at once over
-' what the server answers until it is answered. acting is the active
-' profile; params keeps the call's own, and kind for a favorite.
+' Writes that wait for the server, each kept as an entry, { id, seq, op,
+' params, query, body, acting, at }, sent in seq order through
+' replaySyncActions, and shown at once over what the server answers until
+' it is answered. acting is the active profile; params keeps the call's
+' own, and kind for a favorite.
 
-' The writes queued: those Apple TV queues that this app makes.
 function queueOps() as object
     return { putFavorite: true, deleteFavorite: true, putWatchState: true, dismissWatchState: true, putWatchStates: true, putYouTubeChannelWatchState: true, setProfilePreferences: true }
 end function
@@ -126,7 +125,6 @@ function queueClientBug(code as dynamic) as boolean
     return code = "not_replayable" or code = "bad_request"
 end function
 
-' The registry's text of state, { server, seq, entries }.
 function queueSaved(state as object) as string
     return FormatJson({ server: state.server, seq: state.seq, entries: state.entries })
 end function

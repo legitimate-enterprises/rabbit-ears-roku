@@ -147,9 +147,9 @@ sub form()
     uiFocus(keep)
 end sub
 
-' The SignInRokuServer board: what answered discovery, an address, or a
-' new search; and the check of the one picked, with what to do when it
-' fails. The keyboard cannot hold a fixed https://, so the address row does.
+' The server chooser: what answered discovery, an address, or a new
+' search; and the check of the one picked, with what to do when it fails.
+' The keyboard cannot hold a fixed https://, so the address row does.
 ' A found server shows the public address it will be reached at. keep
 ' holds the focus where it was.
 sub chooser(keep = false as boolean)

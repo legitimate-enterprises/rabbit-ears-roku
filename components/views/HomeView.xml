@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home: Continue watching only while something is in progress; New from your channels for adults only. -->
+<!-- Home: the first of Continue watching as the hero, over the rows the server's Home returns. -->
 <component name="HomeView" extends="Group">
     <script type="text/brightscript" uri="HomeView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />

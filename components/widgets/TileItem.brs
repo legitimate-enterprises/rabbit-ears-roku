@@ -1,16 +1,16 @@
 ' Content carries title, shortDescriptionLine1 (the caption),
-' hdPosterUrl, and the added fields itemId, artWidth, artHeight, glyph
-' (the kind its placeholder shows), badge
-' ("dot" for unwatched, or a count such as "6 new"), round, true for an
-' artist, a channel or a person, tint, a round tile's placeholder color
-' when not its item's, and plain, true for a station with no art, drawn
-' as the brand mark over its name, plays, true for a tile that plays when
-' selected, with an arrow over its art, progress, 0 to 1, drawn as a bar along
-' the art's foot, and shared, true for a shared playlist, and smart, true for
-' a list whose rules choose its contents, each marked along the art's bottom
-' trailing edge, stacking leftward, and more, true for the tile that ends a
-' row and opens the whole list, drawn as See all on a raised block.
-' shortDescriptionLine2 is a second caption line.
+' shortDescriptionLine2 (a second caption line), hdPosterUrl, and added
+' fields: itemId; artWidth and artHeight; glyph, the kind its placeholder
+' shows; badge, "dot" for unwatched or a count such as "6 new"; round,
+' true for an artist, a channel or a person; tint, a round tile's
+' placeholder color when not its item's; plain, true for a station with
+' no art, drawn as the brand mark over its name; plays, true for a tile
+' that plays when selected, with an arrow over its art; progress, 0 to 1,
+' a bar along the art's foot; shared, true for a shared playlist, and
+' smart, true for a list whose rules choose its contents, each marked
+' along the art's bottom trailing edge, stacking leftward; and more, true
+' for the tile that ends a row and opens the whole list, drawn as See all
+' on a raised block.
 sub draw()
     uiClear(m.top)
     c = m.top.itemContent
