@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sign in on the device: Server, Email, Password, or a code; the server chooser; and which household the Roku is in. -->
+<!-- Sign in on the device: the server chooser, then a code in LinkView or Server, Email, Password; and which household the Roku is in. -->
 <component name="SignInView" extends="Group">
     <script type="text/brightscript" uri="SignInView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
@@ -16,7 +16,8 @@
     <script type="text/brightscript" uri="pkg:/components/common/device.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/capabilities.brs" />
     <interface>
-        <field id="params" type="assocarray" />
+        <field id="params" type="assocarray" onChange="onParams" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />
+        <function name="close" />
     </interface>
 </component>

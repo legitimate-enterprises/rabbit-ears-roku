@@ -222,23 +222,21 @@ function libraryStoredSort(stored as string) as string
 end function
 
 ' "added" and "year" sort newest first, "title" A to Z by sortTitle, else
-' the title, and "watched" most recently played first. Unplayed and
-' undated items go last.
-function librarySort(items as object, by as string, states = {} as object, progress = {} as object) as object
+' the title, and "watched" most recently played first; reversed runs each
+' the other way. Unplayed and undated items go last either way.
+function librarySort(items as object, by as string, states = {} as object, progress = {} as object, reversed = false as boolean) as object
     list = []
+    lacking = []
     for each i in items
         key = i.sortTitle
         if key = invalid then key = itemTitle(i)
         key = LCase(key)
         if by = "added" then key = i.addedAt
-        if by = "year"
-            key = 0
-            if i.parsedYear <> invalid then key = i.parsedYear
-        end if
+        if by = "year" then key = i.parsedYear
         if by = "watched" then key = libraryStanding(i, states, progress).lastPlayedAt
-        list.Push({ key: key, item: i })
+        if key = invalid or (by = "watched" and key = "") then lacking.Push(i) else list.Push({ key: key, item: i })
     end for
-    if by = "title"
+    if (by = "title") <> reversed
         list.SortBy("key")
     else
         list.SortBy("key", "r")
@@ -246,6 +244,22 @@ function librarySort(items as object, by as string, states = {} as object, progr
     out = []
     for each e in list
         out.Push(e.item)
+    end for
+    out.Append(lacking)
+    return out
+end function
+
+' A list in the server's order of sort, backwards, but the rows lacking the
+' sort's value, which the server puts last, stay last in their order.
+function libraryReversed(items as object, sort as string) as object
+    field = { played: "lastPlayedAt", length: "durationMs", year: "year", latest: "lastVideoOn" }[sort]
+    out = []
+    lacking = []
+    for i = items.Count() - 1 to 0 step -1
+        if field <> invalid and items[i][field] = invalid then lacking.Push(items[i]) else out.Push(items[i])
+    end for
+    for i = lacking.Count() - 1 to 0 step -1
+        out.Push(lacking[i])
     end for
     return out
 end function

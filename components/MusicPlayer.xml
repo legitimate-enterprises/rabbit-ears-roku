@@ -11,7 +11,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/station.brs" />
     <interface>
-        <!-- { op: play, songs, index, from, playlistId, shuffle }, { op: station, station }, or toggle, next, previous, seek with by in seconds, shuffle, repeat, stop, stopStation. -->
+        <!-- { op: play, songs, index, from, playlistId, shuffle }, { op: station, station }, or toggle, next, previous, shuffle, repeat, stop, stopStation. -->
         <field id="command" type="assocarray" alwaysNotify="true" onChange="onCommand" />
         <!-- { song, from, upNext, playing, shuffle, repeat, status, station, lines }; song is absent while nothing plays. -->
         <field id="now" type="assocarray" />

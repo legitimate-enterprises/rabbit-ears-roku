@@ -10,6 +10,12 @@ sub init()
     netCall("lockDevice", {}, {}, invalid, "onLock")
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("serverName")
+    return invalid
+end function
+
 sub onLock()
 end sub
 

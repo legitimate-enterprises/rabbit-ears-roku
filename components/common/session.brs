@@ -38,9 +38,9 @@ sub onSignedOut()
     m.top.navigate = { to: "SignInView" }
 end sub
 
-' Posters and the Video node share the scene's HTTP agent, so artwork
-' requests carry the token and the client headers. Another server has yet
-' to answer discovery or say its name.
+' Posters share the scene's HTTP agent, so artwork requests carry the token
+' and the client headers. Another server has yet to answer discovery or say
+' its name.
 sub sessionUse(server as string, token as string)
     if server <> m.global.server
         m.global.discovered = false

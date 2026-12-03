@@ -60,7 +60,8 @@ sub draw()
         ' Skip PIN goes as Remember profile turns off.
         if m.rowAt >= m.rows.Count() then m.rowAt = m.rows.Count() - 1
         at = m.rowAt
-        w = 760
+        ' Wide enough for the longest setting's detail on one line.
+        w = 960
     end if
     if m.level = 2 then crumbs.Push(m.rows[m.rowAt].label)
     header(crumbs)

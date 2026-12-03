@@ -22,6 +22,16 @@ sub testOnlyReadingLoadsMayBeCancelled()
     assertTrue(not apiLoadReads("play"), "play starts a session")
 end sub
 
+sub testADroppedLoadNamesTheSessionItOpened()
+    ok = { ok: true, data: { sessionId: "s1" } }
+    assertEqual(apiStartedSession("song", ok), "s1", "a song's stream")
+    assertEqual(apiStartedSession("play", { ok: true, data: { stream: { sessionId: "s2" } } }), "s2", "play")
+    assertEqual(apiStartedSession("station", { ok: true, data: { stream: { sessionId: "s3" }, onAir: {} } }), "s3", "on air")
+    assertEqual(apiStartedSession("station", { ok: true, data: { onAir: {}, resumesAt: "x" } }), invalid, "off air")
+    assertEqual(apiStartedSession("song", { ok: false, data: invalid }), invalid, "failed")
+    assertEqual(apiStartedSession("details", ok), invalid, "a read")
+end sub
+
 sub testPlainHttpOnlyReachesTheLocalNetwork()
     assertTrue(apiSecure("https://media.example.com"), "https anywhere")
     assertTrue(apiSecure("http://192.168.1.20:8477"), "private")

@@ -10,9 +10,7 @@ sub draw()
     season = m.d.item
     m.episodes = m.d.episodes[season.id.ToStr()]
     uiArt(m.top, season, "poster", 96, 96, 280, 420)
-    name = "Season " + season.seasonNumber.ToStr()
-    if season.seasonNumber = 0 then name = "Specials"
-    title = uiLabel(m.top, itemTitle(m.d.show) + " · " + name, 48, true, "text", 96, 540, 560)
+    title = uiLabel(m.top, itemTitle(m.d.show) + " · " + itemTitle(season), 48, true, "text", 96, 540, 560)
     title.maxLines = 2
     y = 540 + Int(title.boundingRect().height) + 12
     unwatched = 0

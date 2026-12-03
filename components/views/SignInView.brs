@@ -20,15 +20,28 @@ sub init()
     findPublics()
     m.global.observeFieldScoped("servers", "onServers")
     m.global.observeFieldScoped("serverName", "draw")
-    form()
+    chooser()
 end sub
 
-' Prefills Server with what answered first, unless the viewer typed one.
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("servers")
+    m.global.unobserveFieldScoped("serverName")
+    return invalid
+end function
+
+' The params arrive after init has drawn the chooser; password opens the
+' form for the server already chosen.
+sub onParams()
+    if m.top.params.password = true then form()
+end sub
+
+' Prefills Server with what answered first, unless the viewer typed one,
+' and lists what answered on the chooser.
 sub onServers()
     findPublics()
-    if m.values.server <> "" or m.global.servers.Count() = 0 then return
-    adopt(m.global.servers[0])
-    draw()
+    if m.values.server = "" and m.global.servers.Count() > 0 then adopt(m.global.servers[0])
+    if m.chooser and m.offer = invalid and m.homes.Count() = 0 then chooser(true)
 end sub
 
 sub findPublics()
@@ -247,8 +260,8 @@ sub warning()
     uiFocus("back")
 end sub
 
-' Which household is this Roku in, for an adult in more than one: theirs
-' is chosen until another is.
+' Which household is this Roku in, for an adult in more than one: picking
+' a row continues, with the focus first on theirs.
 sub homes()
     uiClear(m.top)
     m.controls = {}
@@ -262,32 +275,27 @@ sub homes()
     for i = 0 to m.homes.Count() - 1
         id = "h" + i.ToStr()
         p = uiPanel(m.top, id, 16, 192, y, 900, 120)
-        if i = m.home then uiImage(p, "check.png", 32, 34, 52, 52, uiColor("accent"))
-        uiLabel(p, m.homes[i].name, 34, true, "text", 112, 18)
-        uiLabel(p, m.homes[i].label, 26, false, "dim", 112, 66)
+        uiLabel(p, m.homes[i].name, 34, true, "text", 34, 18)
+        uiLabel(p, m.homes[i].label, 26, false, "dim", 34, 66)
         m.layout.Push([id])
         y = y + 148
     end for
-    m.controls.confirm = uiButton(m.top, "confirm", "Continue", "p", 192, y + 8)
-    m.layout.Push(["confirm"])
-    uiLabel(m.top, "Asked once, after signing in. Sign out to change it.", 26, false, "dim", 192, y + 120)
-    if m.message <> "" then uiLabel(m.top, m.message, 26, false, "bad", 192, y + 170, 820)
+    if m.message <> "" then uiLabel(m.top, m.message, 26, false, "bad", 192, y, 820)
+    uiLabel(m.top, "Asked once, after signing in. Sign out to change it.", 26, false, "dim", 192, y + 60)
     keep = m.current
-    if keep = invalid or m.controls[keep] = invalid then keep = "confirm"
+    if keep = invalid or m.controls[keep] = invalid then keep = "h0"
     m.current = invalid
     uiFocus(keep)
 end sub
 
 sub onSelect(id as string)
-    if id = "confirm"
-        if m.home = 0
+    if m.homes.Count() > 0
+        home = id.Mid(1).ToInt()
+        if home = 0
             m.top.navigate = { to: "WhoView" }
         else
-            netCall("moveDevice", {}, {}, { householdId: m.homes[m.home].id }, "onMoved")
+            netCall("moveDevice", {}, {}, { householdId: m.homes[home].id }, "onMoved")
         end if
-    else if m.homes.Count() > 0
-        m.home = id.Mid(1).ToInt()
-        homes()
     else if id = "server"
         chooser()
     else if id = "email"
@@ -399,13 +407,12 @@ sub choose(base as string)
     m.values.server = serverShown(base)
     sessionUse(base, "")
     if m.name <> "" then m.global.serverName = m.name
-    if m.after = "code"
+    if m.after <> "signin"
         link()
         return
     end if
-    if m.after = "" then m.current = "email"
     form()
-    if m.after = "signin" then signIn()
+    signIn()
 end sub
 
 sub link()
@@ -476,7 +483,6 @@ sub onSignedIn(event as object)
         m.global.profileId = r.data.me.activeProfileId
         m.homes = householdChoices(r.data)
         if m.homes.Count() > 0
-            m.home = 0
             m.message = ""
             m.current = invalid
             homes()
@@ -545,8 +551,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         onSelect("back")
         return true
     end if
-    if key = "back" and m.chooser
-        form()
+    if key = "back" and not m.chooser and m.homes.Count() = 0
+        chooser()
         return true
     end if
     return uiArrow(key)

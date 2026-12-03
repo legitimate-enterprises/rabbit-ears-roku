@@ -185,3 +185,11 @@ sub testPendingPreferencesShowOnTheirProfile()
     r = queueOverlay("getMe", {}, {}, me, entries, uid(1))
     assertEqual([r.data.profiles[0].autoplay, r.data.profiles[1].autoplay], [true, false])
 end sub
+
+sub testLeavingAProfileOrSigningOutSendsTheQueueFirst()
+    assertTrue(queueSettles("signOut"), "sign-out")
+    assertTrue(queueSettles("lockDevice"), "Who's watching")
+    assertTrue(not queueSettles("unlockProfile"), "sent while locked, it would have the queue refused")
+    assertTrue(not queueSettles("getMe"), "a read")
+    assertTrue(not queueSettles("replaySyncActions"), "the queue's own")
+end sub

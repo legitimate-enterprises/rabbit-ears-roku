@@ -4,7 +4,7 @@
 ' registry. What is kept goes to the server a second after the last write,
 ' at launch, once a token is back, and every 30 seconds while the server
 ' is out of reach. command { op: "settle", id } sends what waits and then
-' acks, before a sign-out; { op: "drop" } forgets it. pending is the
+' acks, before a sign-out or a lock; { op: "drop" } forgets it. pending is the
 ' entries, which reads show over the server's answers; notice is what the
 ' screen says of a write the server rejected.
 sub init()

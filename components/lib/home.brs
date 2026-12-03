@@ -15,3 +15,13 @@ function homeStreamBase(server as string, home as object) as string
     if home.url <> "" then return home.url
     return server
 end function
+
+' The Video and Audio nodes' agent: a stream carries its own authorization,
+' and the scene's agent would send the device token to a home address that
+' is plain http.
+function homeStreamAgent() as object
+    agent = CreateObject("roHttpAgent")
+    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    agent.SetHeaders(apiClientHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo")))
+    return agent
+end function

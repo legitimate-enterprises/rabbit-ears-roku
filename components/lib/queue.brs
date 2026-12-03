@@ -8,6 +8,13 @@ function queueOps() as object
     return { putFavorite: true, deleteFavorite: true, putWatchState: true, dismissWatchState: true, putWatchStates: true, putYouTubeChannelWatchState: true, setProfilePreferences: true }
 end function
 
+' Whether op waits for what is queued to be sent first: a sign-out, and
+' the lock at Who's watching, after which the server refuses the writes of
+' a profile with a PIN.
+function queueSettles(op as string) as boolean
+    return op = "signOut" or op = "lockDevice"
+end function
+
 ' The spec's info.version this build was made from; tests/spec.test.mjs
 ' holds it to openapi.yaml.
 function queueApiVersion() as string
