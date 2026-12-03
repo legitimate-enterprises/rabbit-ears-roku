@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Rabbit Ears API
-  version: 0.31.0
+  version: 0.34.0
   description: |
     REST API of the Rabbit Ears media server. This document's version is the
     server's. A breaking change takes a new path; additive changes bump the
@@ -17,6 +17,18 @@ info:
     Who's watching answers 403 `device_locked` to every operation not marked
     `x-while-locked`. An operation marked `x-replayable` may also run later,
     queued by a client while offline, through replaySyncActions.
+
+    An API key, made by an admin with createApiKey, is sent as the bearer
+    token in place of a device token. It acts as the admin who made it, while
+    they may sign in and are still an admin; otherwise, once it expires, and
+    for a wrong `re_` secret it answers 401, counted against the source as a
+    failed sign-in is. Its access decides what it may call: `read` the GET
+    operations without the `admin` scope, `write` every operation without
+    it, `admin` every operation; anything else answers 403. An operation
+    marked `x-no-api-key` answers 403 to every key: it manages keys, sets a
+    password or PIN, deletes an account, hands out a credential for a person,
+    or needs the calling device itself. Operations without security take no
+    token, so a key changes nothing there.
 
     Every error response carries the Error schema. Lists are paged with
     `limit` and `offset`; a page carries `nextOffset` only when more follow.
@@ -93,6 +105,9 @@ paths:
       operationId: setup
       tags: [auth]
       summary: First run. Creates the only admin, names the server, signs this device in.
+      description: >-
+        Only from the server's own network, as
+        Health.setupFromHere tells; from elsewhere 403.
       security: []
       requestBody:
         required: true
@@ -102,6 +117,7 @@ paths:
       responses:
         "201": { $ref: "#/components/responses/SignedIn" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
 
   /auth/sign-in:
@@ -126,9 +142,61 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /auth/password-resets:
+    post:
+      operationId: requestPasswordReset
+      tags: [auth]
+      summary: Mails a link that sets a new password to the adult who holds an email.
+      description: >-
+        Answers 202 alike whether or not an account holds the email, and
+        mails nothing when none does, or when it is a kid's, a pending or a
+        revoked adult's. The link, `<publicUrl>/reset/<token>`, works once
+        and for an hour; mailing another invalidates the one before. 409
+        while the server sends no email (Health.passwordReset is false).
+        Every request counts toward the limit of `signIn` from its source,
+        and ten for one email within ten minutes answer 429 for it.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordResetRequest" }
+      responses:
+        "202": { description: Mailed if an account holds the email. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/password-resets/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+    post:
+      operationId: resetPassword
+      tags: [auth]
+      summary: Sets the new password a reset link was mailed for and signs this device in.
+      description: >-
+        Every other device of the adult is signed out. A token that is not
+        usable (used, expired or replaced) answers 404 and counts toward the
+        limit of `signIn`, as `acceptJoin`'s do.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordResetInput" }
+      responses:
+        "201": { $ref: "#/components/responses/SignedIn" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /auth/sign-out:
     post:
       operationId: signOut
+      x-no-api-key: true
       tags: [auth]
       summary: Revokes the calling device's token.
       x-while-locked: true
@@ -166,8 +234,9 @@ paths:
         server's `publicUrl` has that address's scheme instead. The cookie
         binds the sign-in to this browser for 10 minutes. A provider that is
         unknown, disabled or does not answer sends the browser back to the
-        sign-in page with `#sso_error=provider_error`. When too many
-        sign-ins are in flight, the one closest to expiring is dropped.
+        sign-in page with `#sso_error=provider_error`. While 10 sign-ins
+        from the source address (an IPv6 source counts by its /64), or too
+        many from all, are in flight, it answers 429 and drops none.
       security: []
       parameters:
         - name: returnTo
@@ -184,6 +253,7 @@ paths:
               required: true
               schema: { type: string }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /auth/sso/callback:
     get:
@@ -309,6 +379,7 @@ paths:
   /me:
     get:
       operationId: getMe
+      x-no-api-key: true
       tags: [auth]
       x-while-locked: true
       responses:
@@ -322,6 +393,7 @@ paths:
   /me/household:
     put:
       operationId: moveDevice
+      x-no-api-key: true
       tags: [profiles]
       summary: Moves the calling device to another household its signed-in adult is in.
       description: >-
@@ -346,6 +418,7 @@ paths:
   /me/lock:
     post:
       operationId: lockDevice
+      x-no-api-key: true
       tags: [profiles]
       summary: Locks the calling device at Who's watching.
       description: |
@@ -363,6 +436,7 @@ paths:
   /me/password:
     put:
       operationId: changePassword
+      x-no-api-key: true
       tags: [auth]
       summary: Changes the password of the adult signed in on this device.
       description: |
@@ -398,6 +472,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: deleteOwnAccount
+      x-no-api-key: true
       tags: [auth]
       summary: Deletes the active adult's own account, as getAccountDeletion describes.
       description: |
@@ -424,6 +499,7 @@ paths:
   /local-checks:
     post:
       operationId: startLocalCheck
+      x-no-api-key: true
       tags: [playback]
       summary: Opens a check that the calling device is on the server's own network.
       description: |
@@ -609,6 +685,7 @@ paths:
       - $ref: "#/components/parameters/JoinCodeParam"
     post:
       operationId: approveDeviceLink
+      x-no-api-key: true
       tags: [auth]
       summary: >-
         Approves the code. The device's next poll signs it in as this adult,
@@ -631,6 +708,7 @@ paths:
       - $ref: "#/components/parameters/JoinCodeParam"
     post:
       operationId: denyDeviceLink
+      x-no-api-key: true
       tags: [auth]
       summary: Refuses the code; the device's next poll reads denied.
       responses:
@@ -644,6 +722,7 @@ paths:
   /household/adults:
     post:
       operationId: addHouseholdAdult
+      x-no-api-key: true
       tags: [profiles]
       summary: >-
         The household's owner adds an adult to it. They join with the code, then
@@ -695,35 +774,15 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /household/linked-adults:
-    get:
-      operationId: listLinkedAdults
-      tags: [profiles]
-      summary: >-
-        The adults an admin linked the active adult with, by name, whom they
-        may offer profiles to. On a TV, only the links set for TVs. Kids get
-        403. `email` and `householdId` are left out.
-      parameters:
-        - $ref: "#/components/parameters/Limit"
-        - $ref: "#/components/parameters/Offset"
-      responses:
-        "200":
-          description: Linked adults.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AccountPage" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-
   /household/offers:
     get:
       operationId: listProfileOffers
       tags: [profiles]
       summary: >-
-        The offers made to the active adult, and, to an adult of the device
-        household who is not only present there, the offers of its profiles.
-        Newest first. Kids get 403.
+        The profile offers the active adult received and has not declined,
+        and, to an adult of the device household who is not only present
+        there, the offers of its profiles, newest first, until each
+        expires. Kids get 403.
       responses:
         "200":
           description: Offers.
@@ -733,35 +792,48 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
-      operationId: createProfileOffer
+      operationId: sendProfileOffer
       tags: [profiles]
-      summary: Offers a profile of the device household to a linked adult, for their own household.
+      summary: >-
+        Offers a profile of the device household to whoever holds an email,
+        for their own household; the answer says nothing of them.
       description: >-
         An adult of the device household, not only present there, offers any
         profile of it: a kid in it, themself, or another adult whose own
-        household it is; once the other adult accepts, the kid stands in
-        their household too, or the adult is present there. The two must be
-        linked by an admin, on a TV by a link set for TVs (403). A profile
-        not in the household is 404; an adult only present in it, or a kid
-        as the active profile, is 403. A profile already in the other adult's own
-        household, a pending or revoked one, or a second offer of a profile
-        to one adult is 409.
+        household it is; once the adult who holds the email accepts, the
+        kid stands in their household too, or the adult is present there.
+        The adult who holds the email, unless it is the sender, receives
+        the offer. The answer, and all the offering household can later
+        read of the offer, is the same whoever holds the email: no one, an
+        adult who has not answered or has declined, a pending or revoked
+        adult, the sender themself, or an adult whose household holds the
+        profile already. The offer stays as sent among the household's
+        until it expires, 30 days on, or an adult of the household
+        withdraws it; it goes early only when accepted. A second offer of a
+        profile to an email while one is listed answers that one. Emails
+        compare as sign-in compares them, ignoring case and surrounding
+        space. A profile not in the household is 404; an adult only present
+        in it, or a kid as the active profile, is 403; a pending or revoked
+        profile is 409. More than 20 offers from one adult within a day
+        answer 429.
+      x-replayable: true
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ProfileOfferInput" }
       responses:
-        "201":
-          description: Offered.
+        "202":
+          description: If they're on this server, they'll get the offer.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ProfileOffer" }
+              schema: { $ref: "#/components/schemas/OutgoingProfileOffer" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /household/offers/{offerId}:
     parameters:
@@ -770,11 +842,14 @@ paths:
       operationId: deleteProfileOffer
       tags: [profiles]
       summary: >-
-        The adult offered to declines, or an adult of the offering household,
-        not only present there, withdraws. An offer the active profile does
-        not list is 404.
+        An adult of the offering household, not only present there,
+        withdraws an offer, or the adult offered to declines it. A declined
+        offer leaves the decliner's list only: nothing the offering
+        household reads of it changes. An offer the active adult does not
+        list is 404. Kids get 403.
+      x-replayable: true
       responses:
-        "204": { description: Declined or withdrawn. }
+        "204": { description: Withdrawn or declined. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -787,9 +862,9 @@ paths:
       tags: [profiles]
       summary: >-
         The adult offered to accepts: the profile joins their own household,
-        and the offer goes. Only they accept (403); an offer they do not list
-        is 404. A link no longer holding on this TV is 403; a profile no
-        longer to be had, as one revoked, is 409.
+        and the offer goes. An offer the active adult received and lists is
+        the only one they accept (404); a profile no longer to be had, as
+        one revoked or in their household already, is 409. Kids get 403.
       responses:
         "204": { description: In their household. }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1030,6 +1105,7 @@ paths:
       - $ref: "#/components/parameters/ProfileId"
     put:
       operationId: setProfilePin
+      x-no-api-key: true
       tags: [profiles]
       summary: Sets or resets the PIN of the active adult or a kid in the device household.
       requestBody:
@@ -1045,6 +1121,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
       operationId: clearProfilePin
+      x-no-api-key: true
       tags: [profiles]
       responses:
         "204": { description: PIN removed. }
@@ -1057,6 +1134,7 @@ paths:
       - $ref: "#/components/parameters/ProfileId"
     post:
       operationId: unlockProfile
+      x-no-api-key: true
       tags: [profiles]
       summary: Switches the device to a profile of its household.
       description: |
@@ -1084,6 +1162,7 @@ paths:
       - $ref: "#/components/parameters/ProfileId"
     post:
       operationId: resendProfileJoinCode
+      x-no-api-key: true
       tags: [profiles]
       summary: The owner gives a pending adult a new 7-day code, revoking their unused ones.
       requestBody:
@@ -1108,6 +1187,7 @@ paths:
       - $ref: "#/components/parameters/ProfileId"
     post:
       operationId: makeProfileAdult
+      x-no-api-key: true
       tags: [profiles]
       summary: >-
         The owner turns a kid into a pending adult of the same household,
@@ -1174,8 +1254,8 @@ paths:
       description: >-
         The server keeps a copy and refreshes it daily. Not found for a
         kid, for an adult without a Gravatar, and while the gravatar
-        setting is off. Any profile of the device household, or an adult
-        linked with the active profile; it answers while the device is
+        setting is off. Any profile of the device household, or one the
+        active profile sees; it answers while the device is
         locked, for Who's watching.
       x-while-locked: true
       responses:
@@ -1315,6 +1395,18 @@ paths:
       responses:
         "204": { description: "Removed; idempotent, also for an item that is gone or hidden." }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    get:
+      operationId: getFavorite
+      tags: [profiles]
+      summary: One of the profile's favorites; not found when the item is no favorite or is one listFavorites leaves out.
+      responses:
+        "200":
+          description: Favorite.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Favorite" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
@@ -2418,8 +2510,9 @@ paths:
         An active occasion is listed when the day falls in its window for some
         year's anchor and at least one of its members is one the profile
         lists with listItems and occasionId. Ties in distance go by name.
-        Each response picks each occasion's headline afresh, at random from
-        its phrases.
+        Each occasion's headline is one of its phrases, the same for the
+        profile throughout each six-hour UTC window from midnight, and
+        picked again for the next.
       parameters:
         - name: date
           in: query
@@ -2488,6 +2581,18 @@ paths:
           required: true
           description: The calendar day where the client is, which decides the occasions.
           schema: { type: string, format: date }
+        - name: rows
+          in: query
+          description: >-
+            Only rows of these kinds, as `rows=next_up`; repeated for more than
+            one. Absent is every row. The rows named come in the same order
+            and by the same rules; occasion rows only when occasion is named.
+            A client refreshes continue_watching, next_up and on_now this way
+            after a watch-state change.
+          schema:
+            type: array
+            maxItems: 16
+            items: { $ref: "#/components/schemas/HomeRowKind" }
       responses:
         "200":
           description: Home.
@@ -2829,6 +2934,7 @@ paths:
   /playback/sessions:
     post:
       operationId: startPlayback
+      x-no-api-key: true
       tags: [playback]
       summary: Starts playing an item for a profile on this device.
       description: |
@@ -2940,6 +3046,7 @@ paths:
       - $ref: "#/components/parameters/SessionId"
     post:
       operationId: movePlaybackSession
+      x-no-api-key: true
       tags: [playback]
       summary: Move here. Ends the active profile's session on another device so this one takes the title over.
       description: |
@@ -3180,6 +3287,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
     delete:
       operationId: deleteAccount
+      x-no-api-key: true
       tags: [admin]
       security:
         - device: [admin]
@@ -3198,6 +3306,7 @@ paths:
         schema: { $ref: "#/components/schemas/Id" }
     put:
       operationId: setAccountPassword
+      x-no-api-key: true
       tags: [admin]
       summary: Replaces an adult's password, such as with a temporary one after they forgot theirs. Kids, pending and revoked adults answer 409.
       description: >-
@@ -3401,108 +3510,6 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
-  /adult-links:
-    get:
-      operationId: listAdultLinks
-      tags: [admin]
-      summary: Links between adults of different households, newest first.
-      security:
-        - device: [admin]
-      parameters:
-        - $ref: "#/components/parameters/Limit"
-        - $ref: "#/components/parameters/Offset"
-      responses:
-        "200":
-          description: Links.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AdultLinkPage" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-    post:
-      operationId: createAdultLink
-      tags: [admin]
-      summary: >-
-        Links two joined, unrevoked adults whose own households differ, so
-        each sees the other: among the people they share with and watch
-        together with, and as an adult to offer their household's profiles
-        to. A pair linked already, or adults of one household, answer 409.
-      security:
-        - device: [admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/AdultLinkInput" }
-      responses:
-        "201":
-          description: Linked.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AdultLink" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { $ref: "#/components/responses/Conflict" }
-
-  /adult-links/{accountId}/{otherAccountId}:
-    parameters:
-      - $ref: "#/components/parameters/AccountId"
-      - name: otherAccountId
-        in: path
-        required: true
-        description: The other adult; the two ids name the link in either order.
-        schema: { $ref: "#/components/schemas/Id" }
-    get:
-      operationId: getAdultLink
-      tags: [admin]
-      security:
-        - device: [admin]
-      responses:
-        "200":
-          description: Link.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AdultLink" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    put:
-      operationId: replaceAdultLink
-      tags: [admin]
-      summary: Sets whether the link holds on TVs too.
-      security:
-        - device: [admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/AdultLinkUpdate" }
-      responses:
-        "200":
-          description: Updated.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AdultLink" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    delete:
-      operationId: deleteAdultLink
-      tags: [admin]
-      summary: >-
-        Unlinks two adults and deletes the pending profile offers between
-        them. Profiles already shared stay where they are.
-      security:
-        - device: [admin]
-      responses:
-        "204": { description: Unlinked. }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
   /devices:
     get:
       operationId: listDevices
@@ -3580,6 +3587,7 @@ paths:
   /join-codes:
     get:
       operationId: listJoinCodes
+      x-no-api-key: true
       tags: [admin]
       security:
         - device: [admin]
@@ -3601,6 +3609,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createJoinCode
+      x-no-api-key: true
       tags: [admin]
       summary: Issues a join link for a pending adult.
       security:
@@ -3630,6 +3639,7 @@ paths:
         schema: { $ref: "#/components/schemas/Id" }
     get:
       operationId: getJoinCode
+      x-no-api-key: true
       tags: [admin]
       security:
         - device: [admin]
@@ -3653,6 +3663,108 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /api-keys:
+    get:
+      operationId: listApiKeys
+      tags: [admin]
+      summary: Every admin's keys, newest first, expired ones too.
+      security:
+        - device: [admin]
+      x-no-api-key: true
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: API keys.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiKeyPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createApiKey
+      tags: [admin]
+      summary: Makes a key that acts as the calling admin; its secret is shown only here.
+      security:
+        - device: [admin]
+      x-no-api-key: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApiKeyInput" }
+      responses:
+        "201":
+          description: Created, with its secret.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiKeySecret" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api-keys/{apiKeyId}:
+    parameters:
+      - name: apiKeyId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      operationId: getApiKey
+      tags: [admin]
+      security:
+        - device: [admin]
+      x-no-api-key: true
+      responses:
+        "200":
+          description: API key.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiKey" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteApiKey
+      tags: [admin]
+      summary: Removes a key, live or expired; its secret stops working at once.
+      security:
+        - device: [admin]
+      x-no-api-key: true
+      responses:
+        "204": { description: Deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api-keys/{apiKeyId}/rotate:
+    parameters:
+      - name: apiKeyId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    post:
+      operationId: rotateApiKey
+      tags: [admin]
+      summary: Gives a key a new secret, shown only here; the old one stops working at once.
+      description: Name, access and expiry stay as they are. An expired key answers 409.
+      security:
+        - device: [admin]
+      x-no-api-key: true
+      responses:
+        "200":
+          description: Rotated, with its new secret.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiKeySecret" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /sessions:
     get:
@@ -3708,6 +3820,7 @@ paths:
   /client-errors:
     post:
       operationId: reportClientErrors
+      x-no-api-key: true
       tags: [system]
       summary: Stores errors a client app met, for the admin Logs page.
       description: >-
@@ -3984,6 +4097,23 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /settings/email/test:
+    post:
+      operationId: sendTestEmail
+      tags: [admin]
+      security:
+        - device: [admin]
+      summary: Sends one message to the calling admin's own email through the saved mail server, on or off.
+      description: >-
+        Sent before answering. 409 when the mail server or From is not
+        saved, when the admin has no email, or when sending fails; the
+        message then says what the mail server or TLS answered.
+      responses:
+        "204": { description: Sent. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /stats:
     get:
       operationId: getStats
@@ -4198,63 +4328,6 @@ paths:
               schema: { $ref: "#/components/schemas/MusicSong" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
-  /music/letters:
-    get:
-      operationId: listMusicLetters
-      tags: [music]
-      summary: How many albums or artists file under each letter, for CarPlay's index letters and letter rows.
-      description: |
-        Letters are A to Z by the first letter of the sort name (a leading
-        "The " ignored), then `#` for anything else; letters with nothing
-        under them are absent. The counts' sum is the whole list's length,
-        as the active profile sees it.
-      parameters:
-        - name: libraryId
-          in: query
-          description: One Music library; absent spans every Music library.
-          schema: { $ref: "#/components/schemas/Id" }
-        - name: of
-          in: query
-          required: true
-          schema: { $ref: "#/components/schemas/MusicLetterGroup" }
-      responses:
-        "200":
-          description: Letter counts, A to Z then #.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/MusicLetterCountList" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
-
-  /music/search:
-    get:
-      operationId: searchMusic
-      tags: [music]
-      summary: Artists, albums and songs matching a query, for search results and Siri.
-      description: Each list holds at most `limit` matches, best first, as the music lists filter them for the active profile.
-      parameters:
-        - name: q
-          in: query
-          required: true
-          description: Case-insensitive substring of a name or title.
-          schema: { type: string, minLength: 1, maxLength: 200 }
-        - name: libraryId
-          in: query
-          schema: { $ref: "#/components/schemas/Id" }
-        - name: limit
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
-      responses:
-        "200":
-          description: Matches.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/MusicSearchResult" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
         "501": { $ref: "#/components/responses/NotImplemented" }
 
   /profiles/{profileId}/music/recently-played:
@@ -5125,8 +5198,7 @@ paths:
       description: |
         The people the adult sees on the calling device: whoever has
         joined, and is not revoked, of every household the adult is in,
-        their kids included, and the adults an admin linked with them; on
-        a TV only the links set for TVs. A kid's profile, or any while a
+        their kids included, and, off a TV, their friends. A kid's profile, or any while a
         kid is active, answers 403.
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -5231,6 +5303,7 @@ paths:
   /watch-together:
     post:
       operationId: openWatchTogether
+      x-no-api-key: true
       tags: [together]
       summary: Watch together. The active profile opens a 5-minute window on a movie, episode or YouTube video.
       description: |
@@ -5261,8 +5334,7 @@ paths:
       summary: Open Watch togethers the active profile finds, newest first, for Join on a details screen.
       description: |
         Those of the device household, and those opened by someone the
-        active profile sees (an adult an admin linked them with, on a TV
-        only by a link set for TVs; a member of another household of a
+        active profile sees (off a TV, a friend; a member of another household of a
         shared kid), that are still waiting or that the active profile is
         in, and have not ended. Others answer 404 throughout Watch
         together. Only titles the active profile may see count: a kid is
@@ -5357,6 +5429,7 @@ paths:
       - $ref: "#/components/parameters/WatchTogetherId"
     post:
       operationId: joinWatchTogether
+      x-no-api-key: true
       tags: [together]
       summary: The second profile joins on this device.
       description: |
@@ -5585,6 +5658,7 @@ paths:
       - $ref: "#/components/parameters/StationId"
     post:
       operationId: startStationPlayback
+      x-no-api-key: true
       tags: [stations]
       summary: Tune in. Starts a playback session for the active profile on what the station plays now.
       description: |
@@ -5895,6 +5969,7 @@ paths:
       - $ref: "#/components/parameters/ProfileId"
     get:
       operationId: listDownloads
+      x-no-api-key: true
       tags: [downloads]
       summary: This device's downloads for the profile, oldest first.
       description: Only downloads of titles the profile may still see are listed.
@@ -5913,6 +5988,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createDownload
+      x-no-api-key: true
       tags: [downloads]
       summary: Claims one title's file for the profile on this device.
       description: |
@@ -5959,6 +6035,7 @@ paths:
       - $ref: "#/components/parameters/ProfileId"
     post:
       operationId: createDownloads
+      x-no-api-key: true
       tags: [downloads]
       summary: Claims many titles' files for the profile on this device, in order.
       description: |
@@ -5995,6 +6072,7 @@ paths:
       - $ref: "#/components/parameters/DownloadId"
     get:
       operationId: getDownload
+      x-no-api-key: true
       tags: [downloads]
       summary: One of this device's downloads for the profile.
       description: A download of another device, or of a title the profile may no longer see, is not found.
@@ -6009,6 +6087,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
       operationId: deleteDownload
+      x-no-api-key: true
       tags: [downloads]
       summary: The device is done with a download, fetched or not.
       description: >-
@@ -6096,6 +6175,7 @@ paths:
   /events:
     get:
       operationId: listEvents
+      x-no-api-key: true
       tags: [events]
       summary: Live updates. What changed for the active profile since `after`, held until something has.
       description: |
@@ -6187,7 +6267,7 @@ paths:
         than the deletions the server keeps (90 days) or newer than the
         server's version, as after a restore; when a change after
         `since` altered which rows the household's replica holds, such as a
-        membership, adult link, share, profile offer, a station made,
+        membership, friendship, share, profile offer, a station made,
         deleted or changing visibility, owner or playlist, or a device moving
         household, or when the server was upgraded; and, on a
         first page, when more rows changed since `since` than half the
@@ -6261,6 +6341,7 @@ paths:
   /sync/version:
     get:
       operationId: waitSyncVersion
+      x-no-api-key: true
       tags: [sync]
       summary: Wait until this device's replica has changes to read.
       description: >-
@@ -6290,6 +6371,7 @@ paths:
   /sync/actions:
     post:
       operationId: replaySyncActions
+      x-no-api-key: true
       tags: [sync]
       summary: Replay writes a client queued, in order.
       description: |
@@ -6352,11 +6434,12 @@ components:
       type: http
       scheme: bearer
       description: >-
-        Device token. The `admin` scope requires an admin adult. A client also
-        sends X-Client-Version, its own version, and X-Device-Model, the
-        device's model, when it knows them; the server records them with last
-        seen, cleaned and cut to 64 and 100 characters, and keeps the last one
-        reported while a client sends none.
+        Device token, or an API key. The `admin` scope requires an admin
+        adult. A client also sends X-Client-Version, its own version, and
+        X-Device-Model, the device's model, when it knows them; the server
+        records them with last seen, cleaned and cut to 64 and 100
+        characters, and keeps the last one reported while a client sends
+        none.
     deviceCookie:
       type: apiKey
       in: cookie
@@ -6581,7 +6664,9 @@ components:
     MusicLetter:
       name: letter
       in: query
-      description: Only those filed under this letter of `listMusicLetters`.
+      description: >-
+        Only those whose sort name, a leading "The " ignored, starts with this
+        letter, or with anything but A to Z for `#`.
       schema: { type: string, pattern: "^[A-Z#]$" }
 
   responses:
@@ -6706,12 +6791,23 @@ components:
 
     Health:
       type: object
-      required: [status, version, setupRequired]
+      required: [status, version, setupRequired, passwordReset]
       properties:
         status: { type: string, enum: [ok] }
         version: { type: string, description: Server SemVer. }
         setupRequired: { type: boolean, description: True until first run has created the admin. }
+        setupFromHere:
+          type: boolean
+          description: >-
+            With setupRequired, whether this request came from the server's
+            own network, from which alone setup is taken;
+            absent once set up.
         serverName: { type: string, description: Set at first run. }
+        passwordReset:
+          type: boolean
+          description: >-
+            Whether requestPasswordReset mails links: the server sends email
+            and has a publicUrl to link to.
         publicUrl:
           type: string
           format: uri
@@ -6810,6 +6906,20 @@ components:
           type: array
           description: The kids deleted with the household, never one another household holds; empty unless the household goes.
           items: { type: string }
+
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+
+    PasswordResetInput:
+      type: object
+      required: [password, deviceName, platform]
+      properties:
+        password: { type: string, minLength: 8, maxLength: 72 }
+        deviceName: { type: string, minLength: 1, maxLength: 100 }
+        platform: { $ref: "#/components/schemas/Platform" }
 
     AcceptRequest:
       type: object
@@ -7189,12 +7299,41 @@ components:
         name: { type: string, minLength: 1, maxLength: 100 }
         adultId: { $ref: "#/components/schemas/Id" }
 
-    ProfileOffer:
+    ProfileOfferInput:
+      type: object
+      required: [profileId, email]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+          description: >-
+            The new offer's id, a UUIDv7 the client chose; absent, the
+            server chooses one. An id already in use answers 409.
+        profileId: { $ref: "#/components/schemas/Id" }
+        email: { type: string, format: email }
+
+    OutgoingProfileOffer:
       type: object
       description: >-
-        An adult's offer of a profile of their household to an adult linked
-        with them. It names what neither side may otherwise read.
-      required: [id, profileId, profileName, profileKind, householdId, householdName, fromProfileId, fromName, toProfileId, toName, createdAt, modifiedAt]
+        An offer of a profile of the device household, as it was sent. It
+        reads the same whoever holds the email, so it says nothing of them.
+      required: [id, profileId, profileName, profileKind, fromProfileId, fromName, email, createdAt, expiresAt]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        profileId: { $ref: "#/components/schemas/Id" }
+        profileName: { type: string }
+        profileKind: { $ref: "#/components/schemas/AccountKind" }
+        fromProfileId: { $ref: "#/components/schemas/Id", description: The adult who offered. }
+        fromName: { type: string }
+        email: { type: string, description: "As the sender wrote it, less surrounding space." }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+
+    IncomingProfileOffer:
+      type: object
+      description: >-
+        An offer to the active adult of a profile of another household. It
+        names what they may not otherwise read.
+      required: [id, profileId, profileName, profileKind, householdId, householdName, fromProfileId, fromName, fromColor, createdAt, expiresAt]
       properties:
         id: { $ref: "#/components/schemas/Id" }
         profileId: { $ref: "#/components/schemas/Id" }
@@ -7204,24 +7343,9 @@ components:
         householdName: { type: string }
         fromProfileId: { $ref: "#/components/schemas/Id", description: The adult who offered. }
         fromName: { type: string }
-        toProfileId: { $ref: "#/components/schemas/Id", description: The adult offered to. }
-        toName: { type: string }
+        fromColor: { $ref: "#/components/schemas/ProfileColor" }
         createdAt: { type: string, format: date-time }
-        modifiedAt: { type: string, format: date-time }
-        createdBy: { $ref: "#/components/schemas/Id", description: "The profile that created it; absent when none did, as for what the server made, or when that profile is gone." }
-        modifiedBy: { $ref: "#/components/schemas/Id", description: "The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone." }
-
-    ProfileOfferInput:
-      type: object
-      required: [profileId, toProfileId]
-      properties:
-        id:
-          $ref: "#/components/schemas/Id"
-          description: >-
-            On createProfileOffer: the new offer's id, a UUIDv7 the client chose; absent, the
-            server chooses one. An id already in use answers 409.
-        profileId: { $ref: "#/components/schemas/Id" }
-        toProfileId: { $ref: "#/components/schemas/Id", description: A linked adult. }
+        expiresAt: { type: string, format: date-time }
 
     ProfileOfferList:
       type: object
@@ -7229,12 +7353,12 @@ components:
       properties:
         incoming:
           type: array
-          description: Made to the active adult.
-          items: { $ref: "#/components/schemas/ProfileOffer" }
+          description: To the active adult, those they declined left out.
+          items: { $ref: "#/components/schemas/IncomingProfileOffer" }
         outgoing:
           type: array
           description: Of the device household's profiles; empty for an adult only present there.
-          items: { $ref: "#/components/schemas/ProfileOffer" }
+          items: { $ref: "#/components/schemas/OutgoingProfileOffer" }
 
     FriendRequestInput:
       type: object
@@ -7283,39 +7407,6 @@ components:
           type: array
           description: From the active adult.
           items: { $ref: "#/components/schemas/OutgoingFriendRequest" }
-
-    AdultLink:
-      type: object
-      description: Two adults of different households who see each other.
-      required: [accountId, otherAccountId, tv, createdAt]
-      properties:
-        accountId: { $ref: "#/components/schemas/Id", description: The lower id of the two. }
-        otherAccountId: { $ref: "#/components/schemas/Id" }
-        tv: { type: boolean, description: Whether they see each other on TVs too; off TVs they always do. }
-        createdAt: { type: string, format: date-time }
-
-    AdultLinkInput:
-      type: object
-      required: [accountId, otherAccountId]
-      properties:
-        accountId: { $ref: "#/components/schemas/Id" }
-        otherAccountId: { $ref: "#/components/schemas/Id" }
-        tv: { type: boolean, default: false }
-
-    AdultLinkUpdate:
-      type: object
-      required: [tv]
-      properties:
-        tv: { type: boolean }
-
-    AdultLinkPage:
-      type: object
-      required: [items]
-      properties:
-        items:
-          type: array
-          items: { $ref: "#/components/schemas/AdultLink" }
-        nextOffset: { type: integer }
 
     HouseholdPage:
       type: object
@@ -7439,10 +7530,15 @@ components:
 
     DeviceLinkPreview:
       type: object
-      required: [deviceName, platform, createdAt, expiresAt, modifiedAt]
+      required: [deviceName, platform, fromHomeNetwork, createdAt, expiresAt, modifiedAt]
       properties:
         deviceName: { type: string }
         platform: { $ref: "#/components/schemas/Platform" }
+        fromHomeNetwork:
+          type: boolean
+          description: >-
+            The device asked from the server's own network. False is a device
+            on the internet, which clients warn of before approving.
         createdAt: { type: string, format: date-time, description: When the device asked. }
         modifiedAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
@@ -7538,6 +7634,63 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/JoinCode" }
+        nextOffset: { type: integer }
+
+    ApiKeyAccess:
+      type: string
+      description: >-
+        read: GET operations without the admin scope. write: every operation
+        without it. admin: every operation. None reaches one marked
+        x-no-api-key.
+      enum: [read, write, admin]
+      x-enum-varnames: [ReadKey, WriteKey, AdminKey]
+
+    ApiKey:
+      type: object
+      required: [id, name, access, accountId, accountName, createdAt, modifiedAt]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        name: { type: string }
+        access: { $ref: "#/components/schemas/ApiKeyAccess" }
+        accountId: { $ref: "#/components/schemas/Id", description: "The admin who made it, whom it acts as." }
+        accountName: { type: string }
+        expiresAt: { type: string, format: date-time, description: "From this instant it answers 401; absent, it never expires." }
+        lastUsedAt: { type: string, format: date-time, description: To the minute; absent when never used. }
+        createdAt: { type: string, format: date-time }
+        modifiedAt: { type: string, format: date-time }
+        createdBy: { $ref: "#/components/schemas/Id", description: "The profile that created it; absent when that profile is gone." }
+        modifiedBy: { $ref: "#/components/schemas/Id", description: "The profile that last rotated it; absent when that profile is gone." }
+
+    ApiKeyInput:
+      type: object
+      required: [name, access]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+          description: >-
+            The new key's id, a UUIDv7 the client chose; absent, the server
+            chooses one. An id already in use answers 409.
+        name: { type: string, minLength: 1, maxLength: 100 }
+        access: { $ref: "#/components/schemas/ApiKeyAccess" }
+        expiresAt: { type: string, format: date-time, description: "Absent, it never expires. Must be in the future." }
+
+    ApiKeySecret:
+      type: object
+      required: [apiKey, secret]
+      properties:
+        apiKey: { $ref: "#/components/schemas/ApiKey" }
+        secret:
+          type: string
+          description: The bearer token, `re_` and 43 more characters. Shown once and never again.
+          examples: ["re_k7Qf2MxD9vT4hLw8ZpB3nR6yUc1eJ5sAoGiX0tKmVqE"]
+
+    ApiKeyPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ApiKey" }
         nextOffset: { type: integer }
 
     LibraryKind:
@@ -8665,8 +8818,8 @@ components:
       description: |
         Server settings. Only serverName, tasksPaused, gravatar, the
         read-ahead, the transcode limit and cache cap, the metadata source
-        and mode, and the write-only TMDB key are editable.
-      required: [serverName, tasksPaused, dataDir, port, databasePath, storage, hardware, metadata, maxTranscodes, transcodeCacheCapBytes, readAheadSeconds]
+        and mode, the write-only TMDB key and email are editable.
+      required: [serverName, tasksPaused, dataDir, port, databasePath, storage, hardware, metadata, maxTranscodes, transcodeCacheCapBytes, readAheadSeconds, email]
       properties:
         serverName: { type: string }
         tasksPaused:
@@ -8712,6 +8865,7 @@ components:
             Always present. Whether adults with a Gravatar show it as their
             picture (Account.avatarUrl). The server fetches and caches each
             picture; clients never contact gravatar.com.
+        email: { $ref: "#/components/schemas/EmailSettings" }
 
     SettingsInput:
       type: object
@@ -8751,6 +8905,53 @@ components:
         metadataMode:
           $ref: "#/components/schemas/MetadataMode"
           description: Absent keeps the setting.
+        email: { $ref: "#/components/schemas/EmailSettingsInput" }
+
+    EmailSettings:
+      type: object
+      description: >-
+        The mail server the server sends invites, password resets, friend
+        requests and profile offers through, as from serverName at `from`.
+        Mail goes only while enabled and the server has a publicUrl, which
+        its links need.
+      required: [enabled, port, encryption, passwordSet]
+      properties:
+        enabled: { type: boolean, description: Starts off. }
+        host: { type: string, description: Absent until saved. }
+        port: { type: integer, minimum: 1, maximum: 65535, description: Starts at 465. }
+        encryption: { $ref: "#/components/schemas/EmailEncryption" }
+        username: { type: string, description: Absent when none is saved; mail is then sent without signing in. }
+        passwordSet:
+          type: boolean
+          description: A password is saved; the password itself is never served.
+        from: { type: string, format: email, description: Absent until saved. }
+
+    EmailSettingsInput:
+      type: object
+      description: >-
+        Every member absent keeps its setting. Enabling, or saving while
+        enabled, needs a host and from; without them it is a bad_request
+        on email.host or email.from.
+      properties:
+        enabled: { type: boolean }
+        host: { type: string, maxLength: 253, description: A host name or address alone; empty removes it. }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        encryption: { $ref: "#/components/schemas/EmailEncryption" }
+        username: { type: string, maxLength: 256, description: Empty removes it. }
+        password:
+          type: string
+          maxLength: 256
+          description: Write-only; empty removes it. See EmailSettings.passwordSet.
+        from: { type: string, maxLength: 254, description: An email address alone; empty removes it. }
+
+    EmailEncryption:
+      type: string
+      enum: [tls, starttls]
+      description: >-
+        tls starts TLS with the first byte, as on port 465; starttls
+        upgrades a plain connection, as on 587, and a mail server that does
+        not offer it gets nothing. Mail is never sent unencrypted. Starts
+        tls.
 
     StorageFacts:
       type: object
@@ -9292,25 +9493,6 @@ components:
         Without albumId the default is title.
       enum: [title, artist, album, added, popular]
 
-    MusicLetterGroup:
-      type: string
-      enum: [albums, artists]
-
-    MusicLetterCount:
-      type: object
-      required: [letter, count]
-      properties:
-        letter: { type: string, pattern: "^[A-Z#]$" }
-        count: { type: integer, minimum: 1 }
-
-    MusicLetterCountList:
-      type: object
-      required: [items]
-      properties:
-        items:
-          type: array
-          items: { $ref: "#/components/schemas/MusicLetterCount" }
-
     SearchResult:
       type: object
       description: Each list holds at most limit matches, best first.
@@ -9343,20 +9525,6 @@ components:
         videos:
           type: array
           items: { $ref: "#/components/schemas/YouTubeVideo" }
-
-    MusicSearchResult:
-      type: object
-      required: [artists, albums, songs]
-      properties:
-        artists:
-          type: array
-          items: { $ref: "#/components/schemas/MusicArtist" }
-        albums:
-          type: array
-          items: { $ref: "#/components/schemas/MusicAlbum" }
-        songs:
-          type: array
-          items: { $ref: "#/components/schemas/MusicSong" }
 
     MusicRecentKind:
       type: string
