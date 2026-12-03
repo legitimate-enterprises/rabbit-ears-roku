@@ -373,9 +373,7 @@ sub drawShow(item as object)
         if unwatched > 0 then uiBadge(g, unwatched.ToStr() + " new", 160, 10)
         g.removeChild(m.rings[id])
         g.appendChild(m.rings[id])
-        name = "Season " + s.seasonNumber.ToStr()
-        if s.seasonNumber = 0 then name = "Specials"
-        uiLabel(m.top, name, 26, true, "text", sx, y + 317)
+        uiLabel(m.top, itemTitle(s), 26, true, "text", sx, y + 317).width = 170
         count = m.d.episodes[s.id.ToStr()].Count()
         uiLabel(m.top, count.ToStr() + " episodes", 24, false, "dim", sx, y + 351)
         seasonRow.Push(id)
@@ -392,8 +390,7 @@ sub drawEpisode(item as object)
     state = m.d.state
     uiProgress(still, 0, 354, 640, libraryResumeFraction({ item: item, state: state, video: false }))
     x = 792
-    season = uiPick(m.d.season.seasonNumber = 0, "Specials", "Season " + m.d.season.seasonNumber.ToStr())
-    uiLabel(m.top, itemTitle(m.d.show) + " · " + season, 28, true, "dim", x, 90)
+    uiLabel(m.top, itemTitle(m.d.show) + " · " + itemTitle(m.d.season), 28, true, "dim", x, 90)
     number = ""
     if item.episodeNumber <> invalid then number = item.episodeNumber.ToStr() + ". "
     top = titleLines(number + itemTitle(item), 68, x, 130, 1032)
@@ -455,7 +452,7 @@ sub onAudioChosen(event as object)
     m.audioTrackId = m.audio[event.getData()].id
     closeMenu()
     m.current = "audio"
-    reload()
+    redraw()
 end sub
 
 ' The tracks belong to the edition's file, so its audio choice goes.

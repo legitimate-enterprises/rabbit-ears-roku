@@ -22,6 +22,7 @@ sub init()
     m.keep = invalid
     m.shared = false
     m.sorts = { albums: "added", songs: "title", videos: "newest", channels: "title" }
+    m.reversed = {}
 end sub
 
 sub onParams()
@@ -33,11 +34,17 @@ sub onParams()
     ' A kid's remembered Playlists stays until the server says none is shared.
     m.shared = stored = "playlists"
     m.chip = libraryStoredView(m.top.params.kind, stored, isAdult() or m.shared)
+    ' A sort no longer offered falls back in its default direction; a stored
+    ' Oldest is Newest reversed, as on tvOS.
     for each chip in m.sorts
         stored = r.Read(sortKey(chip))
         for each s in sortsOf(chip)
-            if s[0] = stored then m.sorts[chip] = stored
+            if s[0] = stored
+                m.sorts[chip] = stored
+                m.reversed[chip] = r.Read(sortKey(chip) + ".reversed") = "true"
+            end if
         end for
+        if chip = "videos" and stored = "oldest" then m.reversed.videos = true
     end for
     m.current = m.chip
     m.bar = m.top.CreateChild("Group")
@@ -115,7 +122,7 @@ end sub
 
 sub load()
     batchStop()
-    args = { kind: m.top.params.kind, chip: m.chip, sort: m.sorts[m.chip], profileId: m.global.profileId, genres: m.genres.Count() = 0, on: m.on }
+    args = { kind: m.top.params.kind, chip: m.chip, sort: m.sorts[m.chip], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, on: m.on }
     if m.pick <> invalid then args.filterId = m.pick.id
     netLoad("media", args, "onMedia")
 end sub
@@ -166,7 +173,7 @@ function sortsOf(chip as string) as object
     sorts = {
         albums: [["added", "Recently added"], ["title", "Title"], ["artist", "Artist"], ["year", "Year"]]
         songs: [["title", "Title"], ["artist", "Artist"], ["album", "Album"], ["added", "Recently added"], ["popular", "Popular"]]
-        videos: [["newest", "Newest"], ["oldest", "Oldest"], ["title", "Title"], ["channel", "Channel"], ["length", "Length"], ["played", "Recently played"]]
+        videos: [["newest", "Newest"], ["title", "Title"], ["channel", "Channel"], ["length", "Length"], ["played", "Recently played"]]
         channels: [["title", "Title"], ["latest", "Latest video"]]
     }[chip]
     if sorts = invalid then return []
@@ -181,9 +188,15 @@ function barSorted() as string
     return m.sorts[m.chip]
 end function
 
-sub barSort(sort as string)
+function barReversed() as boolean
+    return m.reversed[m.chip] = true
+end function
+
+sub barSort(sort as string, reversed as boolean)
     m.sorts[m.chip] = sort
+    m.reversed[m.chip] = reversed
     store(sortKey(m.chip), sort)
+    store(sortKey(m.chip) + ".reversed", uiPick(reversed, "true", "false"))
     load()
 end sub
 

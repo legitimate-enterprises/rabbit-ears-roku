@@ -33,6 +33,8 @@ function answer(r as object) as object
     a = r.args
     if r.load = "grid"
         result = loadGrid(a)
+    else if r.load = "gridStates"
+        result = loadGridStates(a)
     else if r.load = "genre"
         result = loadGenre(a)
     else if r.load = "details"
@@ -214,10 +216,10 @@ end function
 ' Reads go through what is kept, with the writes still queued shown over
 ' them; a write the server answered has the next read of everything kept
 ' ask first. A queued write answers once the queue keeps it, and a
-' sign-out waits for the queue to be sent.
+' sign-out or a lock waits for the queue to be sent.
 function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
     if m.global.queue <> invalid and queueOps().DoesExist(op) then return queueSubmit({ op: op, params: params, query: query, body: body }, 10000)
-    if m.global.queue <> invalid and op = "signOut" then queueSubmit({ op: "settle" }, 30000)
+    if m.global.queue <> invalid and queueSettles(op) then queueSubmit({ op: "settle" }, 30000)
     req = apiRequest(op, params, query, body)
     req.waitMs = apiWaitMs(op, query)
     if req.method = "GET"
@@ -320,6 +322,21 @@ function decorStates(profileId as string, parentId = invalid as dynamic) as obje
     return {}
 end function
 
+' The states of the titles played last, one page, for the resume bars of a
+' details page's shelves: a title in progress is one played lately; none
+' when they fail.
+' shortcut: a shelf title in progress but not among the 200 played last
+' shows no bar; read each shelf title's state if that comes up.
+function recentStates(profileId as string) as object
+    byId = {}
+    r = send("listWatchStates", { profileId: profileId }, { limit: 200 })
+    if not r.ok then return byId
+    for each w in r.data.items
+        byId[w.itemId.ToStr()] = w
+    end for
+    return byId
+end function
+
 ' Show progress that only decorates a screen, as its badges: none when it fails.
 function decorProgress(profileId as string) as object
     r = progressById(profileId)
@@ -369,23 +386,34 @@ function loadGrid(a as object) as object
     if a.kidsOnly = true then q.AddReplace("kidsContent", true)
     items = sendAll("listItems", {}, q)
     if not items.ok then return items
-    states = statesById(a.profileId)
-    if not states.ok then return states
-    data = { items: items.data, states: states.data, progress: {}, genres: [], genreIds: invalid, favorites: {} }
-    ' Favorites only feed their filter; failing them leaves it empty.
-    favorites = sendAll("listFavorites", { profileId: a.profileId }, { kind: a.kind })
-    if favorites.ok then data.favorites = libraryFavoriteIds(favorites.data)
+    r = loadGridStates(a)
+    if not r.ok then return r
+    data = r.data
+    data.items = items.data
+    data.genreIds = invalid
     if a.genreId <> invalid
         ids = loadGenre(a)
         if not ids.ok then return ids
         data.genreIds = ids.data
     end if
+    data.genres = genresOf(items.data)
+    return done(data)
+end function
+
+' What a watch state or a favorite moves in a grid: the profile's states,
+' each show's progress and the favorites of the kind.
+function loadGridStates(a as object) as object
+    states = statesById(a.profileId)
+    if not states.ok then return states
+    data = { states: states.data, progress: {}, favorites: {} }
+    ' Favorites only feed their filter; failing them leaves it empty.
+    favorites = sendAll("listFavorites", { profileId: a.profileId }, { kind: a.kind })
+    if favorites.ok then data.favorites = libraryFavoriteIds(favorites.data)
     if a.kind = "show"
         progress = progressById(a.profileId)
         if not progress.ok then return progress
         data.progress = progress.data
     end if
-    data.genres = genresOf(items.data)
     return done(data)
 end function
 
@@ -487,7 +515,7 @@ function loadDetails(a as object) as object
     d = { item: item, credits: { cast: [], crew: [] }, favorite: favoriteOf(a.profileId, item.kind, item.id) }
     if item.kind = "movie" or item.kind = "show" then d.occasions = occasionsOf(a, item)
     if item.kind = "movie"
-        d.states = decorStates(a.profileId)
+        d.states = recentStates(a.profileId)
         decorate(d, a, item)
     else if item.kind = "episode"
         season = send("getItem", { itemId: item.parentId })
@@ -539,12 +567,11 @@ function loadDetails(a as object) as object
             d.episodes[s.id.ToStr()] = eps.data
             all.Append(eps.data)
         end for
-        ' A show's related shelves hold titles outside it.
-        parentId = item.id
-        if item.kind = "show" then parentId = invalid
-        states = statesById(a.profileId, parentId)
+        states = statesById(a.profileId, item.id)
         if not states.ok then return states
         d.states = states.data
+        ' A show's occasion shelves hold titles outside it.
+        if item.kind = "show" then d.states.Append(recentStates(a.profileId))
         d.next = invalid
         n = libraryNextEpisode(all, d.states)
         if n >= 0 then d.next = all[n]
@@ -701,8 +728,16 @@ function loadMedia(a as object) as object
     if a.sort <> invalid then q.sort = a.sort
     on = a.on
     if on = invalid then on = {}
+    reversed = a.reversed = true
+    ' Videos' Newest reversed is the server's Oldest, which pages.
+    if reversed and a.sort = "newest"
+        q.sort = "oldest"
+        reversed = false
+    end if
     max = 2000
-    if on.DoesExist("favorites") then max = 0
+    ' shortcut: the server sorts one way only, so a reversed list loads whole,
+    ' as one filtered to favorites does; a direction parameter would page it.
+    if on.DoesExist("favorites") or reversed then max = 0
     rest = invalid
     if a.kind = "music"
         if a.filterId <> invalid then q.AddReplace("genreId", a.filterId)
@@ -729,6 +764,7 @@ function loadMedia(a as object) as object
             data.items = kept.data
             data.total = kept.data.Count()
         end if
+        if reversed then data.items = libraryReversed(data.items, a.sort)
         return done(data)
     end if
     channels = sendAll("listYouTubeChannels", {}, { sort: "title" })
@@ -747,6 +783,7 @@ function loadMedia(a as object) as object
             end for
             data.total = data.items.Count()
         end if
+        if reversed then data.items = libraryReversed(data.items, a.sort)
         return done(data)
     end if
     if a.filterId <> invalid then q.AddReplace("channelId", a.filterId)
@@ -767,6 +804,7 @@ function loadMedia(a as object) as object
         data.items = kept.data
         data.total = kept.data.Count()
     end if
+    if reversed then data.items = libraryReversed(data.items, a.sort)
     return done(data)
 end function
 

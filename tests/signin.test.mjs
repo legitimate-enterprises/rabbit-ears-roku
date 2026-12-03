@@ -29,3 +29,20 @@ test("sign-in sends a credential only to a base its check chose", () => {
   }
   assert.deepEqual([...view.matchAll(/netCall\("signIn"|to: "LinkView"/g)].length, 2, "and nothing else sends one");
 });
+
+test("sign-in opens on the server chooser, then the code; the password form is the alternative", () => {
+  const view = read("../components/views/SignInView.brs");
+  assert.match(body(view, "init"), /chooser\(\)\s+end sub/);
+  assert.match(body(view, "choose"), /if m\.after <> "signin"\s+link\(\)\s+return/);
+  assert.match(body(view, "onParams"), /m\.top\.params\.password = true then form\(\)/);
+  assert.match(read("../components/views/SignInView.xml"), /<field id="params" type="assocarray" onChange="onParams" \/>/);
+  const link = read("../components/views/LinkView.brs");
+  assert.match(link, /"password", "Sign in with a password instead"/);
+  assert.match(body(link, "onKeyEvent"), /m\.top\.navigate = \{ to: "SignInView", password: true \}/);
+});
+
+test("picking a household row continues, with no Continue", () => {
+  const view = read("../components/views/SignInView.brs");
+  assert.doesNotMatch(body(view, "homes"), /confirm|Continue/);
+  assert.match(body(view, "onSelect"), /moveDevice/);
+});

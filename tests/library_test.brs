@@ -178,6 +178,23 @@ sub testSortByYearNewestFirst()
     assertEqual(ids(list), [3, 1, 2])
 end sub
 
+sub testAReversedSortRunsBackwardsWithRowsLackingItsValueStillLast()
+    items = [{ id: 1, parsedTitle: "b", parsedYear: 1995 }, { id: 2, parsedTitle: "c" }, { id: 3, parsedTitle: "a", parsedYear: 2024 }, { id: 4, parsedTitle: "d" }]
+    assertEqual(ids(librarySort(items, "title", {}, {}, true)), [4, 2, 1, 3], "Z to A")
+    assertEqual(ids(librarySort(items, "year", {}, {}, true)), [1, 3, 2, 4], "oldest first; undated last, in their order")
+    states = { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-01-01T00:00:00Z" }, "3": { watched: true, positionMs: 0, lastPlayedAt: "2025-03-01T00:00:00Z" } }
+    assertEqual(ids(librarySort(items, "watched", states, {}, true)), [1, 3, 2, 4], "least recently first; never played last")
+end sub
+
+sub testAServerSortedListReversedKeepsRowsLackingTheSortsValueLast()
+    videos = [{ id: 1, lastPlayedAt: "2025-03-01T00:00:00Z" }, { id: 2, lastPlayedAt: "2025-01-01T00:00:00Z" }, { id: 3 }, { id: 4 }]
+    assertEqual(ids(libraryReversed(videos, "played")), [2, 1, 3, 4])
+    assertEqual(ids(libraryReversed(videos, "title")), [4, 3, 2, 1], "a sort every row has a value for")
+    assertEqual(ids(libraryReversed([{ id: 1, year: 2024 }, { id: 2 }], "year")), [1, 2])
+    assertEqual(ids(libraryReversed([{ id: 1, durationMs: 9 }, { id: 2 }], "length")), [1, 2])
+    assertEqual(ids(libraryReversed([{ id: 1, lastVideoOn: "2025-01-01" }, { id: 2 }], "latest")), [1, 2])
+end sub
+
 sub testSortByLastWatchedReadsAShowsProgress()
     states = { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-01-01T00:00:00Z" } }
     progress = { "2": { showId: 2, seasons: 1, episodes: 2, unwatched: 1, inProgress: false, lastPlayedAt: "2025-03-01T00:00:00Z" } }

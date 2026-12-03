@@ -28,9 +28,18 @@ sub testSample()
     assertEqual(telemetrySample(-1, -5, 0, {}, -1), { measuredBitrate: 0, bufferMs: 0, stallCount: 0, positionMs: 0 })
 end sub
 
-sub testSampleJsonKeepsSchemaKeyCase()
-    json = FormatJson(telemetrySample(1, 2, 3, telemetryRung({ segBitrateBps: 8000000 }, ladder()), 4))
-    for each key in ["measuredBitrate", "bufferMs", "stallCount", "currentRung", "rungHeight", "rungBitrate", "positionMs"]
-        assertTrue(Instr(1, json, Chr(34) + key + Chr(34)) > 0, key)
+' A Roku stores a literal's unquoted keys in lower case, which brs does
+' not, so the body is checked from lowercased keys as well.
+sub testSampleGoesOutInTheSchemasKeyCase()
+    sample = telemetrySample(1, 2, 3, telemetryRung({ segBitrateBps: 8000000 }, ladder()), 4)
+    lowered = {}
+    for each key in sample
+        lowered.AddReplace(LCase(key), sample[key])
+    end for
+    for each s in [sample, lowered]
+        body = apiRequest("reportPlaybackThroughput", { sessionId: "s1" }, {}, s).body
+        for each key in ["measuredBitrate", "bufferMs", "stallCount", "currentRung", "rungHeight", "rungBitrate", "positionMs"]
+            assertTrue(Instr(1, body, Chr(34) + key + Chr(34)) > 0, key)
+        end for
     end for
 end sub

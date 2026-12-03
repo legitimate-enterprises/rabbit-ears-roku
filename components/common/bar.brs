@@ -119,7 +119,7 @@ sub openFilter(at as integer)
         options.Peek().rule = true
         options.Push({ label: "Clear all", id: "clear", checked: false, disabled: false })
     end if
-    barMenu("Show", false, options, at)
+    barMenu("Filter", false, options, at)
 end sub
 
 function barPickTitle() as string
@@ -143,6 +143,8 @@ sub openSort()
     for each s in barSorts()
         options.Push({ label: s[1], value: s[0], checked: s[0] = barSorted(), disabled: false })
     end for
+    options.Peek().rule = true
+    options.Push({ label: "Reverse order", id: "reverse", box: barReversed(), checked: false, disabled: false })
     barMenu("Sort by", false, options, -1)
 end sub
 
@@ -173,9 +175,14 @@ end sub
 sub onBarChosen(event as object)
     i = event.getData()
     o = m.options[i]
+    ' Another sort starts in its default direction, as on tvOS.
     if m.menuLevel = "sort"
         closeMenu()
-        barSort(o.value)
+        if o.id = "reverse"
+            barSort(barSorted(), not barReversed())
+        else
+            barSort(o.value, o.value = barSorted() and barReversed())
+        end if
         return
     end if
     if m.menuLevel = "pick"

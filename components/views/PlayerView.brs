@@ -39,6 +39,7 @@ sub init()
     m.controls = {}
     m.rings = {}
     m.video = m.top.CreateChild("Video")
+    m.video.setHttpAgent(homeStreamAgent())
     m.video.width = 1920
     m.video.height = 1080
     m.video.enableUI = false
@@ -702,7 +703,7 @@ sub drawUpNext()
     uiLabel(m.card, left, 24, false, "sub", 32, 76)
     play = uiButton(m.card, "upPlay", "Play now", "p", 0, 0)
     cancel = uiButton(m.card, "upCancel", "Cancel", "s", 0, 0)
-    auto = uiButton(m.card, "upAuto", uiPick(m.autoplay, "Autoplay", "Autoplay off"), "s", 0, 0, false, uiPick(m.autoplay, "check", ""))
+    auto = uiButton(m.card, "upAuto", "Autoplay", "s", 0, 0, false, uiPick(m.autoplay, "box-on", "box"))
     uiRow([play, cancel, auto], 32, 140, 20)
     m.controls.upPlay = play
     m.controls.upCancel = cancel
@@ -906,7 +907,7 @@ sub drawPreview()
         m.preview.visible = false
         return
     end if
-    m.hint.text = uiPick(m.scanStage > 0, "Release to stop", "OK play from here · Back cancel")
+    m.hint.text = uiPick(m.scanStage > 0, "Release to stop", "OK to play from here · Back to return")
     x = m.fill.width - 200
     m.preview.visible = true
     if m.bif = invalid

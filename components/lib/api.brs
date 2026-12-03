@@ -357,6 +357,15 @@ function apiLoadReads(name as string) as boolean
     return not { markall: true, update: true, play: true, song: true, station: true, bif: true }.DoesExist(name)
 end function
 
+' The session a load that starts one opened, from its result; invalid for
+' any other load, or when none opened.
+function apiStartedSession(name as string, r as object) as dynamic
+    if not r.ok or r.data = invalid then return invalid
+    if name = "song" then return r.data.sessionId
+    if (name = "play" or name = "station") and r.data.stream <> invalid then return r.data.stream.sessionId
+    return invalid
+end function
+
 function apiText(value as dynamic) as string
     if Type(value) = "String" or Type(value) = "roString" then return value
     return value.ToStr()

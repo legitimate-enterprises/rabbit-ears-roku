@@ -26,7 +26,7 @@ test("YouTube's filters ask listYouTubeVideos by the spec's names", () => {
 
 test("Favorites keeps only the list's own kind, from every page", () => {
   const media = body(read("../components/tasks/ApiTask.brs"), "loadMedia");
-  assert.match(media, /if on\.DoesExist\("favorites"\) then max = 0/);
+  assert.match(media, /if on\.DoesExist\("favorites"\) or reversed then max = 0/);
   assert.match(media, /favoritesOnly\(r\.data, a\.profileId, \{ albums: "album", artists: "artist", songs: "song" \}\[a\.chip\]\)/);
   assert.match(media, /favoritesOnly\(r\.data, a\.profileId, "video"\)/);
   assert.match(body(read("../components/tasks/ApiTask.brs"), "favoritesOnly"), /sendAll\("listFavorites", \{ profileId: profileId \}, \{ kind: kind \}\)/);

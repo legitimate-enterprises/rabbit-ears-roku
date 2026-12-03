@@ -16,9 +16,15 @@ sub init()
     start()
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("serverName")
+    return invalid
+end function
+
 sub start()
     m.link = invalid
-    draw("Asking the server for a code.")
+    draw("Getting a code.")
     netCall("createDeviceLink", {}, {}, { deviceName: deviceName(), platform: "roku" }, "onCreated")
 end sub
 
@@ -52,7 +58,7 @@ sub draw(status as string)
     m.rings = {}
     uiImage(m.top, "brand.png", 96, 72, 40, 40)
     brandLabel(m.top, m.global.server, 150, 74, 1674)
-    uiLabel(m.top, "Sign in with your phone", 64, true, "text", 192, 210)
+    uiLabel(m.top, "Link this Roku", 64, true, "text", 192, 210)
     steps = [openStep(), "Sign in as an adult in your household", "Enter this code"]
     for i = 0 to 2
         y = 330 + i * 76
@@ -80,7 +86,7 @@ sub draw(status as string)
     end if
     m.status = uiLabel(m.top, status, 26, false, "dim", 96, 962)
     m.controls.again = uiButton(m.top, "again", "Get a new code", "s", 0, 0, true)
-    m.controls.password = uiButton(m.top, "password", "Use a password instead", "s", 0, 0, true)
+    m.controls.password = uiButton(m.top, "password", "Sign in with a password instead", "s", 0, 0, true)
     w = m.controls.again.boundingRect().width + 24 + m.controls.password.boundingRect().width
     uiRow([m.controls.again, m.controls.password], 1920 - 96 - w, 952, 24)
     m.layout = [["again", "password"]]
@@ -157,7 +163,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "OK" or key = "back"
         stopTimers()
-        m.top.navigate = { to: "SignInView" }
+        if key = "OK" then m.top.navigate = { to: "SignInView", password: true } else m.top.navigate = { to: "SignInView" }
         return true
     end if
     return uiArrow(key)

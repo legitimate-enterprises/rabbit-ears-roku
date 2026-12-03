@@ -37,16 +37,16 @@ end function
 ' kind, takes the place of that row's detail.
 function profilePreferences(section as string, p as object, errors = {} as object) as object
     if section = "Browsing"
-        rows = [{ key: "hideKidsContent", label: "Hide kids' content", detail: "Leave kids' titles out of what you browse", box: p.hides, rule: true, under: "Home · after Resume", checked: false, disabled: false }]
+        rows = [{ key: "hideKidsContent", label: "Hide kids' content", detail: "Movies, shows and YouTube channels for kids stay out of your browsing.", box: p.hides, rule: true, under: "Home · after Resume", checked: false, disabled: false }]
         rows.Append(profileHomeRows(p.homeRows, errors))
     else if section = "Playback"
         rows = [
-            { key: "skipForwardSeconds", label: "Skip forward", detail: "How far Right moves", verdict: p.skips.forward.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
-            { key: "skipBackSeconds", label: "Skip back", detail: "How far Left and Instant Replay move", verdict: p.skips.back.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
+            { key: "skipForwardSeconds", label: "Skip forward", detail: "How far a click right on the remote jumps.", verdict: p.skips.forward.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
+            { key: "skipBackSeconds", label: "Skip back", detail: "How far a click left or Instant Replay jumps.", verdict: p.skips.back.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
         ]
     else
-        rows = [{ key: "remember", label: "Remember profile", detail: "Start as the last profile, not Who's watching", box: p.remember.remember, checked: false, disabled: false }]
-        if p.remember.remember then rows.Push({ key: "skipPin", label: "Skip PIN", detail: "Start without asking for its PIN", box: p.remember.skipPin, checked: false, disabled: false })
+        rows = [{ key: "remember", label: "Remember profile", detail: "Open as the last profile used on this Roku, without Who's watching.", box: p.remember.remember, checked: false, disabled: false }]
+        if p.remember.remember then rows.Push({ key: "skipPin", label: "Skip PIN", detail: "Don't ask for that profile's PIN when Rabbit Ears opens.", box: p.remember.skipPin, checked: false, disabled: false })
     end if
     for each row in rows
         if errors[row.label] <> invalid then row.Append({ detail: errors[row.label], detailTone: "accent" })

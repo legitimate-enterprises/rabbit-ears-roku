@@ -1,11 +1,11 @@
 ' Draws the MusicPlayer's now and follows it; Back returns to where it was
-' opened. Play/pause toggles, rewind and fast forward change track, and
-' left and right on the seek bar seek; Favorite stars the song; Stop clears
-' the queue; the options key (*) swaps the art for the song's file details
-' and back. Right from Stop goes to Up next, whose rows play when selected
-' and leave it on *, and whose Clear empties it. A station has only Stop
-' and a read-only Up next; off air it shows the station's name and when it
-' is back, and Back stops it.
+' opened. Play/pause, or OK on the bar, toggles; left and right on the
+' bar, and rewind and fast forward, change track; Favorite stars the song;
+' Stop clears the queue; the options key (*) swaps the art for the song's
+' file details and back. Right from Stop goes to Up next, whose rows play
+' when selected and leave it on *, and whose Clear empties it. A station has
+' only Stop and a read-only Up next; off air it shows the station's name and
+' when it is back, and Back stops it.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.music = m.global.music
@@ -146,7 +146,7 @@ sub draw()
         m.controls.seek = m.knob
         m.rings.seek = uiImage(m.knob, "disc-ring.png", -24, -20, 48, 48, uiColor("accent"))
         m.rings.seek.visible = false
-        uiLabel(m.top, "Play/pause on the remote. Rewind and fast forward change track; left and right seek.", 26, false, "sub", 96, 824)
+        uiLabel(m.top, "Press left or right to change track", 26, false, "sub", 96, 824)
     end if
     m.hint = uiLabel(m.top, "", 26, false, "sub", 96, 864)
     upNext(now.upNext, now.station <> invalid)
@@ -326,9 +326,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if m.current = "seek" and (key = "left" or key = "right")
-        by = 10
-        if key = "left" then by = -10
-        m.music.command = { op: "seek", by: by }
+        m.music.command = { op: uiPick(key = "left", "previous", "next") }
         return true
     end if
     return listArrow(key)

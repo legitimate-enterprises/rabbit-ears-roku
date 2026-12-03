@@ -22,12 +22,18 @@ sub init()
     m.shared = false
     m.grid = invalid
     m.listed = ""
+    m.stale = false
     m.data = { states: {}, progress: {}, genres: [], favorites: {} }
+    m.top.observeField("visible", "onVisible")
 end sub
 
 sub onParams()
     m.sortKey = librarySortKey(m.top.params.kind, m.global.profileId, "library")
-    m.sort = libraryStoredSort(CreateObject("roRegistrySection", "RabbitEars").Read(m.sortKey))
+    r = CreateObject("roRegistrySection", "RabbitEars")
+    stored = r.Read(m.sortKey)
+    m.sort = libraryStoredSort(stored)
+    ' A sort no longer offered falls back in its default direction.
+    m.reversed = (m.sort = stored and r.Read(m.sortKey + ".reversed") = "true")
     m.x = 96
     m.columns = 7
     makeGrid(false)
@@ -37,21 +43,27 @@ sub onParams()
     drawBar()
     m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300)
     m.global.observeFieldScoped("stateVersion", "onListingVersion")
+    m.global.observeFieldScoped("libraryVersion", "onListingVersion")
     m.global.observeFieldScoped("stationVersion", "onListingVersion")
     m.global.observeFieldScoped("playlistVersion", "onListingVersion")
     load()
     loadShared()
 end sub
 
-' The stations or playlists showing load again as the server says they
-' changed; a view the router dropped stops listening.
+' The titles load again as a scan changes the library, their states as
+' watch states change, and the stations or playlists showing as the server
+' says they changed; a view the router dropped stops listening.
 sub onListingVersion(event as object)
     if uiDetached()
         m.global.unobserveFieldScoped(event.getField())
         return
     end if
-    if event.getField() = "stateVersion"
+    if event.getField() = "libraryVersion"
         load()
+        return
+    end if
+    if event.getField() = "stateVersion"
+        reloadStates()
         return
     end if
     if m.view = "stations" and event.getField() = "stationVersion" then loadStations()
@@ -97,6 +109,26 @@ sub load()
     end if
     netLoad("grid", args, "onGrid")
     if m.view = "stations" then loadStations()
+end sub
+
+' Only the grid on screen reads its states again; a hidden one does once
+' shown. A reload after playback refreshes what the stations have on, too.
+sub reloadStates()
+    m.stale = not m.top.visible
+    if m.stale then return
+    netLoad("gridStates", { kind: m.top.params.kind, profileId: m.global.profileId }, "onGridStates")
+    if m.view = "stations" then loadStations()
+end sub
+
+sub onVisible()
+    if m.top.visible and m.stale then reloadStates()
+end sub
+
+sub onGridStates(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.data.Append(r.data)
+    if m.view = "library" then refill()
 end sub
 
 ' Whether the filters need the titles loaded the other way: an adult who
@@ -161,10 +193,16 @@ function barSorted() as string
     return m.sort
 end function
 
-sub barSort(sort as string)
+function barReversed() as boolean
+    return m.reversed
+end function
+
+sub barSort(sort as string, reversed as boolean)
     m.sort = sort
+    m.reversed = reversed
     r = CreateObject("roRegistrySection", "RabbitEars")
     r.Write(m.sortKey, m.sort)
+    r.Write(m.sortKey + ".reversed", uiPick(reversed, "true", "false"))
     r.Flush()
     fill()
 end sub
@@ -193,21 +231,22 @@ sub onGrid(event as object)
         drawBar()
         return
     end if
-    ' A library opens on its first poster; a reload after playback keeps
-    ' the same title in focus while it stays listed.
-    was = invalid
-    at = m.grid.itemFocused
-    if m.grid.content = invalid
-        m.current = "grid"
-    else if at >= 0 and at < m.items.Count()
-        was = m.items[at].id
-    end if
+    ' A library opens on its first poster.
+    if m.grid.content = invalid then m.current = "grid"
     m.data = r.data
     m.kidsOnly = m.asked
     if not m.asked then m.count = r.data.items.Count()
     m.genreIds = r.data.genreIds
     m.genreOf = m.askedGenre
     m.all = r.data.items
+    refill()
+end sub
+
+' A reload keeps the same title in focus while it stays listed.
+sub refill()
+    was = invalid
+    at = m.grid.itemFocused
+    if m.grid.content <> invalid and at >= 0 and at < m.items.Count() then was = m.items[at].id
     fill()
     for i = 0 to m.items.Count() - 1
         if m.items[i].id = was then m.grid.jumpToItem = i
@@ -230,7 +269,7 @@ sub fill()
         end for
         list = kept
     end if
-    list = librarySort(list, m.sort, m.data.states, m.data.progress)
+    list = librarySort(list, m.sort, m.data.states, m.data.progress, m.reversed)
     m.items = list
     m.note = formatCountOf(list.Count(), m.top.params.kind)
     if barOn() and m.count <> invalid then m.note = formatCountOfAll(list.Count(), m.count, m.top.params.kind, false)

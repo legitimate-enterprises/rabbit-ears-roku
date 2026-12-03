@@ -21,8 +21,8 @@ sub netRun(request as object, handler as string)
     m.netTasks[handler] = task
 end sub
 
-' The handler no longer receives the response of a call in flight, and a
-' read load in flight is stopped.
+' The handler no longer receives the response of a call in flight, a read
+' load in flight is stopped, and the session a playback load opens is ended.
 sub netDrop(handler as string)
     if m.netTasks = invalid then m.netTasks = {}
     old = m.netTasks[handler]
@@ -30,5 +30,16 @@ sub netDrop(handler as string)
     old.unobserveFieldScoped("response")
     ' A superseded read stops, or the loads pile up on a low-memory device.
     name = old.request.load
-    if name <> invalid and apiLoadReads(name) then old.control = "stop"
+    if name = invalid then return
+    if apiLoadReads(name) then old.control = "stop"
+    ' One that starts a session still opens it on the server, which then ends.
+    if name = "play" or name = "song" or name = "station" then old.observeFieldScoped("response", "netEndDropped")
+end sub
+
+sub netEndDropped(event as object)
+    id = apiStartedSession(event.getRoSGNode().request.load, event.getData())
+    if id <> invalid then netCall("endPlayback", { sessionId: id }, {}, invalid, "netEnded")
+end sub
+
+sub netEnded()
 end sub

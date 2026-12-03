@@ -27,6 +27,7 @@ sub init()
     m.tuning = false
     m.onAir = invalid
     m.audio = m.top.CreateChild("Audio")
+    m.audio.setHttpAgent(homeStreamAgent())
     m.audio.observeFieldScoped("state", "onState")
     m.audio.observeFieldScoped("position", "onPosition")
     m.audio.observeFieldScoped("duration", "onPosition")
@@ -90,11 +91,6 @@ sub onCommand(event as object)
             return
         end if
         jump(musicAdvance(m.index, m.queue.Count(), m.repeat, stepBy))
-    else if c.op = "seek"
-        at = m.audio.position + c.by
-        if at < 0 then at = 0
-        if m.audio.duration > 0 and at > m.audio.duration then at = m.audio.duration - 1
-        m.audio.seek = at
     else if c.op = "shuffle"
         reorder(not m.shuffle)
     else if c.op = "repeat"

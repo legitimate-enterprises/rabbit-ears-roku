@@ -11,7 +11,6 @@ function telemetryRung(segment as dynamic, rungs as object) as object
     for i = 0 to rungs.Count() - 1
         if best < 0 or Abs(rungs[i].bitrate - bps) < Abs(rungs[best].bitrate - bps) then best = i
     end for
-    ' AddReplace keeps the key's case in the JSON body; dot assignment would lowercase it.
     if best >= 0
         r.AddReplace("currentRung", best)
         r.AddReplace("rungHeight", rungs[best].height)
