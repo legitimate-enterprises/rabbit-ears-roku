@@ -16,16 +16,23 @@ end sub
 
 ' What Preferences shows from: the profile's settings and this device's.
 function prefs(hides as boolean, forward as integer, back as integer, remember as boolean, skipPin as boolean) as object
-    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows() }
+    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250" }
 end function
 
 sub testPreferencesAreBrowsingPlaybackAndThisRokuEachSayingItsSetting()
     rows = profileSections(prefs(true, 30, 10, false, false))
-    assertEqual(labels(rows), ["Browsing", "Playback", "This Roku"])
+    assertEqual(labels(rows), ["Browsing", "Playback", "This Roku", "What's new"])
     assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content hidden", "30 s ahead, 10 s back", "Remember profile off"])
     assertEqual([rows[0].more, rows[1].more, rows[2].more], [true, true, true], "each opens its settings")
     rows = profileSections(prefs(false, 10, 60, true, false))
     assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content shown", "10 s ahead, 60 s back", "Remember profile on"])
+end sub
+
+sub testWhatsNewIsLastWithTheInstalledVersionAndNoSettings()
+    p = prefs(false, 10, 10, false, false)
+    row = profileSections(p)[3]
+    assertEqual([row.label, row.verdict, row.tone, row.more], ["What's new", "1.0.250", "dim", true])
+    assertEqual(profilePreferences("What's new", p), [])
 end sub
 
 sub testBrowsingIsHideKidsContentOverHomesRows()

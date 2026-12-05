@@ -5,13 +5,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
 const lib = readdirSync(join(root, "components/lib")).map((f) => join(root, "components/lib", f));
 const out = join(root, "build/tests");
 mkdirSync(out, { recursive: true });
+// pkg:/ is the working directory, which holds the changelog as the package does.
+copyFileSync(join(root, "changelog-roku.json"), join(out, "changelog-roku.json"));
 
 for (const file of readdirSync(join(root, "tests")).filter((f) => f.endsWith("_test.brs"))) {
   test(file, () => {

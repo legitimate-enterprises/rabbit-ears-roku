@@ -1,9 +1,10 @@
 ' Laid out as Roku's own Settings: a column of rows on the left and,
 ' dimmed on the right, what the focused row opens. Right or OK moves a
 ' level in, sliding the panels left: the sections, a section's settings,
-' then a skip amount's choices or a Home row's actions. Left or Back moves
-' a level out, and Back from the sections leaves. OK on a box toggles it;
-' a choice saves and its list stays open.
+' then a skip amount's choices or a Home row's actions; What's new opens
+' a view of its own. Left or Back moves a level out, and Back from the
+' sections leaves. OK on a box toggles it; a choice saves and its list
+' stays open.
 sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("hideVersion", "onHideVersion")
@@ -47,7 +48,7 @@ sub draw()
     m.profile = profileActive(m.global.me, m.global.profileId)
     homeRows = m.profile.homeRows
     if homeRows = invalid then homeRows = []
-    m.p = { hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows }
+    m.p = { hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion() }
     sections = profileSections(m.p)
     crumbs = ["Preferences"]
     if m.level = 0
@@ -137,10 +138,13 @@ sub onLeftFocused(event as object)
     drawRight()
 end sub
 
-' A section opens its settings and a setting its list, the list focused
-' on its checked choice, else its first.
+' A section opens its settings, What's new its own view, and a setting its
+' list, the list focused on its checked choice, else its first.
 sub enter()
-    if m.level = 0
+    if m.level = 0 and m.rows[m.sectionAt].label = "What's new"
+        m.top.navigate = { to: "details", view: "WhatsNewView" }
+        return
+    else if m.level = 0
         m.level = 1
         m.rowAt = 0
     else if m.level = 1 and profileChoices(m.rows[m.rowAt], m.p).Count() > 0

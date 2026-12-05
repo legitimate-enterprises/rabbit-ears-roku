@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 SOURCE=manifest
 # What ships.
-PATHS="manifest source components scripts/images.mjs"
+PATHS="manifest source components changelog-roku.json scripts/images.mjs"
 
 die() { echo "error: $*" >&2; exit 1; }
 

@@ -123,6 +123,15 @@ test("a tag on origin/main, or only changes outside the app since one, is nothin
     assert.match(cut(dir).out, /^7\.2\.4 is ready: v7\.2\.4\n/);
   }));
 
+test("a changelog entry alone ships, as the app shows it", () =>
+  withOrigin((dir, push) => {
+    commit(dir, "source/main.brs", "a");
+    git(dir, "tag", "v7.2.2");
+    commit(dir, "changelog-roku.json", "[]\n");
+    push();
+    assert.match(cut(dir).out, /^7\.2\.3 is ready: v7\.2\.3\n/);
+  }));
+
 test("a version below the newest release is refused until the owner raises M.m", () =>
   withOrigin((dir, push) => {
     git(dir, "tag", "v8.0.1");

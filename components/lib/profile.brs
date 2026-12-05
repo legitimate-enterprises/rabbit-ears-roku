@@ -15,9 +15,10 @@ function profileActive(who as object, profileId as string) as object
     return who.account
 end function
 
-' Preferences' sections as OptionMenu rows, each saying what it is set to.
-' p is { hides, skips { forward, back } in seconds, remember { remember,
-' skipPin }, homeRows }: the profile's settings and this device's.
+' Preferences' sections as OptionMenu rows, each saying what it is set to,
+' then What's new with the installed version. p is { hides, skips {
+' forward, back } in seconds, remember { remember, skipPin }, homeRows,
+' version }: the profile's settings, this device's, and the app's.
 function profileSections(p as object) as object
     kids = "Kids' content shown"
     if p.hides then kids = "Kids' content hidden"
@@ -27,14 +28,16 @@ function profileSections(p as object) as object
         { label: "Browsing", detail: kids, more: true, checked: false, disabled: false }
         { label: "Playback", detail: p.skips.forward.ToStr() + " s ahead, " + p.skips.back.ToStr() + " s back", more: true, checked: false, disabled: false }
         { label: "This Roku", detail: remember, more: true, checked: false, disabled: false }
+        { label: "What's new", verdict: p.version, tone: "dim", more: true, checked: false, disabled: false }
     ]
 end function
 
 ' A section's settings as OptionMenu rows, each with the key it saves by:
 ' Browsing's Hide kids' content over Home's rows, Playback's skip amounts,
-' and This Roku's Remember profile with Skip PIN under it while it is on.
-' errors, why a row last failed to save by its label or a Home row's by its
-' kind, takes the place of that row's detail.
+' and This Roku's Remember profile with Skip PIN under it while it is on;
+' What's new has none, opening a view of its own. errors, why a row last
+' failed to save by its label or a Home row's by its kind, takes the place
+' of that row's detail.
 function profilePreferences(section as string, p as object, errors = {} as object) as object
     if section = "Browsing"
         rows = [{ key: "hideKidsContent", label: "Hide kids' content", detail: "Movies, shows and YouTube channels for kids stay out of your browsing.", box: p.hides, rule: true, under: "Home · after Resume", checked: false, disabled: false }]
@@ -44,9 +47,11 @@ function profilePreferences(section as string, p as object, errors = {} as objec
             { key: "skipForwardSeconds", label: "Skip forward", detail: "How far a click right on the remote jumps.", verdict: p.skips.forward.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
             { key: "skipBackSeconds", label: "Skip back", detail: "How far a click left or Instant Replay jumps.", verdict: p.skips.back.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
         ]
-    else
+    else if section = "This Roku"
         rows = [{ key: "remember", label: "Remember profile", detail: "Open as the last profile used on this Roku, without Who's watching.", box: p.remember.remember, checked: false, disabled: false }]
         if p.remember.remember then rows.Push({ key: "skipPin", label: "Skip PIN", detail: "Don't ask for that profile's PIN when Rabbit Ears opens.", box: p.remember.skipPin, checked: false, disabled: false })
+    else
+        return []
     end if
     for each row in rows
         if errors[row.label] <> invalid then row.Append({ detail: errors[row.label], detailTone: "accent" })

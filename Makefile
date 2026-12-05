@@ -24,7 +24,7 @@ build/manifest:
 build: generate build/manifest ## Validate with bsc and zip the app into build/rabbit-ears.zip
 	npx bsc --project bsconfig.json --create-package=false --copy-to-staging=false
 	rm -f build/rabbit-ears.zip
-	zip -qr build/rabbit-ears.zip source components -x '*.DS_Store'
+	zip -qr build/rabbit-ears.zip source components changelog-roku.json -x '*.DS_Store'
 	cd build && zip -qr rabbit-ears.zip manifest images
 
 run: ## Sideload the package to ROKU_HOST with ROKU_PASSWORD

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What's new, from Preferences: each change to the app under its date, newest first, scrolling with up and down. -->
+<component name="WhatsNewView" extends="Group">
+    <script type="text/brightscript" uri="WhatsNewView.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/changelog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
+    <interface>
+        <field id="params" type="assocarray" />
+        <field id="navigate" type="assocarray" alwaysNotify="true" />
+    </interface>
+</component>
