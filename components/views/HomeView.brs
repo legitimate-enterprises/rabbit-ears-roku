@@ -81,6 +81,8 @@ end sub
 ' Built whole on every load; focus returns to the control that had it.
 sub onHome(event as object)
     r = event.getData()
+    ' The launch's splash waits on this answer, drawn below before any frame shows it.
+    m.global.homeLoaded = true
     ' Read before the redraw removes the focused control.
     focused = m.top.isInFocusChain()
     ' A reload keeps the tile in focus while its row stays listed.

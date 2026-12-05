@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Covers a launch until the screen beneath is ready: the logo where Roku's splash image left it, the server, and the work under way. -->
+<component name="LaunchSplash" extends="Group">
+    <script type="text/brightscript" uri="LaunchSplash.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/launch.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
+    <interface>
+        <!-- The stages the launch expects to run, set as it goes up; none for a bare splash. -->
+        <field id="stages" type="array" onChange="onStages" />
+        <!-- A stage whose work has started, as launchBegin takes it. -->
+        <field id="begin" type="string" alwaysNotify="true" onChange="onBegin" />
+        <!-- The launch has reached the screen it opens on. -->
+        <field id="handOff" type="boolean" alwaysNotify="true" onChange="onHandOff" />
+        <!-- Set as the splash starts to fade out: keys belong to the screen beneath from then. -->
+        <field id="lifted" type="boolean" />
+    </interface>
+</component>

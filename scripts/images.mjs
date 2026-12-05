@@ -46,6 +46,9 @@ const card = (w, h, size) => {
   });
 };
 
+// The glyph alone, in accent on clear, `size` pixels square.
+const mark = (size) => image(size, size, (x, y) => [ACCENT, cover(glyph(x / (size / 24), y / (size / 24)) * (size / 24))]);
+
 // A white shape inside a 1-pixel 9-patch border whose black top and left
 // marks make the middle row and column stretch.
 function ninePatch(size, alpha) {
@@ -172,7 +175,9 @@ const files = {
   "splash_fhd.png": card(1920, 1080, 240),
   "splash_hd.png": card(1280, 720, 160),
   "splash_sd.png": card(720, 480, 108),
-  "brand.png": image(brandSize, brandSize, (x, y) => [ACCENT, cover(glyph(x / (brandSize / 24), y / (brandSize / 24)) * (brandSize / 24))]),
+  "brand.png": mark(brandSize),
+  // The launch splash's logo, which lands where splash_fhd.png draws it.
+  "logo.png": mark(240),
   "fill12.9.png": fill(12),
   "fill14.9.png": fill(14),
   "fill16.9.png": fill(16),
@@ -190,6 +195,9 @@ const files = {
   "box-on.png": icon(52, (x, y) => Math.max(box(x, y, 12, 12, 9, 9, 3), -Math.min(segment(x, y, 7.5, 12, 10.5, 15, 1.25), segment(x, y, 10.5, 15, 16.5, 9, 1.25)))),
   "lock.png": icon(64, (x, y) =>
     Math.min(box(x, y, 12, 16, 7, 5, 2), Math.abs(Math.hypot(x - 12, y - 7) - 4) - 1.1 + (y > 11 ? 99 : 0), segment(x, y, 8, 7, 8, 11, 1.1), segment(x, y, 16, 7, 16, 11, 1.1)),
+  ),
+  "lock-open.png": icon(64, (x, y) =>
+    Math.min(box(x, y, 12, 16, 7, 5, 2), y <= 5.5 ? Math.abs(Math.hypot(x - 12, y - 5.5) - 4) - 1.1 : 99, segment(x, y, 8, 5.5, 8, 11, 1.1), segment(x, y, 16, 5.5, 16, 8, 1.1)),
   ),
   "subtitles.png": icon(52, (x, y) =>
     Math.min(Math.abs(box(x, y, 12, 12, 9, 7, 2)) - 1, lines(x, y, [[7, 13, 13, 13], [15, 13, 17, 13], [7, 16, 9, 16], [11, 16, 17, 16]])),
@@ -229,6 +237,12 @@ const files = {
   // A vertical fade from clear to the ground color, stretched over artwork.
   "fade.png": image(1, 256, (x, y) => [GROUND, y / 256]),
   "disc-ring.png": disc(220, 5),
+  // A launch row's mark: its ring, and the half of it that turns while the row is current.
+  "mark-ring.png": disc(28, 2),
+  "mark-arc.png": image(28, 28, (x, y) => {
+    const dist = Math.hypot(x - 14, y - 14) - 14;
+    return [WHITE, (cover(dist) - cover(dist + 2)) * Math.max(0, Math.min(1, y - 14))];
+  }),
   // An occasion's wash glow at sharpness 0, 35 and 70, white with OccasionWash's falloff along
   // the radius, which its screen scales, tints with blendColor and fades to the glow's opacity.
   ...Object.fromEntries([0, 35, 70].map((sharpness) => [`glow${sharpness}.png`, glow(512, sharpness / 100)])),

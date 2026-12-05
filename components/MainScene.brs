@@ -17,6 +17,9 @@ sub init()
     ' The last local check, as lib/home.brs reads it.
     m.global.addFields({ home: { url: "", at: 0 } })
     m.global.observeFieldScoped("cacheVersion", "onCached")
+    ' HomeView says each answer of the server's Home as it draws it.
+    m.global.addField("homeLoaded", "boolean", true)
+    m.global.observeFieldScoped("homeLoaded", "onHomeLoaded")
     ' An ApiTask sets clientError to an error to report.
     m.global.addField("clientError", "assocarray", true)
     m.global.observeFieldScoped("clientError", "onClientError")
@@ -47,11 +50,33 @@ sub init()
     m.discovery = CreateObject("roSGNode", "DiscoveryTask")
     m.discovery.observeFieldScoped("servers", "onServers")
     m.discovery.control = "run"
+    ' The views go under the launch's splash, which holds focus until it lifts.
+    m.screens = m.top.CreateChild("Group")
+    m.splash = m.top.CreateChild("LaunchSplash")
+    m.splash.observeFieldScoped("lifted", "onLifted")
+    m.splash.setFocus(true)
+    m.unreached = false
     if s.token = ""
         root("SignInView", {})
     else
+        m.splash.stages = ["account", "home"]
+        m.splash.begin = "account"
         netCall("getMe", {}, {}, invalid, "onMe")
     end if
+end sub
+
+' The views pushed under it take focus, and say their beacons, only now.
+sub onLifted()
+    m.splash = invalid
+    for each v in m.stack
+        beacons(v.subtype())
+    end for
+    if m.stack.Count() > 0 then m.stack.Peek().setFocus(true)
+    if m.unreached then cantReach()
+end sub
+
+sub onHomeLoaded()
+    if m.splash <> invalid then m.splash.handOff = true
 end sub
 
 ' A server counts as on this network once it answered discovery here, and
@@ -74,21 +99,31 @@ sub onMe(event as object)
         else if start.go = "pin"
             pick({ pinFor: start.profile })
         else if start.go = "unlock"
+            if m.splash <> invalid then m.splash.begin = "profile"
             netCall("unlockProfile", { profileId: start.profile.id }, {}, {}, "onRemembered")
         else
             home()
         end if
     else if apiSignedOut(r)
         forgotten()
+    else if m.splash <> invalid
+        ' Asked once the splash has lifted, over the scene's ground.
+        m.unreached = true
+        m.splash.handOff = true
     else
-        d = CreateObject("roSGNode", "StandardMessageDialog")
-        d.title = "Can't reach your server"
-        d.message = [serverShown(m.global.server)]
-        d.buttons = ["Try again", "Sign out"]
-        d.observeFieldScoped("buttonSelected", "onRetry")
-        m.top.dialog = d
-        beacons("StandardMessageDialog")
+        cantReach()
     end if
+end sub
+
+sub cantReach()
+    m.unreached = false
+    d = CreateObject("roSGNode", "StandardMessageDialog")
+    d.title = "Can't reach your server"
+    d.message = [serverShown(m.global.server)]
+    d.buttons = ["Try again", "Sign out"]
+    d.observeFieldScoped("buttonSelected", "onRetry")
+    m.top.dialog = d
+    beacons("StandardMessageDialog")
 end sub
 
 sub onRemembered(event as object)
@@ -303,8 +338,9 @@ sub push(name as string, params as object)
     if name = "player" then m.global.music.command = { op: "stop" }
     v = make(name, params)
     if m.stack.Count() > 0 then m.stack.Peek().visible = false
-    m.top.appendChild(v)
+    m.screens.appendChild(v)
     m.stack.Push(v)
+    if m.splash <> invalid then return
     v.setFocus(true)
     beacons(name)
 end sub
@@ -334,7 +370,7 @@ sub drop(v as object)
     v.unobserveFieldScoped("navigate")
     held = v.callFunc("close")
     if held <> invalid then release(held)
-    m.top.removeChild(v)
+    m.screens.removeChild(v)
 end sub
 
 sub root(name as string, params as object)
@@ -345,6 +381,9 @@ sub root(name as string, params as object)
     m.stack = []
     push(name, params)
     if name = "TabsView" then follow()
+    ' Home's own answer hands the launch off; any other view is where it ends.
+    if m.splash = invalid then return
+    if name = "TabsView" then m.splash.begin = "home" else m.splash.handOff = true
 end sub
 
 ' Back climbs one level; at the bottom of the stack it leaves the app.
