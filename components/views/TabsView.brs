@@ -99,9 +99,10 @@ sub drawBar()
     markBar()
 end sub
 
+' The ring leaves with focus, as to the Join banner.
 sub markBar()
     for i = 0 to m.tabNodes.Count() - 1
-        m.tabNodes[i].visible = m.onBar and i = m.barIndex
+        m.tabNodes[i].visible = m.onBar and i = m.barIndex and m.top.isInFocusChain()
     end for
 end sub
 
@@ -150,6 +151,7 @@ sub focusBar()
 end sub
 
 sub onFocus()
+    markBar()
     if not m.top.hasFocus() then return
     if m.homeShown <> invalid
         preferencesClosed()
@@ -254,7 +256,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
             focusPage()
             return true
         else
-            return key = "up"
+            ' Up goes on to the Join banner above the bar.
+            return false
         end if
         if m.barIndex < m.tabs.Count() then show(m.barIndex)
         markBar()

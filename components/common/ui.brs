@@ -279,9 +279,8 @@ sub uiBadge(parent as object, text as string, right as integer, y as integer)
     l.translation = [right - w + 12, y]
 end sub
 
-' A pill that is no control, as Waiting for someone to join and In sync
-' with Helga: tone is a uiColor name, icon an image name or "dot". Its
-' label is the third child.
+' A pill that is no control, as In sync with Helga: tone is a uiColor
+' name, icon an image name or "dot". Its label is the third child.
 function uiChip(parent as object, text as string, tone as string, icon as string, h as integer, size as integer) as object
     g = parent.CreateChild("Group")
     color = uiColor(tone)

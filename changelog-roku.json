@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "date": "2026-12-06",
+    "changes": [
+      "Watch Together is now a lobby for any number of people: anyone can join at any time, and it starts when someone presses play.",
+      "A banner at the top of every screen shows a Watch Together you can join; press Up to reach Join or Dismiss.",
+      "Backing out of the player while others are still watching asks whether to keep watching, leave, or end it for all."
+    ]
+  }
+]

@@ -14,6 +14,14 @@ sub draw()
     clip = m.top.CreateChild("Group")
     m.rows = clip.CreateChild("Group")
     y = 12
+    if m.top.title <> ""
+        uiLabel(m.rows, m.top.title, 32, true, "text", 30, y + 16)
+        y = y + 64
+    end if
+    if m.top.message <> ""
+        l = uiLabel(m.rows, m.top.message, 26, false, "sub", 30, y, w - 60)
+        y = y + Int(l.boundingRect().height) + 20
+    end if
     if m.top.heading <> "" and m.top.back
         uiImage(m.rows, "chevron-left.png", 22, y + 6, 32, 32, uiColor("accent"))
         uiLabel(m.rows, m.top.heading, 26, true, "accent", 58, y + 4)
@@ -41,10 +49,12 @@ sub draw()
             uiImage(row, "chevron-right.png", w - 24 - 18 - 26, 25, 26, 26, uiColor("dim"))
             right = 18 + 34
         end if
+        labelTone = "text"
+        if o.labelTone <> invalid then labelTone = o.labelTone
         if o.detail = invalid or o.detail = ""
-            uiLabel(row, o.label, 26, true, "text", 62, 22)
+            uiLabel(row, o.label, 26, true, labelTone, 62, 22)
         else
-            uiLabel(row, o.label, 26, true, "text", 62, 8)
+            uiLabel(row, o.label, 26, true, labelTone, 62, 8)
             tone = "sub"
             if o.detailTone <> invalid then tone = o.detailTone
             uiLabel(row, o.detail, 24, false, tone, 62, 40)

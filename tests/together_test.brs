@@ -1,57 +1,132 @@
-' Fixtures follow the WatchTogether schema: Helga (account 2) hosts on her
-' iPhone, Joan (account 1) is this TV's profile.
+' Fixtures follow the WatchTogether schema: Helga (account 2) opened it on
+' her iPhone, Joan (account 1) is this TV's profile.
 function helga() as object
-    return { accountId: uid(2), name: "Helga", role: "host", deviceName: "iPhone", platform: "ios", present: true }
+    return { accountId: uid(2), name: "Helga", deviceName: "iPhone", platform: "ios", present: true, thisDevice: false }
 end function
 
 function joan() as object
-    return { accountId: uid(1), name: "Joan", role: "guest", deviceName: "Living room", platform: "roku", present: true }
+    return { accountId: uid(1), name: "Joan", deviceName: "Living room", platform: "roku", present: true, thisDevice: true }
+end function
+
+function jason() as object
+    return { accountId: uid(3), name: "Jason", deviceName: "Pixel", platform: "android", present: true, thisDevice: false }
+end function
+
+function wren() as object
+    return { accountId: uid(4), name: "Wren", deviceName: "Mac", platform: "macos", present: true, thisDevice: false }
 end function
 
 function together(status as string, members as object, playing = false as boolean, positionMs = 0 as integer) as object
-    ' In effect from the moment it arrives.
-    return { id: uid(7), itemId: uid(41), status: status, members: members, joinMsLeft: 252000, playing: playing, positionMs: positionMs, version: 3, serverTimeMs: 1000, effectiveAtMs: 1000, effectivePositionMs: positionMs }
+    ' In effect from the moment it arrives; started once it plays.
+    return { id: uid(7), itemId: uid(41), kind: "movie", title: "Dune", status: status, started: playing, members: members, playing: playing, positionMs: positionMs, version: 3, serverTime: "", serverTimeMs: 1000, effectiveAtMs: 1000, effectivePositionMs: positionMs }
 end function
 
 sub testPickPrefersTheOneTheProfileIsIn()
     mine = together("joined", [helga(), joan()])
     mine.id = uid(8)
-    other = together("waiting", [{ accountId: uid(3), name: "Sam", role: "host", deviceName: "Mac", platform: "macos", present: true }])
+    other = together("waiting", [wren()])
     assertEqual(togetherPick([other, mine], uid(1)).id, uid(8))
-    assertEqual(togetherPick([other], uid(1)).id, uid(7), "someone else's waiting one offers Join")
+    assertEqual(togetherPick([other], uid(1)).id, uid(7), "someone else's offers Join")
+    assertEqual(togetherPick([together("joined", [helga(), jason()], true)], uid(1)).id, uid(7), "one that already plays offers Join too")
     assertEqual(togetherPick([together("ended", [joan()])], uid(1)), invalid, "an ended one is none")
-    assertEqual(togetherPick([together("joined", [helga(), { accountId: uid(3), name: "Sam", role: "guest" }])], uid(1)), invalid, "two others watching is none")
     assertEqual(togetherPick([], uid(1)), invalid)
 end sub
 
-sub testStageFromTheProfilesSide()
+sub testStageFromThisDevicesSide()
     assertEqual(togetherStage(invalid, uid(1)), "none")
-    assertEqual(togetherStage(together("waiting", [joan()]), uid(1)), "waiting")
+    assertEqual(togetherStage(together("waiting", [joan()]), uid(1)), "lobby", "alone in the lobby")
+    assertEqual(togetherStage(together("joined", [helga(), joan()]), uid(1)), "lobby", "the lobby holds until someone plays")
     assertEqual(togetherStage(together("waiting", [helga()]), uid(1)), "join")
-    assertEqual(togetherStage(together("joined", [helga(), joan()]), uid(1)), "joined")
+    assertEqual(togetherStage(together("joined", [helga(), jason()], true), uid(1)), "join", "joining one that plays")
+    assertEqual(togetherStage(together("joined", [helga(), joan()], true), uid(1)), "joined")
+    paused = together("waiting", [joan()])
+    paused.started = true
+    assertEqual(togetherStage(paused, uid(1)), "joined", "started, alone and paused")
     assertEqual(togetherStage(together("ended", [helga(), joan()]), uid(1)), "none")
 end sub
 
-sub testNamesTheHostAndTheOtherMember()
-    w = together("joined", [helga(), joan()])
-    assertEqual(togetherHost(w).name, "Helga")
-    assertEqual(togetherOther(w, uid(2)).name, "Joan")
-    assertEqual(togetherOther(together("waiting", [joan()]), uid(1)), invalid)
+sub testNamesAListAsTheCopySaysIt()
+    assertEqual(togetherList(["Helga"]), "Helga")
+    assertEqual(togetherList(["Helga", "Jason"]), "Helga and Jason")
+    assertEqual(togetherList(["Helga", "Jason", "Wren"]), "Helga, Jason and Wren")
+    assertEqual(togetherList(["Helga", "Jason", "Wren", "Sam"]), "Helga, Jason, Wren and Sam")
 end sub
 
-sub testCountdownRoundsUpAndStopsAtZero()
-    w = together("waiting", [helga()])
-    assertEqual(togetherCountdown(w, 0), "4:12")
-    assertEqual(togetherCountdown(w, 500), "4:12", "a part second still shows")
-    assertEqual(togetherCountdown(w, 1000), "4:11")
-    assertEqual(togetherCountdown(w, 400000), "0:00")
+sub testTheSyncChipNamesTheOtherMembers()
+    assertEqual(togetherSync(together("joined", [helga(), joan()], true), uid(1)), "In sync with Helga")
+    assertEqual(togetherSync(together("joined", [helga(), joan(), jason()], true), uid(1)), "In sync with Helga and Jason")
+    assertEqual(togetherSync(together("joined", [joan(), helga(), jason(), wren()], true), uid(1)), "In sync with Helga, Jason and Wren")
+    assertEqual(togetherSync(together("waiting", [joan()], true), uid(1)), "Watch Together", "alone in it")
+    assertEqual(togetherOthers(together("joined", [helga(), joan(), jason()]), uid(1)), ["Helga", "Jason"])
 end sub
 
-sub testNotesAsTheBoardsWriteThem()
-    assertEqual(togetherNote(together("waiting", [joan()]), uid(1), "Dune: Part Two", 0), "Someone else who opens Dune: Part Two and chooses Watch together in the next 5 minutes will play in sync with you. Pause and play on either device apply to both.")
-    assertEqual(togetherNote(together("waiting", [helga()]), uid(1), "Dune: Part Two", 0), "Helga wants to watch this together. Join in the next 4:12 to play in sync.")
-    assertEqual(togetherNote(together("joined", [helga(), joan()]), uid(1), "Dune: Part Two", 0), "Pause and play on either device apply to both. Helga is on iPhone.")
-    assertEqual(togetherNote(invalid, uid(1), "Dune: Part Two", 0), "")
+sub testTheBannerNamesWhoStartedItAndWhoJoined()
+    assertEqual(togetherBanner(together("waiting", [helga()])), "Helga started a Watch Together for Dune.")
+    assertEqual(togetherBanner(together("joined", [helga(), jason()])), "Helga started a Watch Together for Dune. Jason joined.")
+    assertEqual(togetherBanner(together("joined", [helga(), jason(), wren()])), "Helga started a Watch Together for Dune. Jason and Wren joined.")
+    four = together("joined", [helga(), jason(), wren(), { accountId: uid(5), name: "Sam", deviceName: "TV", platform: "roku", present: true, thisDevice: false }])
+    assertEqual(togetherBanner(four), "Helga started a Watch Together for Dune. Jason, Wren and Sam joined.")
+end sub
+
+sub testTheBannerOffersTheNewestThisDeviceIsNotInAndHasNotDismissed()
+    newest = together("waiting", [helga()])
+    newest.id = uid(9)
+    older = together("joined", [wren(), jason()], true)
+    mine = together("joined", [jason(), joan()])
+    mine.id = uid(8)
+    assertEqual(togetherOffer([newest, older], uid(1), {}).id, uid(9), "the list is newest first")
+    assertEqual(togetherOffer([mine, older], uid(1), {}).id, uid(7), "none for one this device is in")
+    dismissed = {}
+    dismissed.AddReplace(uid(9), true)
+    assertEqual(togetherOffer([newest, older], uid(1), dismissed).id, uid(7), "a dismissed one leaves the next")
+    assertEqual(togetherOffer([newest], uid(1), dismissed), invalid)
+    assertEqual(togetherOffer([together("ended", [helga()])], uid(1), {}), invalid)
+    ipad = together("waiting", [{ accountId: uid(1), name: "Joan", deviceName: "Kitchen iPad", platform: "ios", present: true, thisDevice: false }])
+    assertEqual(togetherOffer([ipad], uid(1), {}).id, uid(7), "the profile's other device is not this one")
+    assertEqual(togetherOffer([], uid(1), {}), invalid)
+end sub
+
+sub testJoinOpensTheTitlesDetails()
+    movie = together("waiting", [helga()])
+    assertEqual(togetherDetails(movie), { to: "details", item: { id: uid(41), kind: "movie" } })
+    movie.kind = "episode"
+    assertEqual(togetherDetails(movie), { to: "details", item: { id: uid(41), kind: "episode" } })
+    movie.kind = "video"
+    assertEqual(togetherDetails(movie), { to: "details", view: "VideoView", video: { id: uid(41) } })
+end sub
+
+sub testTheLobbyCountsAndNamesWhoIsHere()
+    w = together("joined", [helga(), jason(), joan()])
+    assertEqual(togetherHere(w), "Watch Together · 3 here")
+    assertEqual(togetherChips(w, uid(1)), ["Helga", "Jason", "You"])
+    assertEqual(togetherHere(together("waiting", [joan()])), "Watch Together · 1 here")
+    assertEqual(togetherChips(together("waiting", [joan()]), uid(1)), ["You"])
+end sub
+
+sub testLeavingNamesWhoIsStillWatching()
+    assertEqual(togetherStill(together("joined", [helga(), joan()], true), uid(1)), "Helga is still watching Dune.")
+    assertEqual(togetherStill(together("joined", [helga(), jason(), joan()], true), uid(1)), "Helga and Jason are still watching Dune.")
+end sub
+
+sub testAnAnswerClosesThePlayerOnceItEnded()
+    was = together("joined", [helga(), jason(), joan()], true)
+    assertEqual(togetherOutcome(was, invalid, uid(1)), { close: true, notice: "" }, "404")
+    ended = together("ended", [helga(), jason(), joan()], true)
+    assertEqual(togetherOutcome(was, ended, uid(1)), { close: true, notice: "" }, "nobody ended it for all")
+    ended.endedById = uid(2)
+    ended.endedByName = "Helga"
+    assertEqual(togetherOutcome(was, ended, uid(1)), { close: true, notice: "Helga ended Watch Together" })
+    ended.endedById = uid(1)
+    ended.endedByName = "Joan"
+    assertEqual(togetherOutcome(was, ended, uid(1)), { close: true, notice: "" }, "this profile ended it")
+end sub
+
+sub testAMemberLeavingIsNamedAndPlayGoesOn()
+    was = together("joined", [helga(), jason(), joan()], true)
+    assertEqual(togetherOutcome(was, together("joined", [jason(), joan()], true), uid(1)), { close: false, notice: "Helga left" })
+    assertEqual(togetherOutcome(was, together("waiting", [joan()], true), uid(1)), { close: false, notice: "Helga and Jason left" }, "alone, still in sync")
+    assertEqual(togetherOutcome(was, was, uid(1)), { close: false, notice: "" })
+    assertEqual(togetherOutcome(was, together("joined", [helga(), jason(), joan(), wren()], true), uid(1)), { close: false, notice: "" }, "a member joining")
 end sub
 
 sub testExpectedPositionAdvancesOnlyWhilePlayingFromItsInstant()
@@ -81,7 +156,9 @@ sub testFollowWaitsForTheInstantThenSeeksPastHalfASecond()
     ahead = together("joined", [helga(), joan()], true, 30000)
     ahead.effectiveAtMs = 2500
     assertEqual(togetherFollow(ahead, 0, 100, true, 0), { "play": false, "pause": false, "seekMs": -1, "waitMs": 1400, "hold": false }, "nothing until its instant")
-    assertEqual(togetherFollow(together("waiting", [joan()], true, 0), 0, 0, true, 90000), { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false }, "nothing to follow until joined")
+    assertEqual(togetherFollow(together("waiting", [joan()], true, 0), 0, 0, true, 90000), { "play": true, "pause": false, "seekMs": 0, "waitMs": 0, "hold": false }, "alone, it follows too")
+    assertEqual(togetherFollow(together("waiting", [joan()], false, 600000), 0, 0, false, 600000), { "play": false, "pause": true, "seekMs": -1, "waitMs": 0, "hold": false }, "the lobby holds where it opened")
+    assertEqual(togetherFollow(together("ended", [helga(), joan()], true, 0), 0, 0, true, 90000), { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false }, "nothing to follow once ended")
 end sub
 
 sub testAPausedStateSeeksThenHoldsUntilTheSeekPlays()
@@ -95,7 +172,8 @@ sub testOnlyALocalChangeIsSent()
     assertTrue(not togetherLocal(w, 0, 0, false, 61500), "following the shared state")
     assertTrue(togetherLocal(w, 0, 0, true, 60500), "the viewer paused")
     assertTrue(togetherLocal(w, 0, 0, false, 90000), "the viewer seeked")
-    assertTrue(not togetherLocal(together("waiting", [joan()]), 0, 0, true, 0), "not joined")
+    assertTrue(togetherLocal(together("waiting", [joan()]), 0, 0, false, 0), "alone, a play is sent")
+    assertTrue(not togetherLocal(together("ended", [joan()]), 0, 0, false, 0), "ended")
     w.effectiveAtMs = 2500
     assertTrue(not togetherLocal(w, 0, 0, true, 60000), "a change still ahead moves this player itself")
 end sub
@@ -110,13 +188,15 @@ sub testPausedByNamesOnlyTheOtherSide()
     assertEqual(togetherPausedBy(w, uid(1)), "")
 end sub
 
-sub testTheOtherSidesPlayOpensThePlayer()
+sub testAnyMembersPlayOpensThePlayer()
     was = together("joined", [helga(), joan()], false)
     now = together("joined", [helga(), joan()], true)
-    assertTrue(togetherStarts(was, now))
-    assertTrue(not togetherStarts(now, now), "already playing")
-    assertTrue(not togetherStarts(invalid, now), "first seen playing")
-    assertTrue(not togetherStarts(together("waiting", [joan()]), together("waiting", [joan()], true)), "not joined")
+    assertTrue(togetherStarts(was, now, uid(1)))
+    assertTrue(not togetherStarts(now, now, uid(1)), "already playing")
+    assertTrue(togetherStarts(together("waiting", [joan()]), together("waiting", [joan()], true), uid(1)), "alone")
+    assertTrue(togetherStarts(invalid, now, uid(1)), "first seen playing, as on details after Join")
+    assertTrue(togetherStarts(together("joined", [helga(), jason()], true), together("joined", [helga(), jason(), joan()], true), uid(1)), "joined one that plays")
+    assertTrue(not togetherStarts(was, together("joined", [helga(), jason()], true), uid(1)), "not a member")
 end sub
 
 sub testAnOlderAnswerIsDropped()
@@ -132,37 +212,23 @@ sub testAnOlderAnswerIsDropped()
     assertTrue(not togetherStale(w, other), "another Watch together")
 end sub
 
-sub testTheSideAlreadyPlayingSetsTheSharedStateWhenJoined()
-    waiting = together("waiting", [helga()])
-    joined = together("joined", [helga(), joan()], false, 0)
-    assertEqual(togetherArrival(waiting, joined, false, 90000), { playing: true, positionMs: 90000 })
-    assertEqual(togetherArrival(waiting, joined, true, 1800000), { playing: false, positionMs: 1800000 }, "paused there stays paused there")
-    assertEqual(togetherArrival(joined, joined, false, 90000), invalid, "only on the join")
-    assertEqual(togetherArrival(waiting, waiting, false, 90000), invalid, "nobody joined yet")
-end sub
-
 ' Joan's own iPad and this TV, as "Playing on" pairs them.
-function ipad(role as string) as object
-    return { accountId: uid(1), name: "Joan", role: role, deviceName: "Kitchen iPad", platform: "ios", present: true, thisDevice: false }
-end function
-
-function tv(role as string) as object
-    return { accountId: uid(1), name: "Joan", role: role, deviceName: "Living room", platform: "roku", present: true, thisDevice: true }
+function ipad() as object
+    return { accountId: uid(1), name: "Joan", deviceName: "Kitchen iPad", platform: "ios", present: true, thisDevice: false }
 end function
 
 sub testOneProfileOnTwoDevicesIsAMemberPerDevice()
-    waiting = together("waiting", [ipad("host")])
+    waiting = together("waiting", [ipad()])
     assertEqual(togetherMember(waiting, uid(1)), invalid, "the iPad waits; this TV is not in it")
     assertEqual(togetherStage(waiting, uid(1)), "join")
     assertEqual(togetherPick([waiting], uid(1)).id, uid(7))
-    assertEqual(togetherName(togetherHost(waiting), uid(1)), "Kitchen iPad")
-    assertEqual(togetherNote(waiting, uid(1), "Dune", 0), "Kitchen iPad wants to watch this together. Join in the next 4:12 to play in sync.")
-    assertEqual(togetherStage(together("waiting", [tv("host")]), uid(1)), "waiting")
-    joined = together("joined", [ipad("host"), tv("guest")])
+    assertEqual(togetherName(waiting.members[0], uid(1)), "Kitchen iPad")
+    joined = together("joined", [ipad(), joan()], true)
     assertEqual(togetherMember(joined, uid(1)).deviceName, "Living room")
-    assertEqual(togetherOther(joined, uid(1)).deviceName, "Kitchen iPad")
-    assertEqual(togetherName(togetherOther(joined, uid(1)), uid(1)), "Kitchen iPad")
-    assertEqual(togetherNote(joined, uid(1), "Dune", 0), "Pause and play on either device apply to both. Also playing on Kitchen iPad.")
+    assertEqual(togetherSync(joined, uid(1)), "In sync with Kitchen iPad")
+    assertEqual(togetherChips(joined, uid(1)), ["Kitchen iPad", "You"])
+    assertEqual(togetherStill(joined, uid(1)), "Kitchen iPad is still watching Dune.")
+    assertEqual(togetherOutcome(joined, together("waiting", [joan()], true), uid(1)), { close: false, notice: "Kitchen iPad left" })
     assertEqual(togetherName(helga(), uid(1)), "Helga")
 end sub
 

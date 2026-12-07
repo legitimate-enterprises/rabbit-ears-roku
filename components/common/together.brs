@@ -1,14 +1,12 @@
-' Watch together on Movie, Episode and Video details: the
-' button, the waiting pill with Cancel, Join, or the in-sync chip with
-' Leave, and the line under them. The view calls togetherStart when it
-' draws its title, lays out its button row with togetherRow, hands OK to
-' togetherSelect, plays with togetherPlay, and defines redraw(), which a
-' change of stage calls. It polls every 5 seconds until the profile is in
-' one, then holds a poll for each change; either side's Play together
-' opens the player here.
+' Watch together on Movie, Episode and Video details: the button, Join,
+' the lobby with Leave, or the in-sync chip with Leave. The view calls
+' togetherStart when it draws its title, lays out its button row with
+' togetherRow, hands OK to togetherSelect, plays with togetherPlay, and
+' defines redraw(), which a change of stage calls. It polls every 5
+' seconds until this TV is in one, then holds a poll for each change; any
+' member's Play together opens the player here.
 
-sub togetherStart(item as object, title as string)
-    m.tgTitle = title
+sub togetherStart(item as object)
     ' A redraw clears the view's children, the timer with them; it goes back.
     if m.tgTimer <> invalid and m.tgTimer.getParent() = invalid
         m.top.appendChild(m.tgTimer)
@@ -18,7 +16,6 @@ sub togetherStart(item as object, title as string)
     m.tgItem = item
     m.tg = invalid
     m.tgKey = "none"
-    m.tgNodes = {}
     m.tgSince = CreateObject("roTimespan")
     m.tgTicks = 0
     m.tgBusy = false
@@ -55,7 +52,6 @@ sub togetherTick()
     if not m.top.visible then return
     m.tgTicks = m.tgTicks + 1
     if togetherMine() or m.tgTicks mod 5 = 0 then togetherPoll()
-    togetherCount()
 end sub
 
 sub togetherPoll()
@@ -108,7 +104,7 @@ sub togetherTake(now as dynamic)
     m.tg = now
     m.tgSince.Mark()
     ' Not while the player is on top: a held poll may answer then.
-    if now <> invalid and togetherStarts(was, now) and m.top.visible then togetherOpen(invalid)
+    if now <> invalid and togetherStarts(was, now, m.global.profileId) and m.top.visible then togetherOpen(invalid)
     stage = togetherStage(now, m.global.profileId)
     key = stage
     if now <> invalid
@@ -117,29 +113,11 @@ sub togetherTake(now as dynamic)
             key = key + "," + x.name + x.deviceName
         end for
     end if
-    if key = m.tgKey
-        togetherCount()
-        return
-    end if
+    if key = m.tgKey then return
     m.tgKey = key
-    moved = { none: "together", waiting: "cancel", join: "join", joined: "play" }
-    if m.current = "together" or m.current = "cancel" or m.current = "join" or m.current = "leave" then m.current = moved[stage]
+    moved = { none: "together", lobby: "play", join: "join", joined: "play" }
+    if m.current = "together" or m.current = "join" or m.current = "leave" then m.current = moved[stage]
     redraw()
-end sub
-
-function togetherJoinText(sinceMs as integer) as string
-    return "Join " + togetherName(togetherHost(m.tg), m.global.profileId) + " · " + togetherCountdown(m.tg, sinceMs)
-end function
-
-' The countdowns, once a second.
-sub togetherCount()
-    stage = togetherStage(m.tg, m.global.profileId)
-    since = m.tgSince.TotalMilliseconds()
-    if stage = "waiting" and m.tgNodes.pill <> invalid then m.tgNodes.pill.text = "Waiting for someone to join · " + togetherCountdown(m.tg, since)
-    if stage = "join" and m.tgNodes.join <> invalid
-        m.tgNodes.join.text = togetherJoinText(since)
-        m.tgNodes.note.text = togetherNote(m.tg, m.global.profileId, m.tgTitle, since)
-    end if
 end sub
 
 function togetherButton(id as string, text as string, kind as string, icon as string) as object
@@ -150,14 +128,12 @@ end function
 
 ' Lays out the view's button row, row[0] its Play, with Watch together's
 ' part after it, or on a line of its own when the row would pass the
-' right margin, then the note. The buttons of after lead that part and
-' move with it. m.layout[0] holds the row's ids. Answers how far the
-' content below moves down.
+' right margin, under the lobby while this TV waits in one. The buttons
+' of after lead that part and move with it. m.layout[0] holds the row's
+' ids. Answers how far the content below moves down.
 function togetherRow(row as object, x as integer, y as integer, width as integer, after = [] as object) as integer
-    m.tgNodes = {}
     me = m.global.profileId
     stage = togetherStage(m.tg, me)
-    since = m.tgSince.TotalMilliseconds()
     part = []
     ids = []
     for each b in after
@@ -167,24 +143,19 @@ function togetherRow(row as object, x as integer, y as integer, width as integer
     if stage = "none"
         part.Push(togetherButton("together", "Watch together", "s", "users"))
         ids.Push("together")
-    else if stage = "waiting"
-        pill = uiChip(m.top, "Waiting for someone to join · " + togetherCountdown(m.tg, since), "accent", "dot", 76, 28)
-        m.tgNodes.pill = pill.GetChild(2)
-        part.Push(pill)
-        part.Push(togetherButton("cancel", "Cancel", "s", ""))
-        ids.Push("cancel")
     else if stage = "join"
-        m.tgNodes.join = togetherButton("join", togetherJoinText(since), "o", "users")
-        part.Push(m.tgNodes.join)
+        part.Push(togetherButton("join", "Join " + togetherName(m.tg.members[0], me), "o", "users"))
         ids.Push("join")
-    else if stage = "joined"
+    else
         row[0].text = "Play together"
-        name = ""
-        other = togetherOther(m.tg, me)
-        if other <> invalid then name = togetherName(other, me)
-        part.Push(uiChip(m.top, "In sync with " + name, "ok", "users", 76, 30))
+        if stage = "joined" then part.Push(uiChip(m.top, togetherSync(m.tg, me), "ok", "users", 76, 30))
         part.Push(togetherButton("leave", "Leave", "s", ""))
         ids.Push("leave")
+    end if
+    extra = 0
+    if stage = "lobby"
+        extra = togetherLobby(x, y, width) + 32
+        y = y + extra
     end if
     uiRow(row, x, y, 24)
     last = row[row.Count() - 1]
@@ -193,22 +164,42 @@ function togetherRow(row as object, x as integer, y as integer, width as integer
     for each n in part
         w = w + n.boundingRect().width + 24
     end for
-    extra = 0
     if right + w > 1824
         uiRow(part, x, y + 96, 24)
         m.layout.Push(ids)
-        extra = 96
+        extra = extra + 96
     else
         uiRow(part, right + 24, y, 24)
         m.layout[0].Append(ids)
     end if
-    note = togetherNote(m.tg, me, m.tgTitle, since)
-    if note <> ""
-        l = uiLabel(m.top, note, 24, false, "dim", x, y + 104 + extra, width)
-        m.tgNodes.note = l
-        extra = extra + Int(l.boundingRect().height) + 18
-    end if
     return extra
+end function
+
+' The lobby, width wide from x, y: who is here, and that it waits for a
+' play. Answers its height.
+function togetherLobby(x as integer, y as integer, width as integer) as integer
+    me = m.global.profileId
+    card = m.top.CreateChild("Group")
+    card.translation = [x, y]
+    shape = uiShape(card, 16, 0, 0, width, 0, uiColor("card"))
+    uiImage(card, "users.png", 32, 30, 30, 30, uiColor("ok"))
+    uiLabel(card, togetherHere(m.tg), 30, true, "ok", 76, 24)
+    cx = 32
+    cy = 88
+    for each name in togetherChips(m.tg, me)
+        chip = uiChip(card, name, "text", "dot", 56, 26)
+        cw = Int(chip.boundingRect().width)
+        if cx > 32 and cx + cw > width - 32
+            cx = 32
+            cy = cy + 72
+        end if
+        chip.translation = [cx, cy]
+        cx = cx + cw + 16
+    end for
+    hint = uiLabel(card, "The lobby will stay open until someone presses play.", 26, false, "sub", 32, cy + 80, width - 64)
+    h = cy + 80 + Int(hint.boundingRect().height) + 30
+    shape.height = h
+    return h
 end function
 
 ' OK on one of Watch together's controls; false for any other.
@@ -217,18 +208,19 @@ function togetherSelect(id as string) as boolean
         togetherAsk("act", "openWatchTogether", {}, {}, { itemId: m.tgItem.id })
     else if id = "join"
         togetherAsk("act", "joinWatchTogether", { watchTogetherId: m.tg.id }, {})
-    else if id = "cancel" or id = "leave"
-        togetherAsk("gone", "leaveWatchTogether", { watchTogetherId: m.tg.id }, {})
+    else if id = "leave"
+        togetherAsk("gone", "leaveWatchTogether", { watchTogetherId: m.tg.id }, { scope: "self" })
     else
         return false
     end if
     return true
 end function
 
-' Plays the title. Joined, Play together plays for both, and each side's
-' player opens as the shared state turns to playing.
+' Plays the title. In a Watch together, Play together plays for every
+' member, and each member's player opens as the shared state turns to
+' playing.
 sub togetherPlay(positionMs as dynamic)
-    if positionMs = invalid and togetherMine() and m.tg.status = "joined"
+    if positionMs = invalid and togetherMine()
         at = togetherExpected(m.tg, m.tgSince.TotalMilliseconds())
         togetherAsk("start", "setWatchTogetherState", { watchTogetherId: m.tg.id }, {}, { "playing": true, "positionMs": at })
         return
@@ -245,12 +237,12 @@ sub togetherStarted(now as object)
 end sub
 
 ' Opens the player. In a Watch together it follows it, from the shared
-' position once joined unless positionMs says otherwise.
+' position unless positionMs says otherwise.
 sub togetherOpen(positionMs as dynamic)
     n = { to: "player", item: m.tgItem }
     if togetherMine()
         n.together = m.tg
-        if positionMs = invalid and m.tg.status = "joined" then positionMs = togetherExpected(m.tg, m.tgSince.TotalMilliseconds())
+        if positionMs = invalid then positionMs = togetherExpected(m.tg, m.tgSince.TotalMilliseconds())
     end if
     if positionMs <> invalid then n.positionMs = positionMs
     if m.audioTrackId <> invalid then n.audioTrackId = m.audioTrackId

@@ -11,7 +11,7 @@ sub draw()
     m.file = m.d.file
     m.edition = invalid
     m.favorite = m.d.favorite
-    if item.kind <> "show" then togetherStart(m.top.params.item, itemTitle(item))
+    if item.kind <> "show" then togetherStart(m.top.params.item)
     if item.kind = "episode"
         drawEpisode(item)
     else if item.kind = "show"
@@ -35,8 +35,8 @@ sub lift(id as dynamic)
     m.top.translation = [0, y]
 end sub
 
-' Short, under Watch together's note, leaves out Genres, Subtitles and
-' Written by, and rows that would pass bottom.
+' Short, under Watch together's lobby or second line, leaves out Genres,
+' Subtitles and Written by, and rows that would pass bottom.
 function facts(rows as object, x as integer, y as integer, bottom as integer, short as boolean) as integer
     for each r in rows
         menu = (r[0] = "Audio" and m.audio.Count() > 1) or r[0] = "Edition"
@@ -176,8 +176,8 @@ sub drawMovie(item as object)
     m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play")
     row = [m.controls.play]
     m.layout = [["play"]]
-    ' In sync, Play plays for both from where the Watch together stands.
-    if resumes and togetherStage(m.tg, m.global.profileId) <> "joined"
+    ' In a Watch together, Play plays for every member from where it stands.
+    if resumes and not togetherMine()
         m.controls.start = uiButton(m.top, "start", "Start over", "s", 0, 0)
         row.Push(m.controls.start)
         m.layout[0].Push("start")
@@ -402,7 +402,7 @@ sub drawEpisode(item as object)
     factsLine(parts, x, top)
     row = []
     m.layout = [[]]
-    if libraryInProgress(state) and togetherStage(m.tg, m.global.profileId) <> "joined"
+    if libraryInProgress(state) and not togetherMine()
         m.controls.play = uiButton(m.top, "play", "Resume", "p", 0, 0, false, "play")
         m.controls.start = uiButton(m.top, "start", "Start over", "s", 0, 0)
         row = [m.controls.play, m.controls.start]
