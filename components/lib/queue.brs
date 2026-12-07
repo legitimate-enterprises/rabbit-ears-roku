@@ -18,7 +18,7 @@ end function
 ' The spec's info.version this build was made from; tests/spec.test.mjs
 ' holds it to openapi.yaml.
 function queueApiVersion() as string
-    return "0.34.0"
+    return "0.38.0"
 end function
 
 ' The most the registry keeps of the queue, in bytes of its JSON: a
