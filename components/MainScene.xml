@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The router: a stack of full-screen views, deep links, and leaving the app. -->
+<!-- The router: a stack of full-screen views under the Join banner, deep links, and leaving the app. -->
 <component name="MainScene" extends="Scene">
     <script type="text/brightscript" uri="MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/remember.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/together.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/report.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/session.brs" />

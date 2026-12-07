@@ -43,7 +43,7 @@ sub redraw()
     m.controls = {}
     m.rings = {}
     v = m.d.video
-    togetherStart(m.top.params.video, v.title)
+    togetherStart(m.top.params.video)
     started = v.positionMs > 0
     still = uiArt(m.top, v, "poster", 96, 96, 640, 360, "", "video")
     uiProgress(still, 0, 354, 640, libraryResumeFraction({ item: v, state: v, video: true }))
@@ -89,8 +89,8 @@ sub redraw()
 end sub
 
 ' Chapters, Subtitles and the video line with this device's verdict.
-' Short, under Watch together's note, is the video line alone, and only
-' while it ends above More from.
+' Short, under Watch together's lobby or second line, is the video line
+' alone, and only while it ends above More from.
 sub facts(x as integer, y as integer, short as boolean)
     file = m.d.file
     if file = invalid then return

@@ -1,17 +1,54 @@
-' Watch together. sinceMs, throughout, is the time since the server's
-' answer arrived.
+'' Watch together: a lobby of any number of members until one plays, then
+' one shared state they all follow. sinceMs, throughout, is the time since
+' the server's answer arrived.
 
-' The one a details screen shows: the one the profile is in, else one
-' someone else waits in; invalid for none.
+' The one a details screen shows: the one this TV is in, else one open to
+' join; invalid for none.
 function togetherPick(items as object, me as string) as dynamic
-    pick = invalid
+    open = invalid
     for each w in items
         if w.status <> "ended"
             if togetherMember(w, me) <> invalid then return w
-            if pick = invalid and w.status = "waiting" then pick = w
+            if open = invalid then open = w
         end if
     end for
-    return pick
+    return open
+end function
+
+' The one the Join banner offers: the newest, as the list comes, that this
+' TV is not in and has not dismissed, keyed by id; invalid for none.
+function togetherOffer(items as object, me as string, dismissed as object) as dynamic
+    for each w in items
+        if w.status <> "ended" and togetherMember(w, me) = invalid and not dismissed.DoesExist(w.id) then return w
+    end for
+    return invalid
+end function
+
+' Helga started a Watch Together for Dune. Jason and Wren joined.
+function togetherBanner(w as object) as string
+    text = w.members[0].name + " started a Watch Together for " + w.title + "."
+    joined = []
+    for i = 1 to w.members.Count() - 1
+        joined.Push(w.members[i].name)
+    end for
+    if joined.Count() > 0 then text = text + " " + togetherList(joined) + " joined."
+    return text
+end function
+
+' Where Join goes: the title's details.
+function togetherDetails(w as object) as object
+    if w.kind = "video" then return { to: "details", view: "VideoView", video: { id: w.itemId } }
+    return { to: "details", item: { id: w.itemId, kind: w.kind } }
+end function
+
+' Helga, Jason and Wren.
+function togetherList(names as object) as string
+    if names.Count() < 2 then return names.Join("")
+    first = []
+    for i = 0 to names.Count() - 2
+        first.Push(names[i])
+    end for
+    return first.Join(", ") + " and " + names.Peek()
 end function
 
 ' The member this TV is: one profile may watch with itself on two devices,
@@ -34,51 +71,75 @@ function togetherName(x as object, me as string) as string
     return x.name
 end function
 
-function togetherHost(w as object) as dynamic
+' The members other than this TV, by name, earliest first.
+function togetherOthers(w as object, me as string) as object
+    names = []
     for each x in w.members
-        if x.role = "host" then return x
+        if x.accountId <> me or togetherElsewhere(x) then names.Push(togetherName(x, me))
     end for
-    return invalid
+    return names
 end function
 
-' The other member: someone else, else the profile's other device.
-function togetherOther(w as object, me as string) as dynamic
-    for each x in w.members
-        if x.accountId <> me then return x
-    end for
-    for each x in w.members
-        if togetherElsewhere(x) then return x
-    end for
-    return invalid
+' The player's chip: In sync with Helga and Jason, or alone in it Watch
+' Together.
+function togetherSync(w as object, me as string) as string
+    others = togetherOthers(w, me)
+    if others.Count() = 0 then return "Watch Together"
+    return "In sync with " + togetherList(others)
 end function
 
-' none; waiting while the profile waits for someone; join while someone
-' else does; joined.
+' The lobby's heading: Watch Together · 3 here.
+function togetherHere(w as object) as string
+    return "Watch Together · " + w.members.Count().ToStr() + " here"
+end function
+
+' The lobby's chips: each member's name, this TV's as You.
+function togetherChips(w as object, me as string) as object
+    names = []
+    for each x in w.members
+        if x.accountId = me and not togetherElsewhere(x) then names.Push("You") else names.Push(togetherName(x, me))
+    end for
+    return names
+end function
+
+' The leave dialog's line: Helga and Jason are still watching Dune.
+function togetherStill(w as object, me as string) as string
+    others = togetherOthers(w, me)
+    verb = " are"
+    if others.Count() = 1 then verb = " is"
+    return togetherList(others) + verb + " still watching " + w.title + "."
+end function
+
+' What a member's player does with an answer, now invalid for a 404: close,
+' then show notice, once it has ended; else play on, noting who left since
+' was.
+function togetherOutcome(was as object, now as dynamic, me as string) as object
+    if now = invalid then return { close: true, notice: "" }
+    if now.status = "ended"
+        by = ""
+        if now.endedByName <> invalid and now.endedById <> me then by = now.endedByName + " ended Watch Together"
+        return { close: true, notice: by }
+    end if
+    here = {}
+    for each x in now.members
+        here.AddReplace(x.accountId + x.deviceName, true)
+    end for
+    gone = []
+    for each x in was.members
+        if not here.DoesExist(x.accountId + x.deviceName) and (x.accountId <> me or togetherElsewhere(x)) then gone.Push(togetherName(x, me))
+    end for
+    left = ""
+    if gone.Count() > 0 then left = togetherList(gone) + " left"
+    return { close: false, notice: left }
+end function
+
+' none; join while open to this TV; lobby while this TV waits in it for a
+' play; joined once it started.
 function togetherStage(w as dynamic, me as string) as string
     if w = invalid or w.status = "ended" then return "none"
-    if w.status = "joined" then return "joined"
-    if togetherMember(w, me) <> invalid then return "waiting"
-    return "join"
-end function
-
-' The window to join as m:ss, never negative.
-function togetherCountdown(w as object, sinceMs as integer) as string
-    left = w.joinMsLeft - sinceMs
-    if left < 0 then left = 0
-    return formatClock((left + 999) \ 1000)
-end function
-
-' The line under details' buttons.
-function togetherNote(w as dynamic, me as string, title as string, sinceMs as integer) as string
-    stage = togetherStage(w, me)
-    if stage = "waiting" then return "Someone else who opens " + title + " and chooses Watch together in the next 5 minutes will play in sync with you. Pause and play on either device apply to both."
-    if stage = "join" then return togetherName(togetherHost(w), me) + " wants to watch this together. Join in the next " + togetherCountdown(w, sinceMs) + " to play in sync."
-    if stage <> "joined" then return ""
-    note = "Pause and play on either device apply to both."
-    other = togetherOther(w, me)
-    if other <> invalid and other.accountId = me then return note + " Also playing on " + other.deviceName + "."
-    if other <> invalid then note = note + " " + other.name + " is on " + other.deviceName + "."
-    return note
+    if togetherMember(w, me) = invalid then return "join"
+    if w.started then return "joined"
+    return "lobby"
 end function
 
 ' Milliseconds until the answer's change takes effect, sinceMs after it
@@ -105,7 +166,7 @@ end function
 function togetherFollow(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer) as object
     ' Quoted keys and AddReplace keep their case; unquoted or dot-assigned ones lowercase.
     r = { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false }
-    if w.status <> "joined" then return r
+    if w.status = "ended" then return r
     due = togetherDue(w, sinceMs, oneWayMs)
     if due > 0
         r.AddReplace("waitMs", due)
@@ -125,34 +186,28 @@ end function
 ' follows the shared state, or meets a change still ahead, sends nothing.
 ' Nearer than 2 seconds is the player catching up, not a seek.
 function togetherLocal(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer) as boolean
-    if w.status <> "joined" or togetherDue(w, sinceMs, oneWayMs) > 0 then return false
+    if w.status = "ended" or togetherDue(w, sinceMs, oneWayMs) > 0 then return false
     return w.playing = paused or Abs(atMs - togetherExpected(w, sinceMs, oneWayMs)) > 2000
 end function
 
-' Helga paused, while the other member's pause holds.
+' Helga paused, while another member's pause holds.
 function togetherPausedBy(w as object, me as string) as string
     if w.playing or w.pausedById = invalid or w.pausedById = me or w.pausedByName = invalid then return ""
     return w.pausedByName + " paused"
 end function
 
-' The other side's Play: a member not in the player opens it.
-function togetherStarts(was as dynamic, now as object) as boolean
-    if was = invalid or was.id <> now.id then return false
-    return now.status = "joined" and not was.playing and now.playing
+' Whether this TV, a member not in the player, opens it: the shared state
+' turns to playing, or this TV joins or first sees one that plays.
+function togetherStarts(was as dynamic, now as object, me as string) as boolean
+    if not now.playing or togetherMember(now, me) = invalid then return false
+    if was = invalid or was.id <> now.id or not was.playing then return true
+    return togetherMember(was, me) = invalid
 end function
 
 ' An answer older than the state already taken, which polls crossing an
 ' action's answer can bring.
 function togetherStale(was as dynamic, now as object) as boolean
     return was <> invalid and was.id = now.id and now.version < was.version
-end function
-
-' The state a member already in the player sends when the other member
-' joins, so the shared state takes its play or pause and position rather
-' than the position it opened at; invalid for any other answer.
-function togetherArrival(was as object, now as object, paused as boolean, atMs as integer) as dynamic
-    if now.status <> "joined" or was.status = "joined" then return invalid
-    return { playing: not paused, positionMs: atMs }
 end function
 
 ' What a poll or an action tells the server this TV needs, so it leads no

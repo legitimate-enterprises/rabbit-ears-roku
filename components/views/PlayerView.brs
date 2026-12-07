@@ -4,12 +4,15 @@
 ' shuffle Shuffle's rows, which Up next and Next follow to the last with no
 ' getUpNext. At the end Up next offers what the server plays next, Play now
 ' focused, and with Autoplay on plays it after a countdown; with nothing
-' next, or together, the player closes. The options key passes through.
+' next, or in a Watch together, the player closes. The options key passes
+' through.
 ' A station plays what is on with no pause, seek or knob, and between
 ' programs and off schedule shows its name until it asks again. A title
 ' still playing on another device of the profile is asked about first:
 ' Move here, Watch together or Cancel. Another device may in turn take
 ' this player's session, which closes it, or ask it into a Watch together.
+' Back while others watch together asks whether to keep watching, leave,
+' or end it for all.
 sub init()
     m.quality = { auto: true }
     m.subtitle = "forced"
@@ -246,8 +249,8 @@ sub onStarted(event as object)
     if m.queue.Count() > 0 then m.info.nextId = m.queue[0].id
     m.watch.control = "run"
     m.report.control = "start"
-    ' Joined, the stream waits held for Watch together to start it.
-    load(r.data.stream, m.tg <> invalid and m.tg.status = "joined")
+    ' In a Watch together the stream waits held for its shared state to start it.
+    load(r.data.stream, m.tg <> invalid)
     if m.tg <> invalid then syncFollow()
     if r.data.stream.previews <> invalid
         m.bifSession = r.data.stream.sessionId
@@ -560,7 +563,7 @@ end function
 ' in a Watch together while it is paused for both.
 sub markPaused()
     if m.pausedTag = invalid then return
-    together = m.tg <> invalid and m.tg.status = "joined" and not m.tg.playing
+    together = m.tg <> invalid and not m.tg.playing
     m.pausedTag.visible = playerPaused(m.video.state, m.hold) or m.scrub <> invalid or together
 end sub
 
@@ -642,7 +645,7 @@ sub onState()
     else if state = "finished" and m.station <> invalid
         onProgramEnd()
     else if state = "finished" and m.tg <> invalid
-        leave("back")
+        leave("back", "everyone")
     else if state = "finished"
         askUpNext()
     end if
@@ -861,19 +864,22 @@ function close() as dynamic
     if m.bifSession <> invalid then netLoad("dropBif", { sessionId: m.bifSession }, "onReported")
     n = { endPositionMs: at }
     if m.stream <> invalid then n.endSession = m.stream.sessionId
-    ' Back leaves Watch together; it ends for both.
     if m.tg <> invalid
         m.sync.control = "stop"
         n.leaveTogether = m.tg.id
+        n.leaveScope = "self"
     end if
     return n
 end function
 
-' The router ends the session after recording where the viewer stopped.
-sub leave(target as string)
+' The router ends the session after recording where the viewer stopped,
+' and leaves a Watch together for this TV, or with scope everyone ends it
+' for all.
+sub leave(target as string, scope = "self" as string)
     n = close()
     if n = invalid then return
     n.to = target
+    n.leaveScope = scope
     if target = "next" then n.item = { id: m.info.nextId }
     if target = "next" and m.shuffle
         n.Append(libraryQueueNext(m.queue))
@@ -1066,7 +1072,7 @@ sub openMenu(kind as string)
         m.menu.options = m.options
         h = m.menu.boundingRect().height
         m.menu.translation = [(1920 - 660) \ 2, 928 - h]
-    else
+    else if kind = "subtitles"
         m.options = [{ key: "off", label: "Off", checked: m.subtitle = "off", disabled: false }]
         m.options.Push({ key: "forced", label: "Only for non-English", detail: "Shows the forced track when another language is spoken", checked: m.subtitle = "forced", disabled: false })
         for each t in m.info.subtitles
@@ -1078,6 +1084,16 @@ sub openMenu(kind as string)
         m.menu.options = m.options
         h = m.menu.boundingRect().height
         m.menu.translation = [1824 - 640, 928 - h]
+    else
+        ' Keep watching first, so that it has focus; Back is Keep watching too.
+        m.options = [{ key: "stay", label: "Keep watching", checked: false, disabled: false }, { key: "leave", label: "Leave Watch Together", checked: false, disabled: false }, { key: "end", label: "End for all", labelTone: "bad", checked: false, disabled: false }]
+        m.menu.title = "Leaving the player"
+        m.menu.message = togetherStill(m.tg, m.global.profileId)
+        m.menu.menuWidth = 760
+        m.menu.options = m.options
+        h = m.menu.boundingRect().height
+        m.menu.translation = [(1920 - 760) \ 2, (1080 - h) \ 2]
+        m.overlay.visible = true
     end if
     m.menu.observeFieldScoped("chosen", "onChosen")
     m.menu.observeFieldScoped("cancelled", "closeMenu")
@@ -1096,6 +1112,11 @@ sub onChosen(event as object)
     o = m.options[event.getData()]
     kind = m.menuKind
     closeMenu()
+    if kind = "leave"
+        if o.key = "leave" then leave("back")
+        if o.key = "end" then leave("back", "everyone")
+        return
+    end if
     if kind = "quality"
         m.quality = o.network
         update([{ op: "updatePlaybackNetwork", body: capabilityNetwork(deviceAtHome(), m.quality) }])
@@ -1123,6 +1144,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
             show()
         else if m.scrub <> invalid
             endScrub(false)
+        else if m.stream <> invalid and m.tg <> invalid and togetherOthers(m.tg, m.global.profileId).Count() > 0
+            openMenu("leave")
         else
             leave("back")
         end if
@@ -1195,8 +1218,8 @@ end function
 
 ' Play or pause from the remote; in a Watch together it applies to both.
 sub toggle(play as boolean)
-    ' In sync, a play waits for the instant both start at.
-    if play and m.tg <> invalid and m.tg.status = "joined"
+    ' In sync, a play waits for the instant every member starts at.
+    if play and m.tg <> invalid
         syncLocal(true, nowMs())
         return
     end if
@@ -1272,7 +1295,7 @@ sub onSync(event as object)
     if r.ok
         syncTake(r.data)
     else if r.status = 404
-        syncEnd()
+        syncEnd("")
     end if
     if m.tg = invalid or m.syncBusy then return
     ' A change, or a hold that ran out, asks again at once; anything else waits for the next tick.
@@ -1311,41 +1334,37 @@ end sub
 
 sub syncTake(w as object)
     if togetherStale(m.tg, w) then return
-    if w.status = "ended"
-        syncEnd()
+    heard = togetherOutcome(m.tg, w, m.global.profileId)
+    if heard.close
+        syncEnd(heard.notice)
         return
     end if
-    was = m.tg
     m.tg = w
     m.tgSince.Mark()
-    state = m.video.state
-    arrival = invalid
-    if state = "playing" or state = "paused" then arrival = togetherArrival(was, w, state = "paused", nowMs())
-    if arrival <> invalid
-        syncAsk("setWatchTogetherState", arrival)
-    else if m.stream <> invalid
-        syncFollow()
+    if m.stream <> invalid then syncFollow()
+    if heard.notice <> ""
+        m.notice = heard.notice
+        m.noticeTimer.control = "start"
+        m.syncKey = ""
     end if
     paused = togetherPausedBy(w, m.global.profileId)
-    key = w.status + uiPick(w.playing, " playing ", " paused ") + paused
+    key = togetherSync(w, m.global.profileId) + uiPick(w.playing, " playing ", " paused ") + paused
     if key = m.syncKey then return
     m.syncKey = key
     if m.stream <> invalid and m.menu = invalid then drawOverlay()
-    if paused <> "" and m.stream <> invalid then show()
+    if (paused <> "" or heard.notice <> "") and m.stream <> invalid then show()
 end sub
 
-' The other member left, or nobody joined in time: play on alone, saying
-' so if they had joined.
-sub syncEnd()
-    other = invalid
-    if m.tg.status = "joined" then other = togetherOther(m.tg, m.global.profileId)
+' Someone else ended it, or this TV may no longer see it: the player
+' closes, then said shows. Nothing is left to leave.
+sub syncEnd(said as string)
     m.tg = invalid
     m.sync.control = "stop"
-    if other = invalid or m.stream = invalid then return
-    m.notice = togetherName(other, m.global.profileId) + " left"
-    m.noticeTimer.control = "start"
-    if m.menu = invalid then drawOverlay()
-    show()
+    n = close()
+    if n = invalid then return
+    n.to = "back"
+    if said <> "" then n.notice = said
+    m.top.navigate = n
 end sub
 
 sub onNoticeGone()
@@ -1356,12 +1375,9 @@ end sub
 ' In sync with Helga at the top right, and who paused in the middle.
 sub togetherOverlay()
     if m.notice <> "" then notice(m.notice, "")
-    if m.tg = invalid or m.tg.status <> "joined" then return
+    if m.tg = invalid then return
     me = m.global.profileId
-    other = togetherOther(m.tg, me)
-    name = ""
-    if other <> invalid then name = togetherName(other, me)
-    chip = uiChip(m.overlay, "In sync with " + name, "ok", "users", 64, 28)
+    chip = uiChip(m.overlay, togetherSync(m.tg, me), "ok", "users", 64, 28)
     chip.translation = [1824 - Int(chip.boundingRect().width), 72]
     if m.tg.playing then return
     paused = togetherPausedBy(m.tg, me)

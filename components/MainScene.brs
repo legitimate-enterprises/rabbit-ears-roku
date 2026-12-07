@@ -50,8 +50,14 @@ sub init()
     m.discovery = CreateObject("roSGNode", "DiscoveryTask")
     m.discovery.observeFieldScoped("servers", "onServers")
     m.discovery.control = "run"
-    ' The views go under the launch's splash, which holds focus until it lifts.
+    ' The views go under the Join banner and the launch's splash, which
+    ' holds focus until it lifts.
     m.screens = m.top.CreateChild("Group")
+    m.banner = m.top.CreateChild("Group")
+    m.offers = []
+    m.offer = invalid
+    ' The ids of the Watch togethers dismissed until the app restarts.
+    m.dismissed = {}
     m.splash = m.top.CreateChild("LaunchSplash")
     m.splash.observeFieldScoped("lifted", "onLifted")
     m.splash.setFocus(true)
@@ -214,6 +220,86 @@ sub tell(events as object)
     if liveNames(events, "playlist") then m.global.playlistVersion = m.global.playlistVersion + 1
     if liveNames(events, "library") then m.global.libraryVersion = m.global.libraryVersion + 1
     if liveNames(events, "household") then netCall("getMe", {}, {}, invalid, "onPreferences")
+    if liveNames(events, "watch_together") then offersAsk()
+end sub
+
+' The Join banner over every view but the player: the newest Watch
+' together this TV is not in and has not dismissed. It pushes the views
+' down, and takes focus only from Up at a view's top.
+sub offersAsk()
+    if m.global.locked or m.global.token = "" then return
+    netCall("listWatchTogethers", {}, {}, invalid, "onOffers")
+end sub
+
+sub onOffers(event as object)
+    r = event.getData()
+    if r.ok then m.offers = r.data.items
+    bannerDraw()
+end sub
+
+sub bannerDraw()
+    w = invalid
+    if m.stack.Count() > 0 and m.stack.Peek().subtype() <> "PlayerView" then w = togetherOffer(m.offers, m.global.profileId, m.dismissed)
+    focused = m.banner.isInFocusChain()
+    uiClear(m.banner)
+    m.offer = w
+    if w = invalid
+        m.screens.translation = [0, 0]
+        if focused then m.stack.Peek().setFocus(true)
+        return
+    end if
+    uiRect(m.banner, 0, 0, 1920, 120, uiColor("ground"))
+    uiRect(m.banner, 0, 0, 1920, 120, Left(uiColor("accent"), 8) + "29")
+    m.join = uiButton(m.banner, "join", "Join", "p", 0, 28, true)
+    m.dismiss = uiButton(m.banner, "dismiss", "Dismiss", "s", 0, 28, true)
+    right = 1824 - Int(m.dismiss.boundingRect().width)
+    m.dismiss.translation = [right, 28]
+    right = right - 24 - Int(m.join.boundingRect().width)
+    m.join.translation = [right, 28]
+    l = uiLabel(m.banner, togetherBanner(w), 30, false, "text", 96, 0, right - 96 - 48)
+    l.height = 120
+    l.vertAlign = "center"
+    l.maxLines = 2
+    m.screens.translation = [0, 120]
+    if focused then m.join.setFocus(true)
+end sub
+
+' Up from a view's top reaches Join; on the banner Left and Right move, OK
+' acts, and Down or Back go back to the view.
+function bannerKey(key as string) as boolean
+    if m.offer = invalid or m.splash <> invalid then return false
+    if not m.banner.isInFocusChain()
+        if key <> "up" then return false
+        m.join.setFocus(true)
+        return true
+    end if
+    if key = "left" then m.join.setFocus(true)
+    if key = "right" then m.dismiss.setFocus(true)
+    if key = "down" or key = "back" then m.stack.Peek().setFocus(true)
+    if key = "OK" and m.join.hasFocus() then joinOffer()
+    if key = "OK" and m.dismiss.hasFocus() then dismissOffer()
+    return true
+end function
+
+sub joinOffer()
+    netCall("joinWatchTogether", { watchTogetherId: m.offer.id }, {}, invalid, "onJoinedOffer")
+end sub
+
+' Joined, the title's details open; one that plays opens the player from
+' there.
+sub onJoinedOffer(event as object)
+    r = event.getData()
+    if r.ok
+        push("details", togetherDetails(r.data))
+    else
+        say(r.message)
+    end if
+    offersAsk()
+end sub
+
+sub dismissOffer()
+    m.dismissed.AddReplace(m.offer.id, true)
+    bannerDraw()
 end sub
 
 ' The household as another device left it: names, colors, PINs and new
@@ -314,10 +400,10 @@ sub onNavigate(event as object)
 end sub
 
 ' Ends what a leaving view held open, { endSession, endPositionMs,
-' leaveTogether }. The player may be gone before its session's end is sent.
+' leaveTogether, leaveScope }. The player may be gone before its session's end is sent.
 sub release(n as object)
     if n.endSession <> invalid then netCall("endPlayback", { sessionId: n.endSession }, { positionMs: n.endPositionMs }, invalid, "onEnded")
-    if n.leaveTogether <> invalid then netCall("leaveWatchTogether", { watchTogetherId: n.leaveTogether }, {}, invalid, "onLeft")
+    if n.leaveTogether <> invalid then netCall("leaveWatchTogether", { watchTogetherId: n.leaveTogether }, { scope: n.leaveScope }, invalid, "onLeft")
 end sub
 
 function make(name as string, params as object) as object
@@ -340,6 +426,7 @@ sub push(name as string, params as object)
     if m.stack.Count() > 0 then m.stack.Peek().visible = false
     m.screens.appendChild(v)
     m.stack.Push(v)
+    bannerDraw()
     if m.splash <> invalid then return
     v.setFocus(true)
     beacons(name)
@@ -357,6 +444,7 @@ sub pop()
     top = m.stack.Peek()
     top.visible = true
     top.setFocus(true)
+    bannerDraw()
     if m.stale
         m.stale = false
         tell([])
@@ -379,8 +467,12 @@ sub root(name as string, params as object)
         drop(v)
     end for
     m.stack = []
+    m.offers = []
     push(name, params)
-    if name = "TabsView" then follow()
+    if name = "TabsView"
+        follow()
+        offersAsk()
+    end if
     ' Home's own answer hands the launch off; any other view is where it ends.
     if m.splash = invalid then return
     if name = "TabsView" then m.splash.begin = "home" else m.splash.handOff = true
@@ -394,6 +486,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.global.music.command = { op: op }
         return true
     end if
+    if press and bannerKey(key) then return true
     if not press or key <> "back" then return false
     if m.stack.Count() > 1
         pop()

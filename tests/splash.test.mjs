@@ -62,8 +62,9 @@ const body = (text, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:
 const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
 
 test("views go under the splash and take focus only once it lifts", () => {
-  assert.match(body(scene, "init"), /m\.screens = m\.top\.CreateChild\("Group"\)\s+m\.splash = m\.top\.CreateChild\("LaunchSplash"\)/);
-  assert.match(body(scene, "push"), /m\.screens\.appendChild\(v\)\s+m\.stack\.Push\(v\)\s+if m\.splash <> invalid then return\s+v\.setFocus\(true\)/);
+  // The Join banner sits between them, over the views and under the splash.
+  assert.match(body(scene, "init"), /m\.screens = m\.top\.CreateChild\("Group"\)\s+m\.banner = m\.top\.CreateChild\("Group"\)[^]*?m\.splash = m\.top\.CreateChild\("LaunchSplash"\)/);
+  assert.match(body(scene, "push"), /m\.screens\.appendChild\(v\)\s+m\.stack\.Push\(v\)\s+bannerDraw\(\)\s+if m\.splash <> invalid then return\s+v\.setFocus\(true\)/);
   assert.match(body(scene, "drop"), /m\.screens\.removeChild\(v\)/);
   assert.match(body(scene, "onLifted"), /m\.stack\.Peek\(\)\.setFocus\(true\)/);
 });
