@@ -3,6 +3,7 @@
 <component name="SignInView" extends="Group">
     <script type="text/brightscript" uri="SignInView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/brand.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/cache.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/discovery.brs" />

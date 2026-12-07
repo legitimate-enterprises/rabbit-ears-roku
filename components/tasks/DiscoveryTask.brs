@@ -4,7 +4,9 @@ end sub
 
 ' Broadcasts the probe to the server's default HTTP port, on the global
 ' broadcast address and each interface's /24 one, and collects replies for
-' two seconds.
+' two seconds. Given serverId, found is then the first reply's https base
+' that presents the pinned certificate and whose health names serverId,
+' "" for none.
 sub work()
     port = CreateObject("roMessagePort")
     socket = CreateObject("roDatagramSocket")
@@ -37,5 +39,34 @@ sub work()
         end if
     end while
     socket.Close()
-    m.top.servers = found
+    if m.top.serverId = ""
+        m.top.servers = found
+        return
+    end if
+    ' A server kept by a public address has its certificate written here first.
+    WriteAsciiFile(trustFile(), m.global.serverCert)
+    for each s in found
+        base = "https://" + s.address
+        if trustSame(pinnedHealth(base), m.top.serverId)
+            m.top.found = base
+            return
+        end if
+    end for
+    m.top.found = ""
 end sub
+
+function pinnedHealth(base as string) as object
+    xfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    xfer.SetMessagePort(port)
+    xfer.SetUrl(base + apiRequest("getHealth").path)
+    trustSetup(xfer, "pin")
+    xfer.AddHeader("Accept", "application/json")
+    msg = invalid
+    if xfer.AsyncGetToString() then msg = Wait(3000, port)
+    if Type(msg) <> "roUrlEvent"
+        xfer.AsyncCancel()
+        return apiResult(-28, "")
+    end if
+    return apiResult(msg.GetResponseCode(), msg.GetString())
+end function

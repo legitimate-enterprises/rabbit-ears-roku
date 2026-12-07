@@ -81,7 +81,7 @@ sub draw(status as string)
         qr.width = 460
         qr.height = 460
         ' The poll token rides in the query: a Poster cannot set headers.
-        qr.uri = m.global.server + apiRequest("getDeviceLinkQr", { linkId: m.link.id }, { token: m.link.pollToken }).path
+        uiServerImage(qr, m.global.server + apiRequest("getDeviceLinkQr", { linkId: m.link.id }, { token: m.link.pollToken }).path)
         if status = "" then status = "Waiting for approval. This code expires in " + formatClock(secondsLeft()) + "."
     end if
     m.status = uiLabel(m.top, status, 26, false, "dim", 96, 962)
@@ -134,15 +134,26 @@ sub onPolled(event as object)
     if outcome = "wait" or outcome = "stale" then return
     stopTimers()
     if outcome = "signIn"
-        sessionSave(m.global.server, r.data.signIn.token)
-        m.global.me = r.data.signIn.me
-        m.global.profileId = r.data.signIn.me.activeProfileId
-        m.top.navigate = { to: "WhoView" }
+        m.signIn = r.data.signIn
+        kept = sessionSignedIn(m.global.server, m.signIn, "onTrusted")
+        if kept = "saved" then signedIn()
+        if kept = "refused" then draw("This server didn't confirm its identity, so nothing was kept. Update the server, then try again.")
     else if outcome = "denied"
         draw("This code was turned down.")
     else
         draw("This code expired.")
     end if
+end sub
+
+sub onTrusted(event as object)
+    r = event.getData()
+    if sessionTrusted(r) then signedIn() else draw(r.message)
+end sub
+
+sub signedIn()
+    m.global.me = m.signIn.me
+    m.global.profileId = m.signIn.me.activeProfileId
+    m.top.navigate = { to: "WhoView" }
 end sub
 
 sub stopTimers()

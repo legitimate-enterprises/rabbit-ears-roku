@@ -11,8 +11,16 @@ function homeDue(server as string, home as object, nowSeconds as integer) as boo
     return home.at = 0 or nowSeconds - home.at >= 600
 end function
 
-function homeStreamBase(server as string, home as object) as string
+function homeStreamBase(server as string, home as object, trust as string) as string
     if home.url <> "" then return home.url
+    return homeMediaBase(server, trust)
+end function
+
+' Where media bytes and subtitles go, which carry no token: a server
+' reached with its pin serves them over plain HTTP at the same host and
+' port, which the players reach without trusting its certificate.
+function homeMediaBase(server as string, trust as string) as string
+    if trust = "pin" then return "http://" + server.Mid(8)
     return server
 end function
 

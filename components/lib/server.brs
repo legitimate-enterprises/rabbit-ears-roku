@@ -31,27 +31,51 @@ function serverText(a as object) as string
 end function
 
 ' The next step in choosing the base of address a, from the kinds
-' serverReply gave the probes made so far, https first. { probe } is the
-' base whose health to ask next; { base, warn } the base to use, warn when
-' it is plain HTTP the person has yet to accept; { fail } a kind
-' serverSentence words. stored is the base kept from before: plain HTTP
-' accepted for it is not asked about again, and an https one is never asked
-' over HTTP. Plain HTTP is asked on 8477 unless a port was entered, and is
-' used only for a host apiLocal names.
+' serverReply gave the probes made so far. { probe, trust } is the base
+' whose health to ask next, trust "first" when any certificate is taken;
+' { base, warn, trust } the base to use, warn when it is plain HTTP the
+' person has yet to accept, trust "first" when it is a server on this
+' network reached by TLS whose certificate its sign-in then gives; { fail }
+' a kind serverSentence words. First https as entered with the stock
+' certificates; then, for a host apiLocal names, TLS at the server's own
+' port taking any certificate; and only when that handshake fails, plain
+' HTTP there. The server's port is 8477 unless one was entered. Plain HTTP
+' is asked of a host apiLocal does not name only to say why it fails.
+' stored is the base kept from before: plain HTTP accepted for it is not
+' asked about again, and an https one is never asked over HTTP.
 function serverCheck(a as object, stored as string, replies as object) as object
     stored = LCase(stored)
     secure = "https://" + serverText(a)
     port = a.port
     if port = 0 then port = 8477
     plain = "http://" + a.host + ":" + port.ToStr()
-    if replies.Count() = 0 then return { probe: secure }
-    if replies[0] = "ok" then return { base: secure, warn: false }
+    first = "https://" + a.host + ":" + port.ToStr()
+    if replies.Count() = 0 then return { probe: secure, trust: "" }
+    if replies[0] = "ok" then return { base: secure, warn: false, trust: "" }
     local = apiLocal(plain)
-    if replies[0] = "notfound" or stored = secure or (replies[0] = "certificate" and not local) then return { fail: replies[0] }
-    if replies.Count() = 1 then return { probe: plain }
-    if replies[1] <> "ok" then return { fail: replies[0] }
+    if replies[0] = "notfound" or stored = secure or (replies[0] = "certificate" and not local) then return { fail: serverKind(replies[0]) }
+    if local
+        if replies.Count() = 1 then return { probe: first, trust: "first" }
+        if replies[1] = "ok" then return { base: first, warn: false, trust: "first" }
+        if replies[1] <> "handshake" or stored = first then return { fail: serverKind(replies[0]) }
+        ' What follows is as for any host, the TLS probe left out.
+        rest = [replies[0]]
+        for i = 2 to replies.Count() - 1
+            rest.Push(replies[i])
+        end for
+        replies = rest
+    end if
+    if replies.Count() = 1 then return { probe: plain, trust: "" }
+    if replies[1] <> "ok" then return { fail: serverKind(replies[0]) }
     if not local then return { fail: "insecure" }
-    return { base: plain, warn: stored <> plain }
+    return { base: plain, warn: stored <> plain, trust: "" }
+end function
+
+' A handshake that failed is worded as anything else that is not a Rabbit
+' Ears server.
+function serverKind(reply as string) as string
+    if reply = "handshake" then return "other"
+    return reply
 end function
 
 ' The base of the https publicUrl a Health answer gives, "" for none or
@@ -72,7 +96,7 @@ end function
 function serverMove(move as object, public as string, stored as string, reply as string) as object
     if public = "" or move.base = public then return move
     if reply = "" then return { probe: public }
-    if reply = "ok" then return { base: public, warn: false }
+    if reply = "ok" then return { base: public, warn: false, trust: "" }
     if LCase(stored) = public and serverPlain(move.base) then return { fail: reply }
     return move
 end function
@@ -80,7 +104,7 @@ end function
 ' What a health probe's answer, an apiResult, says of the base asked: ok
 ' for a Rabbit Ears server, else notfound, silent, certificate or other. A
 ' failure's status is roUrlTransfer's, a cURL code below zero. A handshake
-' that fails, -35, counts as other: the port answers, but not with TLS.
+' that fails, -35, is handshake: the port answers, but not with TLS.
 function serverReply(r as object) as string
     if r.ok
         if Type(r.data) = "roAssociativeArray" and serverString(r.data.status) = "ok" then return "ok"
@@ -88,7 +112,8 @@ function serverReply(r as object) as string
     end if
     if r.status = -6 then return "notfound"
     if r.status = -51 or r.status = -60 then return "certificate"
-    if r.status > 0 or r.status = -35 then return "other"
+    if r.status = -35 then return "handshake"
+    if r.status > 0 then return "other"
     return "silent"
 end function
 

@@ -1,6 +1,10 @@
 ' Shows the scene and hands it deep links: the one the app launched with,
 ' and any roInput delivers while it runs.
 sub Main(args as dynamic)
+    ' A server trusted by its pin is trusted through this file, trustFile in
+    ' components/lib/trust.brs, written before the scene sends anything.
+    cert = CreateObject("roRegistrySection", "RabbitEars").Read("serverCert")
+    if cert <> "" then WriteAsciiFile("tmp:/server.pem", cert)
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")
     screen.SetMessagePort(port)

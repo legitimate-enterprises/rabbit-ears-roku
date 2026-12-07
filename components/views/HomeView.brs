@@ -130,7 +130,7 @@ sub onHome(event as object)
         art.width = 1920
         art.height = 600
         art.loadDisplayMode = "scaleToZoom"
-        art.uri = uiArtUrl(m.heroDetails, artKind)
+        uiServerImage(art, uiArtUrl(m.heroDetails, artKind))
         uiImage(m.top, "fade.png", 0, 0, 1920, 600)
         uiLabel(m.top, "Continue watching", 24, true, "accent", 96, 190)
         uiLabel(m.top, title, 76, true, "text", 96, 220, 1500)

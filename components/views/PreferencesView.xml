@@ -3,6 +3,8 @@
 <component name="PreferencesView" extends="Group">
     <script type="text/brightscript" uri="PreferencesView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/cache.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/library.brs" />

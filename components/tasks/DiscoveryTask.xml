@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Finds servers on this network; servers is every reply as { name, address }. -->
+<!-- Finds servers on this network; servers is every reply as { name, address }; given serverId, found is that server's base. -->
 <component name="DiscoveryTask" extends="Task">
     <script type="text/brightscript" uri="DiscoveryTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/discovery.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <interface>
         <field id="servers" type="array" />
+        <field id="serverId" type="string" />
+        <field id="found" type="string" alwaysNotify="true" />
     </interface>
 </component>

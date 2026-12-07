@@ -29,6 +29,7 @@ sub init()
     m.audio = m.top.CreateChild("Audio")
     m.audio.setHttpAgent(homeStreamAgent())
     m.audio.observeFieldScoped("state", "onState")
+    m.global.observeFieldScoped("server", "onServerMoved")
     m.audio.observeFieldScoped("position", "onPosition")
     m.audio.observeFieldScoped("duration", "onPosition")
     m.report = m.top.CreateChild("Timer")
@@ -187,12 +188,21 @@ sub onSong(event as object)
     end if
 end sub
 
+' The song playing, from where it is, at the server's new address: the
+' session and its key go on.
+sub onServerMoved()
+    if m.stream = invalid or (m.audio.state <> "playing" and m.audio.state <> "buffering") then return
+    stream = m.stream
+    stream.positionMs = Int(m.audio.position * 1000)
+    play(stream, m.audio.content.title)
+end sub
+
 ' From the stream's positionMs: a held song's, or a station's live one.
 sub play(stream as object, title as string)
     m.stream = stream
     m.failures = 0
     c = CreateObject("roSGNode", "ContentNode")
-    c.url = homeStreamBase(m.global.server, m.global.home) + stream.streamUrl
+    c.url = homeStreamBase(m.global.server, m.global.home, m.global.trust) + stream.streamUrl
     c.streamFormat = musicStreamFormat(stream)
     c.title = title
     c.playStart = stream.positionMs / 1000

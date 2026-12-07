@@ -86,6 +86,7 @@ end function
 
 sub start()
     p = m.top.params
+    m.global.observeFieldScoped("server", "onServerMoved")
     if p.station <> invalid
         m.station = p.station
         m.ends = timer(1, false, "onProgramEnd")
@@ -350,6 +351,15 @@ sub onProgramEnd()
     tune()
 end sub
 
+' The stream playing, from where it is, at the server's new address: the
+' session and its key go on.
+sub onServerMoved()
+    if m.stream = invalid or m.gone then return
+    stream = m.stream
+    stream.positionMs = Int(m.video.position * 1000)
+    load(stream, m.video.state = "paused")
+end sub
+
 ' Plays a stream from its positionMs, with its sidecars as subtitle tracks;
 ' hold pauses it once it plays, since a Video node cannot start paused.
 ' An answer that arrives after the viewer left plays nothing.
@@ -359,13 +369,13 @@ sub load(stream as object, hold = false as boolean)
     m.hold = hold
     m.startMs = stream.positionMs
     c = CreateObject("roSGNode", "ContentNode")
-    c.url = homeStreamBase(m.global.server, m.global.home) + stream.streamUrl
+    c.url = homeStreamBase(m.global.server, m.global.home, m.global.trust) + stream.streamUrl
     c.streamFormat = capabilityStreamFormat(stream.streamKind, m.info.container)
     c.title = m.info.title
     c.playStart = stream.positionMs / 1000
     tracks = []
     for each s in stream.sidecars
-        tracks.Push({ Language: s.language, TrackName: m.global.server + s.url, Description: formatLanguage(s.language) })
+        tracks.Push({ Language: s.language, TrackName: homeMediaBase(m.global.server, m.global.trust) + s.url, Description: formatLanguage(s.language) })
     end for
     c.subtitleTracks = tracks
     m.sidecars = FormatJson(stream.sidecars)
@@ -381,7 +391,7 @@ end sub
 ' captions mode changes only on a pick.
 sub captions()
     c = playerCaptions(m.subtitle, m.picked, m.stream.sidecars)
-    if c.url <> invalid then m.video.subtitleTrack = m.global.server + c.url
+    if c.url <> invalid then m.video.subtitleTrack = homeMediaBase(m.global.server, m.global.trust) + c.url
     if c.mode <> invalid then m.video.globalCaptionMode = c.mode
 end sub
 
@@ -864,6 +874,7 @@ function close() as dynamic
     if m.gone then return invalid
     m.gone = true
     m.global.unobserveFieldScoped("live")
+    m.global.unobserveFieldScoped("server")
     at = nowMs()
     if m.video.state = "finished" then at = Int(m.video.duration * 1000)
     m.report.control = "stop"

@@ -22,11 +22,12 @@ function discoveryReply(text as string, fromHost as string) as dynamic
     return { name: name, address: fromHost + ":" + port.ToStr() }
 end function
 
-' Whether a reply names the server saved as base, in apiServerBase's form.
-' A server saved by host name is never found: a reply carries an address.
+' Whether a reply names the server saved as base, in apiServerBase's form
+' or at the same host and port over https with the pin. A server saved by
+' host name is never found: a reply carries an address.
 function discoveryFound(base as string, servers as object) as boolean
     for each s in servers
-        if apiServerBase(s.address) = base then return true
+        if apiServerBase(s.address) = base or "https://" + s.address = base then return true
     end for
     return false
 end function

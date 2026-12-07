@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/queue.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/report.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/device.brs" />
     <interface>
         <field id="request" type="assocarray" />

@@ -22,6 +22,8 @@ sub testFoundWhenAReplyNamesTheSavedServer()
     servers = [{ name: "Den", address: "192.168.1.9:8477" }, discoveryReply("RABBIT-EARS SERVER 1 9000 Rabbit Ears", "192.168.1.20")]
     assertTrue(discoveryFound(apiServerBase("192.168.1.20:9000"), servers), "the saved base of the address a reply gives")
     assertTrue(not discoveryFound("http://192.168.1.20:8477", servers), "another port")
+    assertTrue(discoveryFound("https://192.168.1.20:9000", servers), "the same port, reached with the pin")
+    assertTrue(not discoveryFound("https://192.168.1.20", servers), "https on 443 is not the server's port")
     assertTrue(not discoveryFound("https://rabbit.example.com", servers), "a server away from home")
     assertTrue(not discoveryFound("http://192.168.1.20:9000", []), "no reply")
 end sub

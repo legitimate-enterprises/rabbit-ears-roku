@@ -36,58 +36,75 @@ end sub
 
 sub testABareHostIsAskedOverHttpsOn443()
     a = serverAddress("media.example.com")
-    assertEqual(serverCheck(a, "", []), { probe: "https://media.example.com" }, "first, with no port added")
-    assertEqual(serverCheck(a, "", ["ok"]), { base: "https://media.example.com", warn: false })
-    assertEqual(serverCheck(serverAddress("192.168.1.20"), "", ["ok"]), { base: "https://192.168.1.20", warn: false }, "a local host that answers https")
+    assertEqual(serverCheck(a, "", []), { probe: "https://media.example.com", trust: "" }, "first, with no port added")
+    assertEqual(serverCheck(a, "", ["ok"]), { base: "https://media.example.com", warn: false, trust: "" })
+    assertEqual(serverCheck(serverAddress("192.168.1.20"), "", ["ok"]), { base: "https://192.168.1.20", warn: false, trust: "" }, "a local host that answers https")
 end sub
 
-sub testAPublicHostIsNeverOfferedPlainHttp()
+sub testAPublicHostIsNeverOfferedPlainHttpNorTrustedOnFirstUse()
     a = serverAddress("media.example.com")
     assertEqual(serverCheck(a, "", ["notfound"]), { fail: "notfound" })
     assertEqual(serverCheck(a, "", ["certificate"]), { fail: "certificate" }, "a certificate problem ends it")
-    assertEqual(serverCheck(a, "", ["silent"]), { probe: "http://media.example.com:8477" }, "asked only to say why")
-    assertEqual(serverCheck(a, "", ["other"]), { probe: "http://media.example.com:8477" })
+    assertEqual(serverCheck(a, "", ["silent"]), { probe: "http://media.example.com:8477", trust: "" }, "asked only to say why")
+    assertEqual(serverCheck(a, "", ["other"]), { probe: "http://media.example.com:8477", trust: "" })
+    assertEqual(serverCheck(a, "", ["handshake"]), { probe: "http://media.example.com:8477", trust: "" })
     assertEqual(serverCheck(a, "", ["silent", "ok"]), { fail: "insecure" }, "it answers, with no way to continue")
     assertEqual(serverCheck(a, "", ["other", "ok"]), { fail: "insecure" })
     assertEqual(serverCheck(a, "", ["silent", "silent"]), { fail: "silent" }, "the https failure is the one named")
     assertEqual(serverCheck(a, "", ["other", "silent"]), { fail: "other" })
+    assertEqual(serverCheck(a, "", ["handshake", "silent"]), { fail: "other" }, "a failed handshake is worded as another server")
     assertEqual(serverCheck(a, "http://media.example.com:8477", ["silent", "ok"]), { fail: "insecure" }, "even when kept from before")
 end sub
 
-sub testALocalHostFallsBackToPlainHttpBehindAWarning()
+sub testALocalHostIsTrustedOnFirstUseAtItsOwnPort()
     a = serverAddress("192.168.1.20")
     assertEqual(serverCheck(serverAddress("nas.local"), "", ["notfound"]), { fail: "notfound" }, "a name that does not resolve is asked no further")
-    for each kind in ["silent", "certificate", "other"]
-        assertEqual(serverCheck(a, "", [kind]), { probe: "http://192.168.1.20:8477" }, kind)
-        assertEqual(serverCheck(a, "", [kind, "ok"]), { base: "http://192.168.1.20:8477", warn: true }, kind)
-        assertEqual(serverCheck(a, "", [kind, "silent"]), { fail: kind }, kind + " then nothing")
-        assertEqual(serverCheck(a, "", [kind, "other"]), { fail: kind }, kind + " then another server")
+    for each kind in ["silent", "certificate", "other", "handshake"]
+        assertEqual(serverCheck(a, "", [kind]), { probe: "https://192.168.1.20:8477", trust: "first" }, kind + ": TLS, any certificate")
+        assertEqual(serverCheck(a, "", [kind, "ok"]), { base: "https://192.168.1.20:8477", warn: false, trust: "first" }, kind + ": no warning")
+        for each tls in ["silent", "certificate", "other", "notfound"]
+            assertEqual(serverCheck(a, "", [kind, tls]), { fail: serverKind(kind) }, kind + " then " + tls + ": TLS answered, so no plain HTTP")
+        end for
     end for
 end sub
 
-sub testAnEnteredPortIsAskedOverBothSchemes()
+sub testPlainHttpOnlyWhenTheHandshakeFails()
+    a = serverAddress("192.168.1.20")
+    for each kind in ["silent", "certificate", "other"]
+        assertEqual(serverCheck(a, "", [kind, "handshake"]), { probe: "http://192.168.1.20:8477", trust: "" }, kind)
+        assertEqual(serverCheck(a, "", [kind, "handshake", "ok"]), { base: "http://192.168.1.20:8477", warn: true, trust: "" }, kind)
+        assertEqual(serverCheck(a, "", [kind, "handshake", "silent"]), { fail: kind }, kind + " then nothing")
+        assertEqual(serverCheck(a, "", [kind, "handshake", "other"]), { fail: kind }, kind + " then another server")
+    end for
+end sub
+
+sub testAnEnteredPortIsAskedOverEveryStep()
     a = serverAddress("nas.local:9000")
-    assertEqual(serverCheck(a, "", []), { probe: "https://nas.local:9000" })
-    assertEqual(serverCheck(a, "", ["ok"]), { base: "https://nas.local:9000", warn: false })
-    assertEqual(serverCheck(a, "", ["silent"]), { probe: "http://nas.local:9000" }, "not 8477")
-    assertEqual(serverCheck(a, "", ["silent", "ok"]), { base: "http://nas.local:9000", warn: true })
-    assertEqual(serverCheck(serverAddress("nas.local:80"), "", ["silent"]), { probe: "http://nas.local:80" }, "port 80 when entered")
+    assertEqual(serverCheck(a, "", []), { probe: "https://nas.local:9000", trust: "" })
+    assertEqual(serverCheck(a, "", ["ok"]), { base: "https://nas.local:9000", warn: false, trust: "" })
+    assertEqual(serverCheck(a, "", ["certificate"]), { probe: "https://nas.local:9000", trust: "first" }, "the same base, any certificate")
+    assertEqual(serverCheck(a, "", ["silent", "handshake"]), { probe: "http://nas.local:9000", trust: "" }, "not 8477")
+    assertEqual(serverCheck(a, "", ["silent", "handshake", "ok"]), { base: "http://nas.local:9000", warn: true, trust: "" })
+    assertEqual(serverCheck(serverAddress("nas.local:80"), "", ["silent", "handshake"]), { probe: "http://nas.local:80", trust: "" }, "port 80 when entered")
     assertEqual(serverCheck(serverAddress("media.example.com:8477"), "", ["other", "ok"]), { fail: "insecure" }, "a public host on its own port")
 end sub
 
-sub testAFoundServerIsWarnedOfLikeATypedOne()
+sub testAFoundServerIsCheckedLikeATypedOne()
     a = serverAddress(discoveryReply("RABBIT-EARS SERVER 1 8477 Den", "192.168.1.31").address)
-    assertEqual(serverCheck(a, "", []), { probe: "https://192.168.1.31:8477" })
-    assertEqual(serverCheck(a, "", ["other", "ok"]), { base: "http://192.168.1.31:8477", warn: true })
+    assertEqual(serverCheck(a, "", []), { probe: "https://192.168.1.31:8477", trust: "" })
+    assertEqual(serverCheck(a, "", ["certificate"]), { probe: "https://192.168.1.31:8477", trust: "first" })
+    assertEqual(serverCheck(a, "", ["certificate", "ok"]), { base: "https://192.168.1.31:8477", warn: false, trust: "first" })
+    assertEqual(serverCheck(a, "", ["other", "handshake", "ok"]), { base: "http://192.168.1.31:8477", warn: true, trust: "" }, "an older server")
 end sub
 
 sub testTheOptInIsKeptWithTheStoredBase()
     a = serverAddress("192.168.1.20")
-    assertEqual(serverCheck(a, "http://192.168.1.20:8477", ["silent", "ok"]), { base: "http://192.168.1.20:8477", warn: false }, "accepted before")
-    assertEqual(serverCheck(a, "http://192.168.1.9:8477", ["silent", "ok"]), { base: "http://192.168.1.20:8477", warn: true }, "another server was")
-    assertEqual(serverCheck(a, "http://192.168.1.20:9000", ["silent", "ok"]), { base: "http://192.168.1.20:8477", warn: true }, "another port was")
-    assertEqual(serverCheck(a, "http://192.168.1.20:8477", ["ok"]), { base: "https://192.168.1.20", warn: false }, "https is still asked first")
-    assertEqual(serverCheck(serverAddress("den-mac.local"), "http://Den-Mac.local:8477", ["silent", "ok"]), { base: "http://den-mac.local:8477", warn: false }, "kept in another case")
+    assertEqual(serverCheck(a, "http://192.168.1.20:8477", ["silent", "handshake", "ok"]), { base: "http://192.168.1.20:8477", warn: false, trust: "" }, "accepted before")
+    assertEqual(serverCheck(a, "http://192.168.1.9:8477", ["silent", "handshake", "ok"]), { base: "http://192.168.1.20:8477", warn: true, trust: "" }, "another server was")
+    assertEqual(serverCheck(a, "http://192.168.1.20:9000", ["silent", "handshake", "ok"]), { base: "http://192.168.1.20:8477", warn: true, trust: "" }, "another port was")
+    assertEqual(serverCheck(a, "http://192.168.1.20:8477", ["ok"]), { base: "https://192.168.1.20", warn: false, trust: "" }, "https is still asked first")
+    assertEqual(serverCheck(a, "http://192.168.1.20:8477", ["silent", "ok"]), { base: "https://192.168.1.20:8477", warn: false, trust: "first" }, "then TLS")
+    assertEqual(serverCheck(serverAddress("den-mac.local"), "http://Den-Mac.local:8477", ["silent", "handshake", "ok"]), { base: "http://den-mac.local:8477", warn: false, trust: "" }, "kept in another case")
 end sub
 
 sub testAStoredHttpsBaseIsNeverAskedOverHttp()
@@ -95,7 +112,8 @@ sub testAStoredHttpsBaseIsNeverAskedOverHttp()
     for each kind in ["silent", "certificate", "other"]
         assertEqual(serverCheck(a, "https://nas.local", [kind]), { fail: kind }, kind)
     end for
-    assertEqual(serverCheck(serverAddress("nas.local:8443"), "https://nas.local", ["silent"]), { probe: "http://nas.local:8443" }, "another port is another server")
+    assertEqual(serverCheck(a, "https://nas.local:8477", ["silent", "handshake"]), { fail: "silent" }, "nor one kept with its pin")
+    assertEqual(serverCheck(serverAddress("nas.local:8443"), "https://nas.local", ["silent"]), { probe: "https://nas.local:8443", trust: "first" }, "another port is another server")
 end sub
 
 sub testAProbesAnswerIsOneOfFiveKinds()
@@ -106,7 +124,7 @@ sub testAProbesAnswerIsOneOfFiveKinds()
     assertEqual(serverReply(apiResult(0, "")), "silent", "no code at all")
     assertEqual(serverReply(apiResult(-51, "")), "certificate", "the wrong name")
     assertEqual(serverReply(apiResult(-60, "")), "certificate", "an unknown issuer, or expired")
-    assertEqual(serverReply(apiResult(-35, "")), "other", "the port does not speak TLS")
+    assertEqual(serverReply(apiResult(-35, "")), "handshake", "the port does not speak TLS")
     assertEqual(serverReply(apiResult(404, "")), "other")
     assertEqual(serverReply(apiResult(401, FormatJson({ code: "unauthorized", message: "no" }))), "other")
     assertEqual(serverReply(apiResult(200, "<html></html>")), "other", "another site")
@@ -176,8 +194,8 @@ sub testAFoundServerMovesToItsPublicAddressOnceThatAnswers()
     found = { base: "http://192.168.1.31:8477", warn: true }
     public = "https://media.example.com"
     assertEqual(serverMove(found, public, "", ""), { probe: public }, "its health first")
-    assertEqual(serverMove(found, public, "", "ok"), { base: public, warn: false }, "no warning")
-    assertEqual(serverMove({ base: "https://192.168.1.31:8477", warn: false }, public, "", "ok"), { base: public, warn: false }, "from https at home too")
+    assertEqual(serverMove(found, public, "", "ok"), { base: public, warn: false, trust: "" }, "no warning")
+    assertEqual(serverMove({ base: "https://192.168.1.31:8477", warn: false }, public, "", "ok"), { base: public, warn: false, trust: "" }, "from https at home too")
     assertEqual(serverMove({ base: public, warn: false }, public, "", ""), { base: public, warn: false }, "found there already")
 end sub
 

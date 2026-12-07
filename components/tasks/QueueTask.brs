@@ -66,7 +66,8 @@ end sub
 
 function keep(submit as object) as object
     ' What waits for another server is not this one's to send.
-    if m.state.server <> m.global.server then m.state = { server: m.global.server, seq: 0, entries: [] }
+    if not ours() then m.state = { server: "", seq: 0, entries: [] }
+    m.state.server = trustIdentity(m.global.server, m.global.serverId)
     m.state.seq = m.state.seq + 1
     m.state.entries.Push(queueEntry(submit, LCase(CreateObject("roDeviceInfo").GetRandomUUID()), m.state.seq, CreateObject("roDateTime").ToISOString()))
     if not queueFits(m.state)
@@ -92,12 +93,20 @@ sub save()
     m.top.pending = m.state.entries
 end sub
 
+' Whether what is kept waits for this server: filed under its base, or
+' under its id once known, so a new address of the same server keeps it,
+' as does the https base a plain HTTP one moves to.
+function ours() as boolean
+    if m.state.server = m.global.server or trustUpgrade(m.state.server, {}) = m.global.server then return true
+    return m.global.serverId <> "" and m.state.server = m.global.serverId
+end function
+
 ' Sends batches in order until the queue is empty or one goes unanswered.
 ' Once any write left it, views read again what the server now holds.
 sub flush()
     m.due = -1
     if m.state.entries.Count() = 0 or m.unsupported or m.global.token = "" then return
-    if m.state.server <> m.global.server
+    if not ours()
         m.state.entries = []
         save()
         return

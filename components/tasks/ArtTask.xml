@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Server artwork for a server trusted by its pin, which the scene's HTTP agent cannot fetch; want is { url, poster }. -->
+<component name="ArtTask" extends="Task">
+    <script type="text/brightscript" uri="ArtTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/art.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
+    <interface>
+        <field id="want" type="assocarray" alwaysNotify="true" />
+    </interface>
+</component>

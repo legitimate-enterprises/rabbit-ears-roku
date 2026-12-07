@@ -4,6 +4,8 @@
     <script type="text/brightscript" uri="QueueTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/queue.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <interface>
         <field id="submit" type="assocarray" alwaysNotify="true" />
         <field id="command" type="assocarray" alwaysNotify="true" />

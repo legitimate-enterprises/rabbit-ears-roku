@@ -2,22 +2,92 @@
 ' section. The token is a secret: it is never printed or logged. That the server
 ' answered discovery is kept with them: a later launch may play before its
 ' search ends, or lose the reply. A server kept under http:// is one the person
-' chose to reach unencrypted, and is not asked about again.
+' chose to reach unencrypted, and is not asked about again. So is the server's
+' id and certificate once a Me gives them, and whether the address kept, its
+' hint, is reached with that certificate (pinned).
 
 function sessionRead() as object
     r = CreateObject("roRegistrySection", "RabbitEars")
-    return { server: r.Read("server"), serverName: r.Read("serverName"), token: r.Read("token"), discovered: r.Read("discovered") = "1" }
+    return { server: r.Read("server"), serverName: r.Read("serverName"), token: r.Read("token"), discovered: r.Read("discovered") = "1", serverId: r.Read("serverId"), serverCert: r.Read("serverCert"), pinned: r.Read("pinned") = "1" }
 end function
 
 sub sessionSave(server as string, token as string)
     sessionUse(server, token)
+    sessionStore()
+end sub
+
+' Keeps the server in use as the hint, with all that goes with it.
+sub sessionStore()
+    m.global.hint = m.global.server
     r = CreateObject("roRegistrySection", "RabbitEars")
-    r.Write("server", server)
+    r.Write("server", m.global.server)
     r.Write("serverName", m.global.serverName)
-    r.Write("token", token)
+    r.Write("token", m.global.token)
     if m.global.discovered then r.Write("discovered", "1") else r.Delete("discovered")
+    r.Write("serverId", m.global.serverId)
+    r.Write("serverCert", m.global.serverCert)
+    if m.global.trust = "pin" then r.Write("pinned", "1") else r.Delete("pinned")
     r.Flush()
 end sub
+
+sub sessionDiscovered()
+    m.global.discovered = true
+    r = CreateObject("roRegistrySection", "RabbitEars")
+    r.Write("discovered", "1")
+    r.Flush()
+end sub
+
+' The same server, signed in as it was, now reached at base in mode.
+sub sessionMove(base as string, mode as string)
+    m.global.trust = mode
+    m.global.server = base
+end sub
+
+' The server's key from a Me, kept with the session from the next store;
+' none leaves what was kept.
+sub sessionKeep(key as dynamic)
+    if key = invalid then return
+    m.global.serverId = key.serverId
+    m.global.serverCert = key.certificate
+end sub
+
+' Saves a sign-in's answer, data { token, me }, at base, keeping the key
+' its Me carries. A base reached on first use, or over plain HTTP, moves
+' to https with that key, which the load named "trust" checks first,
+' answering handler; sessionTrusted then saves. Returns "saved", or
+' "checking" while that check runs, or "refused" when a base reached on
+' first use gave no key: nothing is kept.
+function sessionSignedIn(base as string, data as object, handler as string) as string
+    key = trustKey(data.me)
+    m.signedIn = { base: base, target: base, token: data.token, key: key }
+    if key <> invalid and (m.global.trust = "first" or serverPlain(base))
+        if serverPlain(base) then m.signedIn.target = trustUpgrade(base, key)
+        netLoad("trust", { base: m.signedIn.target, key: key }, handler)
+        return "checking"
+    end if
+    if m.global.trust = "first" then return "refused"
+    sessionKeep(key)
+    sessionSave(base, data.token)
+    return "saved"
+end function
+
+' The trust check's answer r: whether the session is saved, with the key
+' when the server presented it; a plain HTTP base whose check failed stays
+' as it was.
+function sessionTrusted(r as object) as boolean
+    s = m.signedIn
+    if r.ok
+        sessionMove(s.target, "pin")
+        sessionKeep(s.key)
+        sessionUse(s.target, s.token)
+        sessionStore()
+        return true
+    end if
+    if m.global.trust = "first" then return false
+    sessionKeep(s.key)
+    sessionSave(s.base, s.token)
+    return true
+end function
 
 ' The writes still queued are the signed-out device's, and go with it.
 sub sessionClear()
@@ -39,13 +109,16 @@ sub onSignedOut()
 end sub
 
 ' Posters share the scene's HTTP agent, so artwork requests carry the token
-' and the client headers. Another server has yet to answer discovery or say
-' its name.
+' and the client headers. Another server has yet to answer discovery, say
+' its name, or give its key, and is reached with the stock certificates.
 sub sessionUse(server as string, token as string)
     if server <> m.global.server
         m.global.discovered = false
         m.global.serverName = ""
         m.global.home = { url: "", at: 0 }
+        m.global.trust = ""
+        m.global.serverId = ""
+        m.global.serverCert = ""
     end if
     m.global.server = server
     m.global.token = token
@@ -60,7 +133,7 @@ end sub
 ' said; kept so a launch does not show tabs it then removes.
 function sectionsRead() as dynamic
     r = CreateObject("roRegistrySection", "RabbitEars")
-    key = "sections." + m.global.server
+    key = "sections." + trustIdentity(m.global.server, m.global.serverId)
     if not r.Exists(key) then return invalid
     kinds = []
     for each k in r.Read(key).Split(",")
@@ -76,7 +149,7 @@ sub sectionsSave(kinds as object)
         if joined <> "" then joined = joined + ","
         joined = joined + k
     end for
-    r.Write("sections." + m.global.server, joined)
+    r.Write("sections." + trustIdentity(m.global.server, m.global.serverId), joined)
     r.Flush()
 end sub
 

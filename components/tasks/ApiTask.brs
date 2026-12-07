@@ -53,6 +53,8 @@ function answer(r as object) as object
         result = loadProbe(a)
     else if r.load = "publics"
         result = loadPublics(a)
+    else if r.load = "trust"
+        result = loadTrust(a)
     else if r.load = "list"
         offset = 0
         if a.offset <> invalid then offset = a.offset
@@ -151,19 +153,20 @@ end function
 ' The profile and server reads are kept under, "" while none is active.
 function cacheSlot() as string
     if m.global.locked or m.global.token = "" or m.global.profileId = "" then return ""
-    return m.global.profileId.ToStr() + " " + m.global.server
+    return m.global.profileId.ToStr() + " " + trustIdentity(m.global.server, m.global.serverId)
 end function
 
 function transfer(path as string) as object
     xfer = CreateObject("roUrlTransfer")
     xfer.SetMessagePort(CreateObject("roMessagePort"))
     xfer.SetUrl(m.global.server + path)
-    xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    trustSetup(xfer, m.global.trust)
     xfer.RetainBodyOnError(true)
     ' Asks for gzip, which the server sends for JSON, and inflates it.
     xfer.EnableEncodings(true)
     headers = apiClientHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"))
-    if m.global.token <> "" then headers["Authorization"] = "Bearer " + m.global.token
+    ' Nothing reached on first use, before the certificate is known, gets the token.
+    if m.global.token <> "" and m.global.trust <> "first" then headers["Authorization"] = "Bearer " + m.global.token
     for each name in headers
         xfer.AddHeader(name, headers[name])
     end for
@@ -171,15 +174,28 @@ function transfer(path as string) as object
 end function
 
 ' Whether a.base is a Rabbit Ears server: its health, asked before the
-' address is chosen, so with no token and for no longer than 5 seconds.
+' address is chosen, so with no token and for no longer than 5 seconds, in
+' a.trust's mode, the stock certificates when none is given.
 function loadProbe(a as object) as object
     xfer = CreateObject("roUrlTransfer")
     xfer.SetMessagePort(CreateObject("roMessagePort"))
     xfer.SetUrl(a.base + apiRequest("getHealth").path)
-    xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    mode = ""
+    if a.trust <> invalid then mode = a.trust
+    trustSetup(xfer, mode)
     xfer.AddHeader("Accept", "application/json")
     reply = finish(xfer, xfer.AsyncGetToString(), 5000)
     return apiResult(reply.code, reply.text)
+end function
+
+' Whether a.base presents a.key's certificate and is its server: the
+' certificate becomes the one every pinned request trusts, then health
+' there, with it, must name the key's server.
+function loadTrust(a as object) as object
+    WriteAsciiFile(trustFile(), a.key.certificate)
+    r = loadProbe({ base: a.base, trust: "pin" })
+    if trustSame(r, a.key.serverId) then return done({})
+    return { ok: false, status: r.status, data: invalid, code: "trust", message: "This server's identity couldn't be confirmed, so nothing was kept. Try again." }
 end function
 
 ' { publics }: for each found server's address in a.addresses whose health
@@ -264,7 +280,42 @@ function queueSubmit(submit as object, waitMs as integer) as object
     return result
 end function
 
+' A request that finds the server lost, as trustLost says, waits for
+' rediscovery and goes once more to where it was found.
 function deliver(req as object) as object
+    since = m.global.rediscovered.gen
+    reply = attempt(req)
+    lost = trustLost(reply.code, m.global.trust)
+    if lost = "bug" then reportError("The server's certificate file is missing.", trustFile())
+    if lost = "lost" and m.global.serverCert <> "" and m.global.token <> "" and rediscover(since) then reply = attempt(req)
+    ' The scene answers by showing Who's watching, from whichever view asked.
+    if reply.code = 403 and apiLocked(apiResult(reply.code, reply.text)) then m.global.locked = true
+    ' And by signing in again once the server forgets a device that had a token.
+    if reply.code = 401 and m.global.token <> "" and apiSignedOut(apiResult(reply.code, reply.text)) then m.global.signedOut = true
+    return reply
+end function
+
+' Asks the scene to find the server by its id unless a search ran since
+' the request began at since, and waits for the one running or just run:
+' whether it found the server.
+function rediscover(since as integer) as boolean
+    port = CreateObject("roMessagePort")
+    m.global.observeFieldScoped("rediscovered", port)
+    found = m.global.rediscovered
+    if found.gen = since
+        m.global.rediscover = { since: since }
+        msg = Wait(20000, port)
+        while msg <> invalid and msg.getData().gen = since
+            msg = Wait(20000, port)
+        end while
+        found = { found: false }
+        if msg <> invalid then found = msg.getData()
+    end if
+    m.global.unobserveFieldScoped("rediscovered")
+    return found.found
+end function
+
+function attempt(req as object) as object
     xfer = transfer(req.path)
     xfer.AddHeader("Accept", "application/json")
     xfer.SetRequest(req.method)
@@ -274,10 +325,6 @@ function deliver(req as object) as object
     else
         reply = finish(xfer, xfer.AsyncGetToString(), req.waitMs)
     end if
-    ' The scene answers by showing Who's watching, from whichever view asked.
-    if reply.code = 403 and apiLocked(apiResult(reply.code, reply.text)) then m.global.locked = true
-    ' And by signing in again once the server forgets a device that had a token.
-    if reply.code = 401 and m.global.token <> "" and apiSignedOut(apiResult(reply.code, reply.text)) then m.global.signedOut = true
     return reply
 end function
 

@@ -143,8 +143,8 @@ function uiTabs(parent as object, texts as object, current as integer, x as inte
     return tabs
 end function
 
-' Artwork from the server over its placeholder block and kind's glyph.
-' Posters send the scene's Authorization header, set at sign in. url
+' Artwork from the server over its placeholder block and kind's glyph,
+' through uiServerImage. url
 ' overrides the item's own artwork, as a song's album's; glyph names the
 ' kind of what it shows when the item has no kind of its own.
 function uiArt(parent as object, item as object, kind as string, x as integer, y as integer, w as integer, h as integer, url = "" as string, glyph = "" as string) as object
@@ -188,9 +188,22 @@ function uiArtPoster(parent as object, w as integer, h as integer, url as string
     p.loadDisplayMode = "scaleToZoom"
     p.opacity = 0
     p.observeFieldScoped("loadStatus", "onArtStatus")
-    p.uri = url
+    uiServerImage(p, url)
     return p
 end function
+
+' Shows server artwork at url in Poster p. The scene's HTTP agent fetches
+' it with the token, but trusts only the stock certificates; a server
+' trusted by its pin, or met on first use, has the artwork loader fetch it
+' and set p's uri once it lands.
+sub uiServerImage(p as object, url as string)
+    server = m.global.server
+    if url <> "" and m.global.trust <> "" and Left(url, Len(server)) = server
+        m.global.art.want = { url: url, poster: p }
+    else
+        p.uri = url
+    end if
+end sub
 
 sub onArtStatus(event as object)
     p = event.getRoSGNode()

@@ -4,6 +4,21 @@ sub init()
     ' stateVersion rises whenever the profile's watch state may have moved;
     ' views that show it reload. locked holds while Who's watching shows.
     m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, locked: false, signedOut: false })
+    ' server is the base in use and trust how it is reached, as
+    ' lib/trust.brs names the modes; hint is the base kept, which differs
+    ' only while a public server is reached on this network. serverId and
+    ' serverCert are its key. An ApiTask that finds the server lost sets
+    ' rediscover to { since }, and the scene answers each search it runs on
+    ' rediscovered, { gen, found }.
+    m.global.addFields({ trust: "", hint: "", serverId: "", serverCert: "" })
+    m.global.addField("rediscover", "assocarray", true)
+    m.global.addField("rediscovered", "assocarray", true)
+    m.global.rediscovered = { gen: 0, found: false }
+    m.global.observeFieldScoped("rediscover", "onRediscover")
+    m.finding = false
+    ' Fetches artwork the scene's HTTP agent cannot, through uiServerImage.
+    m.global.addFields({ art: CreateObject("roSGNode", "ArtTask") })
+    m.global.art.control = "run"
     m.global.observeFieldScoped("locked", "onLocked")
     m.global.observeFieldScoped("signedOut", "onSignedOutHere")
     ' The server's live events: stationVersion and playlistVersion rise as
@@ -44,8 +59,12 @@ sub init()
     ' SignInView says why a stored server that is not secure goes unused.
     if not apiSecure(s.server) then s.token = ""
     sessionUse(s.server, s.token)
+    m.global.hint = s.server
     m.global.discovered = s.discovered
     m.global.serverName = s.serverName
+    m.global.serverId = s.serverId
+    m.global.serverCert = s.serverCert
+    if s.pinned and s.serverCert <> "" then m.global.trust = "pin"
     if s.server <> "" then brandRefresh()
     m.discovery = CreateObject("roSGNode", "DiscoveryTask")
     m.discovery.observeFieldScoped("servers", "onServers")
@@ -90,13 +109,59 @@ end sub
 sub onServers(event as object)
     m.global.servers = event.getData()
     if m.global.discovered or not discoveryFound(m.global.server, m.global.servers) then return
-    m.global.discovered = true
-    sessionSave(m.global.server, m.global.token)
+    sessionDiscovered()
+end sub
+
+' The server's key from its Me: kept for a session that lacks it, and a
+' plain HTTP session moves to https with it once the server presents it.
+sub keyFrom(me as object)
+    key = trustKey(me)
+    if key = invalid or m.global.server <> m.global.hint then return
+    if serverPlain(m.global.server)
+        m.upgrade = { base: trustUpgrade(m.global.server, key), key: key }
+        netLoad("trust", m.upgrade, "onUpgraded")
+    else if key.serverId <> m.global.serverId or key.certificate <> m.global.serverCert
+        sessionKeep(key)
+        sessionStore()
+    end if
+end sub
+
+' Drops the plain HTTP opt-in kept with the old base.
+sub onUpgraded(event as object)
+    if not event.getData().ok or m.global.server <> m.global.hint then return
+    sessionMove(m.upgrade.base, "pin")
+    sessionKeep(m.upgrade.key)
+    sessionStore()
+end sub
+
+' One search at a time, and none for the requests a search already
+' answered: those began before it ended.
+sub onRediscover(event as object)
+    if not trustRuns(event.getData().since, m.global.rediscovered.gen, m.finding) then return
+    m.finding = true
+    m.finder = CreateObject("roSGNode", "DiscoveryTask")
+    m.finder.serverId = m.global.serverId
+    m.finder.observeFieldScoped("found", "onFound")
+    m.finder.control = "run"
+end sub
+
+' A server kept by a public https address is reached where it was found
+' for now; any other's new address is kept.
+sub onFound(event as object)
+    base = event.getData()
+    m.finding = false
+    if base <> ""
+        public = trustPublic(m.global.hint, sessionRead().pinned)
+        sessionMove(base, "pin")
+        if not public then sessionStore()
+    end if
+    m.global.rediscovered = { gen: m.global.rediscovered.gen + 1, found: base <> "" }
 end sub
 
 sub onMe(event as object)
     r = event.getData()
     if r.ok
+        keyFrom(r.data)
         m.global.me = r.data
         m.global.profileId = r.data.activeProfileId
         start = rememberLaunch(rememberRead(r.data), r.data)

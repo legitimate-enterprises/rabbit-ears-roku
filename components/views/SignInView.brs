@@ -267,7 +267,7 @@ sub homes()
     m.controls = {}
     m.rings = {}
     uiImage(m.top, "brand.png", 96, 72, 40, 40)
-    brandLabel(m.top, m.base, 150, 74, 1674)
+    brandLabel(m.top, m.global.server, 150, 74, 1674)
     uiLabel(m.top, "Which household is this Roku in?", 64, true, "text", 192, 200)
     uiLabel(m.top, "You are in more than one. Who's watching shows the profiles of the household you pick.", 28, false, "dim", 192, 300)
     m.layout = []
@@ -333,7 +333,7 @@ sub onSelect(id as string)
     else if id = "insecure"
         base = m.offer
         m.offer = invalid
-        choose(base)
+        choose(base, "")
     else if id = "again"
         m.search = CreateObject("roSGNode", "DiscoveryTask")
         m.search.observeFieldScoped("servers", "onSearch")
@@ -372,7 +372,7 @@ sub ask()
     m.checking = move.probe <> invalid
     if m.checking
         m.probing = move.probe
-        netLoad("probe", { base: move.probe }, "onProbe")
+        netLoad("probe", { base: move.probe, trust: move.trust }, "onProbe")
     else if move.fail <> invalid
         m.failed = move.fail
         ' A failure once the found address answered is the public one's.
@@ -382,7 +382,7 @@ sub ask()
         m.offer = move.base
         warning()
     else
-        choose(move.base)
+        choose(move.base, move.trust)
     end if
 end sub
 
@@ -401,11 +401,13 @@ sub onProbe(event as object)
     ask()
 end sub
 
-' From here the app talks to base, under the name its health gave.
-sub choose(base as string)
+' From here the app talks to base in mode trust, under the name its health
+' gave.
+sub choose(base as string, trust as string)
     m.base = base
     m.values.server = serverShown(base)
     sessionUse(base, "")
+    m.global.trust = trust
     if m.name <> "" then m.global.serverName = m.name
     if m.after <> "signin"
         link()
@@ -477,17 +479,13 @@ sub onSignedIn(event as object)
     r = event.getData()
     if r.ok
         m.values.password = ""
+        m.signIn = r.data
         markDiscovered()
-        sessionSave(m.base, r.data.token)
-        m.global.me = r.data.me
-        m.global.profileId = r.data.me.activeProfileId
-        m.homes = householdChoices(r.data)
-        if m.homes.Count() > 0
-            m.message = ""
-            m.current = invalid
-            homes()
-        else
-            m.top.navigate = { to: "WhoView" }
+        kept = sessionSignedIn(m.base, r.data, "onTrusted")
+        if kept = "saved" then signedIn()
+        if kept = "refused"
+            m.message = "This server didn't confirm its identity, so nothing was kept. Update the server, then try again."
+            form()
         end if
         return
     end if
@@ -499,6 +497,29 @@ sub onSignedIn(event as object)
         m.message = r.message
     end if
     form()
+end sub
+
+sub onTrusted(event as object)
+    r = event.getData()
+    if sessionTrusted(r)
+        signedIn()
+    else
+        m.message = r.message
+        form()
+    end if
+end sub
+
+sub signedIn()
+    m.global.me = m.signIn.me
+    m.global.profileId = m.signIn.me.activeProfileId
+    m.homes = householdChoices(m.signIn)
+    if m.homes.Count() > 0
+        m.message = ""
+        m.current = invalid
+        homes()
+    else
+        m.top.navigate = { to: "WhoView" }
+    end if
 end sub
 
 ' The device is in the other household now, so its profiles come anew.
