@@ -29,6 +29,8 @@ by hand, and the release job needs a runner on that Roku's network.
 ## Requirements
 - Node LTS, `make` and `zip`.
 - `make run`: a Roku in developer mode, as `ROKU_HOST` and `ROKU_PASSWORD`.
+  In `.env.roku.local`, `IP` is `ROKU_HOST` and `PW` is the developer
+  password for `ROKU_PASSWORD`; `PASSWORD` is not the developer password.
 - `make deps` installs the rest.
 
 ------------------------------------------------------------------------
