@@ -645,7 +645,7 @@ sub onState()
     else if state = "finished" and m.station <> invalid
         onProgramEnd()
     else if state = "finished" and m.tg <> invalid
-        leave("back", "everyone")
+        leave("back")
     else if state = "finished"
         askUpNext()
     end if

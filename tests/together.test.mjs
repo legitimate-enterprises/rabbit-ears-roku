@@ -15,8 +15,10 @@ test("the router leaves a Watch together with the scope the player names", () =>
   assert.match(body(player, "leave"), /^sub leave\(target as string, scope = "self" as string\)[\s\S]*n\.leaveScope = scope/);
 });
 
-test("the end of the video ends it for all, with no Up next", () => {
-  assert.match(body(player, "onState"), /else if state = "finished" and m\.tg <> invalid\s+leave\("back", "everyone"\)/);
+// Every member's player reaches the end by itself; End for all is the only end for everyone.
+test("the end of the video leaves only this TV, with no Up next", () => {
+  assert.match(body(player, "onState"), /else if state = "finished" and m\.tg <> invalid\s+leave\("back"\)/);
+  assert.equal(player.match(/"everyone"/g)?.length, 1);
 });
 
 test("Back asks while others watch and leaves alone otherwise", () => {
