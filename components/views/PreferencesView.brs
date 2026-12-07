@@ -1,10 +1,10 @@
 ' Laid out as Roku's own Settings: a column of rows on the left and,
 ' dimmed on the right, what the focused row opens. Right or OK moves a
 ' level in, sliding the panels left: the sections, a section's settings,
-' then a skip amount's choices or a Home row's actions; What's new opens
-' a view of its own. Left or Back moves a level out, and Back from the
-' sections leaves. OK on a box toggles it; a choice saves and its list
-' stays open.
+' then a skip amount's choices or a Home row's actions; Household only
+' lists, and What's new opens a view of its own. Left or Back moves a
+' level out, and Back from the sections leaves. OK on a box toggles it; a
+' choice saves and its list stays open.
 sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("hideVersion", "onHideVersion")
@@ -48,7 +48,7 @@ sub draw()
     m.profile = profileActive(m.global.me, m.global.profileId)
     homeRows = m.profile.homeRows
     if homeRows = invalid then homeRows = []
-    m.p = { hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion() }
+    m.p = { hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
     sections = profileSections(m.p)
     crumbs = ["Preferences"]
     if m.level = 0

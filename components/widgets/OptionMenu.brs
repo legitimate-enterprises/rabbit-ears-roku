@@ -44,6 +44,15 @@ sub draw()
         end if
         if o.box = true then uiImage(row, "box-on.png", 14, 20, 36, 36, uiColor("accent"))
         if o.box = false then uiImage(row, "box.png", 14, 20, 36, 36, uiColor("dim"))
+        if o.avatar <> invalid
+            uiImage(row, "disc.png", 14, 18, 40, 40, formatProfileColor(o.avatar.color))
+            initial = uiLabel(row, UCase(Left(o.avatar.name, 1)), 18, true, "text", 14, 18)
+            initial.width = 40
+            initial.height = 40
+            initial.horizAlign = "center"
+            initial.vertAlign = "center"
+            uiAvatar(row, o.avatar, 14, 18, 40)
+        end if
         right = 18
         if o.more = true
             uiImage(row, "chevron-right.png", w - 24 - 18 - 26, 25, 26, 26, uiColor("dim"))

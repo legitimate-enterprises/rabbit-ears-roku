@@ -16,12 +16,12 @@ end sub
 
 ' What Preferences shows from: the profile's settings and this device's.
 function prefs(hides as boolean, forward as integer, back as integer, remember as boolean, skipPin as boolean) as object
-    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250" }
+    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }] }
 end function
 
 sub testPreferencesAreBrowsingPlaybackAndThisRokuEachSayingItsSetting()
     rows = profileSections(prefs(true, 30, 10, false, false))
-    assertEqual(labels(rows), ["Browsing", "Playback", "This Roku", "What's new"])
+    assertEqual(labels(rows), ["Browsing", "Playback", "This Roku", "Household", "What's new"])
     assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content hidden", "30 s ahead, 10 s back", "Remember profile off"])
     assertEqual([rows[0].more, rows[1].more, rows[2].more], [true, true, true], "each opens its settings")
     rows = profileSections(prefs(false, 10, 60, true, false))
@@ -30,9 +30,18 @@ end sub
 
 sub testWhatsNewIsLastWithTheInstalledVersionAndNoSettings()
     p = prefs(false, 10, 10, false, false)
-    row = profileSections(p)[3]
+    row = profileSections(p)[4]
     assertEqual([row.label, row.verdict, row.tone, row.more], ["What's new", "1.0.250", "dim", true])
     assertEqual(profilePreferences("What's new", p), [])
+end sub
+
+sub testHouseholdSaysItsNameAndListsItsMembers()
+    p = prefs(false, 10, 10, false, false)
+    row = profileSections(p)[3]
+    assertEqual([row.label, row.detail, row.more], ["Household", "Jo's household", true])
+    assertEqual(labels(profilePreferences("Household", p)), ["Jo's household", "Jo"])
+    p.household = invalid
+    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "This Roku", "What's new"], "none without a household")
 end sub
 
 sub testBrowsingIsHideKidsContentOverHomesRows()
@@ -171,4 +180,37 @@ sub testAHomeRowThatFailedToSaveSaysWhy()
     rows = profileHomeRows(homeRows(), { next_up: "Can't reach the server." })
     assertEqual([rows[1].detail, rows[1].detailTone], ["Can't reach the server.", "accent"])
     assertEqual(rows[0].detailTone, invalid)
+end sub
+
+function members() as object
+    return [
+        { id: uid(1), kind: "adult", name: "Jo", pending: false, color: "#3C4170", avatarUrl: "/api/v2/profiles/1/avatar" }
+        { id: uid(2), kind: "adult", name: "Sam", pending: true, color: "#2E6B5B" }
+        { id: uid(3), kind: "kid", name: "Ada", pending: false, color: "#6B3A2E" }
+        { id: uid(4), kind: "adult", name: "Rex", pending: false, color: "#5B4A8A", revokedAt: "2026-11-01T00:00:00Z" }
+        { id: uid(5), kind: "kid", name: "Mia", pending: false, color: "#8A5A2B" }
+        { id: uid(6), kind: "adult", name: "Kim", pending: false, present: true, color: "#2E5B8A" }
+    ]
+end function
+
+sub testTheHouseholdIsItsNameThenItsAdultsThenItsKids()
+    rows = profileHousehold({ id: uid(9), name: "Jo's household" }, members())
+    names = []
+    for each r in rows
+        names.Push(r.label)
+    end for
+    assertEqual(names, ["Jo's household", "Jo", "Sam", "Kim", "Ada", "Mia"], "revoked left out")
+    assertEqual([rows[0].under, rows[3].under], ["Adults", "Kids"], "each heading over its own")
+    assertEqual(rows[0].avatar, invalid, "the name has no disc")
+    assertEqual([rows[1].avatar.name, rows[1].avatar.avatarUrl, rows[4].avatar.color], ["Jo", "/api/v2/profiles/1/avatar", "#6B3A2E"], "each member's disc")
+    assertEqual([rows[1].verdict, rows[2].verdict, rows[2].tone], [invalid, "Invited", "dim"], "an invited adult says so")
+    for each r in rows
+        assertEqual([r.more, r.checked, r.disabled, r.key], [invalid, false, false, "household"], "read-only, " + r.label)
+    end for
+end sub
+
+sub testNoKidsMeansNoKidsHeading()
+    rows = profileHousehold({ id: uid(9), name: "Jo's household" }, [members()[0]])
+    assertEqual(rows.Count(), 2)
+    assertEqual(rows[1].under, invalid)
 end sub
