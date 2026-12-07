@@ -17,7 +17,7 @@ for var in ROKU_HOST ROKU_PASSWORD ROKU_SIGNING_PASSWORD GH_TOKEN; do
 done
 scripts/cut-release.sh --check "$tag"
 version="${tag#v}"
-pkg_name="rabbit-ears-$tag.pkg"
+pkg_name="rabbit-ears-roku-$tag.pkg"
 
 make --no-print-directory build
 
