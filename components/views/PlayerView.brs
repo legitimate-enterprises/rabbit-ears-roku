@@ -16,6 +16,9 @@
 sub init()
     m.quality = { auto: true }
     m.subtitle = "forced"
+    ' Whether the viewer picked a subtitle in this player, which then wins
+    ' over the Roku's captions mode.
+    m.picked = false
     m.stalls = 0
     m.played = false
     m.hold = false
@@ -251,6 +254,7 @@ sub onStarted(event as object)
     m.report.control = "start"
     ' In a Watch together the stream waits held for its shared state to start it.
     load(r.data.stream, m.tg <> invalid)
+    if not m.picked then followCaptionMode()
     if m.tg <> invalid then syncFollow()
     if r.data.stream.previews <> invalid
         m.bifSession = r.data.stream.sessionId
@@ -373,19 +377,23 @@ sub load(stream as object, hold = false as boolean)
     drawOverlay()
 end sub
 
-' Off hides even the forced track; otherwise the chosen sidecar, or the
-' forced one the server always sends.
+' The chosen sidecar, or the forced one the server always sends; the
+' captions mode changes only on a pick.
 sub captions()
-    pick = invalid
-    for each s in m.stream.sidecars
-        if (m.subtitle = "forced" and s.forced) or s.trackId.ToStr() = m.subtitle then pick = s
-    end for
-    if pick = invalid or m.subtitle = "off"
-        m.video.globalCaptionMode = "Off"
-    else
-        m.video.subtitleTrack = m.global.server + pick.url
-        m.video.globalCaptionMode = "On"
-    end if
+    c = playerCaptions(m.subtitle, m.picked, m.stream.sidecars)
+    if c.url <> invalid then m.video.subtitleTrack = m.global.server + c.url
+    if c.mode <> invalid then m.video.globalCaptionMode = c.mode
+end sub
+
+' Without a pick the subtitle follows the Roku's captions mode; a track
+' the stream lacks is asked of the server as a pick is.
+sub followCaptionMode()
+    if m.info.subtitles = invalid or m.stream = invalid then return
+    di = CreateObject("roDeviceInfo")
+    want = playerSubtitleDefault(di.GetCaptionsMode(), m.info.subtitles, di.GetPreferredCaptionLanguage())
+    if want = m.subtitle then return
+    m.subtitle = want
+    update([{ op: "selectPlaybackTracks", body: apiTrackBody(m.top.params.audioTrackId, want) }])
 end sub
 
 ' The rung the player is on, for the pill and the Auto row.
@@ -798,6 +806,7 @@ sub onChanged(event as object)
     if changed.audioRoute <> invalid then updates.Push({ op: "updatePlaybackAudioRoute", body: changed.audioRoute })
     if changed.network <> invalid then updates.Push({ op: "updatePlaybackNetwork", body: capabilityNetwork(deviceAtHome(), m.quality) })
     if updates.Count() > 0 and m.stream <> invalid then update(updates)
+    if changed.captionMode <> invalid and not m.picked then followCaptionMode()
 end sub
 
 sub onUpdate(event as object)
@@ -1123,6 +1132,7 @@ sub onChosen(event as object)
         return
     end if
     m.subtitle = o.key
+    m.picked = true
     update([{ op: "selectPlaybackTracks", body: apiTrackBody(m.top.params.audioTrackId, o.key) }])
 end sub
 

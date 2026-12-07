@@ -120,3 +120,35 @@ function playerStripFirst(focus as integer, count as integer) as integer
     if first < 0 then first = 0
     return first
 end function
+
+' The subtitle a title starts with while the viewer has picked none, by
+' the Roku's captions mode, system: Off, only the forced track; any other
+' mode a full track in the preferred caption language, else the first full
+' track, else the forced one. tracks is the item's subtitle Tracks.
+function playerSubtitleDefault(system as string, tracks as object, language as string) as string
+    if system = "Off" then return "forced"
+    first = invalid
+    for each t in tracks
+        if not t.isForced
+            if t.language = language then return t.id
+            if first = invalid then first = t.id
+        end if
+    end for
+    if first = invalid then return "forced"
+    return first
+end function
+
+' { url, mode }: the sidecar to load for subtitle, "off", "forced" or a
+' track id, and the captions mode to set. A pick in the player, picked,
+' sets On or Off as Roku's own captions menu does; without one mode is
+' invalid and the Roku's own mode decides whether the track shows.
+function playerCaptions(subtitle as string, picked as boolean, sidecars as object) as object
+    url = invalid
+    for each s in sidecars
+        if subtitle <> "off" and ((subtitle = "forced" and s.forced) or s.trackId = subtitle) then url = s.url
+    end for
+    mode = invalid
+    if picked and url = invalid then mode = "Off"
+    if picked and url <> invalid then mode = "On"
+    return { url: url, mode: mode }
+end function

@@ -128,3 +128,38 @@ sub testTheStripShowsFiveCardsAroundTheFocusedOne()
     assertEqual(playerStripFirst(7, 8), 3, "the last five at the end")
     assertEqual(playerStripFirst(1, 3), 0, "fewer than five")
 end sub
+
+function subtitleTracks() as object
+    return [{ id: uid(1), language: "eng", isForced: true }, { id: uid(2), language: "fre", isForced: false }, { id: uid(3), language: "eng", isForced: false }]
+end function
+
+sub testCaptionsOffStartsWithTheForcedTrackOnly()
+    assertEqual(playerSubtitleDefault("Off", subtitleTracks(), "eng"), "forced")
+end sub
+
+sub testCaptionsOnStartsWithThePreferredLanguageElseTheFirstFullTrack()
+    for each mode in ["On", "Instant replay", "When mute"]
+        assertEqual(playerSubtitleDefault(mode, subtitleTracks(), "eng"), uid(3), mode + ", the preferred language")
+    end for
+    assertEqual(playerSubtitleDefault("On", subtitleTracks(), "spa"), uid(2), "none in it, the first full track")
+    assertEqual(playerSubtitleDefault("On", [subtitleTracks()[0]], "eng"), "forced", "only a forced track")
+    assertEqual(playerSubtitleDefault("On", [], "eng"), "forced", "no tracks")
+end sub
+
+function sidecars() as object
+    return [{ trackId: uid(1), forced: true, url: "/s/1.vtt" }, { trackId: uid(3), forced: false, url: "/s/3.vtt" }]
+end function
+
+sub testWithoutAPickTheSystemModeStandsAndOnlyTheTrackIsSet()
+    assertEqual(playerCaptions("forced", false, sidecars()), { url: "/s/1.vtt", mode: invalid }, "forced")
+    assertEqual(playerCaptions(uid(3), false, sidecars()), { url: "/s/3.vtt", mode: invalid }, "the default track")
+    assertEqual(playerCaptions("forced", false, []), { url: invalid, mode: invalid }, "none")
+end sub
+
+sub testAPickInThePlayerWinsOverTheSystemMode()
+    assertEqual(playerCaptions("off", true, sidecars()), { url: invalid, mode: "Off" }, "off")
+    assertEqual(playerCaptions(uid(3), true, sidecars()), { url: "/s/3.vtt", mode: "On" }, "a track")
+    assertEqual(playerCaptions("forced", true, sidecars()), { url: "/s/1.vtt", mode: "On" }, "forced")
+    assertEqual(playerCaptions("forced", true, [sidecars()[1]]), { url: invalid, mode: "Off" }, "forced, with none")
+    assertEqual(playerCaptions(uid(7), true, sidecars()), { url: invalid, mode: "Off" }, "a track this stream lacks")
+end sub

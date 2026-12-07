@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- While active, sets changed to the capability groups that moved: HDMI, display mode, audio route or connection. -->
+<!-- While active, sets changed to the capability groups that moved: HDMI, display mode, audio route or connection, or the captions mode as captionMode. -->
 <component name="DeviceWatchTask" extends="Task">
     <script type="text/brightscript" uri="DeviceWatchTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/capabilities.brs" />
