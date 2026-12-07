@@ -1,10 +1,55 @@
 [
   {
+    "date": "2026-12-07",
+    "changes": [
+      "Preferences has a Household page that lists its adults and kids.",
+      "Subtitles follow the Roku's captions mode."
+    ]
+  },
+  {
     "date": "2026-12-06",
     "changes": [
       "Watch Together is now a lobby for any number of people: anyone can join at any time, and it starts when someone presses play.",
       "A banner at the top of every screen shows a Watch Together you can join; press Up to reach Join or Dismiss.",
-      "Backing out of the player while others are still watching asks whether to keep watching, leave, or end it for all."
+      "Backing out of the player while others are still watching asks whether to keep watching, leave, or end it for all.",
+      "The player's controls fade again after the other viewer resumes."
+    ]
+  },
+  {
+    "date": "2026-12-05",
+    "changes": [
+      "What's new is in Preferences."
+    ]
+  },
+  {
+    "date": "2026-12-04",
+    "changes": [
+      "A splash covers startup and shows its progress."
+    ]
+  },
+  {
+    "date": "2026-12-01",
+    "changes": [
+      "Preferences is a full-screen view."
+    ]
+  },
+  {
+    "date": "2026-11-29",
+    "changes": [
+      "Choose and order Home's rows in Preferences.",
+      "An adult's Gravatar shows on their profile.",
+      "Filter and Sort are on the tab line; Favorites is a filter."
+    ]
+  },
+  {
+    "date": "2026-11-28",
+    "changes": [
+      "Chapters are marked on the bar, with a strip to move by chapter.",
+      "Scrubbing speeds up on quick presses and while held.",
+      "Skip by each profile's own amounts.",
+      "The options key opens a menu on titles, seasons, episodes, videos and albums.",
+      "Repeat cycles through off, all and one, and Up next lists eight songs.",
+      "Each tab keeps its filter and sort across launches."
     ]
   }
 ]
