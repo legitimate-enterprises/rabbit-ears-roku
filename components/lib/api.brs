@@ -220,6 +220,9 @@ function apiNames() as object
         "deviceCookie", "showProgress", "watchState"
         "accountName", "apiKey", "apiKeyId", "fromHomeNetwork", "lastUsedAt", "passwordReset", "passwordSet"
         "setupFromHere"
+        "bitrateBps", "clientIp", "deviceAccountId", "deviceModel", "endMessage", "endReason", "endedById", "endedByName"
+        "measuredBitrateBps", "pauseChangedAt", "rungBitrateBps", "serverId", "showTitle", "stationName", "telemetryAt"
+        "videoCodec", "videoHeight", "videoWidth"
     ]
     for each name in names
         m.apiNames[LCase(name)] = name
