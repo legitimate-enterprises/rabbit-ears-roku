@@ -626,6 +626,10 @@ sub onState()
     markPaused()
     if state = "playing"
         m.played = true
+        if m.overlay.visible
+            m.hide.control = "stop"
+            m.hide.control = "start"
+        end if
         if m.hold
             m.hold = false
             m.video.control = "pause"
