@@ -176,15 +176,8 @@ sub drawMovie(item as object)
     row = [m.controls.play]
     m.layout = [["play"]]
     ' In a Watch together, Play plays for every member from where it stands.
-    if resumes and not togetherMine()
-        m.controls.start = uiButton(m.top, "start", "Start over", "s", 0, 0)
-        row.Push(m.controls.start)
-        m.layout[0].Push("start")
-    end if
-    after = dismissButtons(m.d.state)
-    after.Push(watchedControl(m.top, libraryStateStatus(m.d.state)))
-    after.Push(favoriteControl(m.top))
-    extra = togetherRow(row, x, top + 64, 1100, after)
+    after = [watchedControl(m.top, libraryStateStatus(m.d.state)), favoriteControl(m.top)]
+    extra = togetherRow(row, x, top + 64, 1100, after, moreActions(m.d.state, resumes and not togetherMine()))
     moved = neighborRow(x, top + 160 + extra)
     y = overview(item, x, top + 180 + extra + moved, 1100)
     rows = libraryCrewLines(m.d.credits.crew, m.d.credits.cast, false)
@@ -400,20 +393,14 @@ sub drawEpisode(item as object)
     factsLine(parts, x, top)
     row = []
     m.layout = [[]]
-    if libraryInProgress(state) and not togetherMine()
-        m.controls.play = uiButton(m.top, "play", "Resume", "p", 0, 0, false, "play")
-        m.controls.start = uiButton(m.top, "start", "Start over", "s", 0, 0)
-        row = [m.controls.play, m.controls.start]
-        m.layout[0] = ["play", "start"]
-    else
-        m.controls.play = uiButton(m.top, "play", "Play", "p", 0, 0, false, "play")
-        row = [m.controls.play]
-        m.layout[0] = ["play"]
-    end if
-    after = dismissButtons(state)
-    after.Push(watchedControl(m.top, libraryStateStatus(state)))
-    after.Push(favoriteControl(m.top))
-    extra = togetherRow(row, x, top + 66, 1000, after)
+    resumes = libraryInProgress(state) and not togetherMine()
+    label = "Play"
+    if resumes then label = "Resume"
+    m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play")
+    row = [m.controls.play]
+    m.layout[0] = ["play"]
+    after = [watchedControl(m.top, libraryStateStatus(state)), favoriteControl(m.top)]
+    extra = togetherRow(row, x, top + 66, 1000, after, moreActions(state, resumes))
     moved = neighborRow(x, top + 162 + extra)
     y = overview(item, x, top + 176 + extra + moved, 1000)
     rows = libraryCrewLines(m.d.credits.crew, m.d.credits.cast, true)
@@ -502,10 +489,6 @@ sub onSelect(id as string)
         shuffle(m.episodes, item)
     else if id = "play"
         togetherPlay(invalid)
-    else if id = "start"
-        togetherPlay(0)
-    else if id = "dismiss"
-        dismiss(item)
     else if id = "favorite"
         favoriteToggle(item.kind, item.id)
     else if togetherSelect(id)

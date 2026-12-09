@@ -63,16 +63,9 @@ sub redraw()
     m.controls.play = uiButton(m.top, "play", uiPick(started, "Resume", "Play"), "p", 0, 0, false, "play")
     row = [m.controls.play]
     m.layout = [["play"]]
-    if started
-        m.controls.start = uiButton(m.top, "start", "Start over", "s", 0, 0)
-        row.Push(m.controls.start)
-        m.layout[0].Push("start")
-    end if
     m.favorite = m.d.favorite
-    after = dismissButtons(v)
-    after.Push(watchedControl(m.top, libraryStateStatus(v)))
-    after.Push(favoriteControl(m.top))
-    extra = togetherRow(row, x, y + 62, 1000, after)
+    after = [watchedControl(m.top, libraryStateStatus(v)), favoriteControl(m.top)]
+    extra = togetherRow(row, x, y + 62, 1000, after, moreActions(v, started))
     m.layout.Unshift(["channel"])
     y = y + 178 + extra
     if v.overview <> invalid
@@ -145,12 +138,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     v = m.d.video
     if key = "OK" and m.current = "play"
         togetherPlay(invalid)
-    else if key = "OK" and m.current = "start"
-        togetherPlay(0)
     else if key = "OK" and togetherSelect(m.current)
         return true
-    else if key = "OK" and m.current = "dismiss"
-        dismiss(v)
     else if key = "OK" and m.current = "favorite"
         favoriteToggle("video", v.id)
     else if key = "OK" and m.current = "watched"

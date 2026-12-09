@@ -1,5 +1,5 @@
-' Watch together on Movie, Episode and Video details: the button, Join,
-' the lobby with Leave, or the in-sync chip with Leave. The view calls
+' Watch together on Movie, Episode and Video details: More's Watch together,
+' Join or Leave, the lobby, or the in-sync chip. The view calls
 ' togetherStart when it draws its title, lays out its button row with
 ' togetherRow, hands OK to togetherSelect, plays with togetherPlay, and
 ' defines redraw(), which a change of stage calls. It polls every 5
@@ -115,8 +115,6 @@ sub togetherTake(now as dynamic)
     end if
     if key = m.tgKey then return
     m.tgKey = key
-    moved = { none: "together", lobby: "play", join: "join", joined: "play" }
-    if m.current = "together" or m.current = "join" or m.current = "leave" then m.current = moved[stage]
     redraw()
 end sub
 
@@ -126,12 +124,14 @@ function togetherButton(id as string, text as string, kind as string, icon as st
     return b
 end function
 
-' Lays out the view's button row, row[0] its Play, with Watch together's
-' part after it, or on a line of its own when the row would pass the
-' right margin, under the lobby while this TV waits in one. The buttons
-' of after lead that part and move with it. m.layout[0] holds the row's
-' ids. Answers how far the content below moves down.
-function togetherRow(row as object, x as integer, y as integer, width as integer, after = [] as object) as integer
+' Lays out the view's button row, row[0] its Play, then the buttons of
+' after and More, whose menu holds the rows of actions, { id, label } for
+' Start over and Dismiss, then Watch together's: Watch together, Join or
+' Leave. The part after Play goes on a line of its own when the row would
+' pass the right margin, under the lobby while this TV waits in one.
+' m.layout[0] holds the row's ids. Answers how far the content below moves
+' down.
+function togetherRow(row as object, x as integer, y as integer, width as integer, after = [] as object, actions = [] as object) as integer
     me = m.global.profileId
     stage = togetherStage(m.tg, me)
     part = []
@@ -140,18 +140,20 @@ function togetherRow(row as object, x as integer, y as integer, width as integer
         part.Push(b)
         ids.Push(b.id)
     end for
+    m.moreMenu = invalid
+    m.moreRows = []
+    m.moreRows.Append(actions)
     if stage = "none"
-        part.Push(togetherButton("together", "Watch together", "s", "users"))
-        ids.Push("together")
+        m.moreRows.Push({ id: "together", label: "Watch together" })
     else if stage = "join"
-        part.Push(togetherButton("join", "Join " + togetherName(m.tg.members[0], me), "o", "users"))
-        ids.Push("join")
+        m.moreRows.Push({ id: "join", label: "Join " + togetherName(m.tg.members[0], me) })
     else
         row[0].text = "Play together"
-        if stage = "joined" then part.Push(uiChip(m.top, togetherSync(m.tg, me), "ok", "users", 76, 30))
-        part.Push(togetherButton("leave", "Leave", "s", ""))
-        ids.Push("leave")
+        m.moreRows.Push({ id: "leave", label: "Leave" })
     end if
+    part.Push(togetherButton("more", "", "s", "more"))
+    ids.Push("more")
+    if stage = "joined" then part.Push(uiChip(m.top, togetherSync(m.tg, me), "ok", "users", 76, 30))
     extra = 0
     if stage = "lobby"
         extra = togetherLobby(x, y, width) + 32
@@ -202,9 +204,11 @@ function togetherLobby(x as integer, y as integer, width as integer) as integer
     return h
 end function
 
-' OK on one of Watch together's controls; false for any other.
+' OK on More or one of Watch together's rows; false for any other.
 function togetherSelect(id as string) as boolean
-    if id = "together"
+    if id = "more"
+        moreOpen()
+    else if id = "together"
         togetherAsk("act", "openWatchTogether", {}, {}, { itemId: m.tgItem.id })
     else if id = "join"
         togetherAsk("act", "joinWatchTogether", { watchTogetherId: m.tg.id }, {})
@@ -249,4 +253,47 @@ sub togetherOpen(positionMs as dynamic)
     ' A Watch together plays the default edition.
     if m.edition <> invalid and not togetherMine() then n.editionId = m.edition.id
     m.top.navigate = n
+end sub
+
+' The rows of More's menu above Watch together's: Start over when startOver,
+' and Dismiss while the title is in progress.
+function moreActions(state as dynamic, startOver as boolean) as object
+    rows = []
+    if startOver then rows.Push({ id: "start", label: "Start over" })
+    if libraryInProgress(state) then rows.Push({ id: "dismiss", label: "Dismiss" })
+    return rows
+end function
+
+' More's menu over the view, its rows in m.moreRows.
+sub moreOpen()
+    options = []
+    for each r in m.moreRows
+        options.Push({ label: r.label, checked: false, disabled: false })
+    end for
+    m.moreMenu = m.top.CreateChild("OptionMenu")
+    m.moreMenu.heading = "More"
+    m.moreMenu.options = options
+    m.moreMenu.translation = [(1920 - 660) \ 2, 200]
+    m.moreMenu.observeFieldScoped("chosen", "onMoreChosen")
+    m.moreMenu.observeFieldScoped("cancelled", "moreClose")
+    m.moreMenu.setFocus(true)
+end sub
+
+sub onMoreChosen(event as object)
+    id = m.moreRows[event.getData()].id
+    moreClose()
+    if id = "start"
+        togetherPlay(0)
+    else if id = "dismiss"
+        dismiss(m.tgItem)
+    else
+        togetherSelect(id)
+    end if
+end sub
+
+sub moreClose()
+    if m.moreMenu = invalid then return
+    m.top.removeChild(m.moreMenu)
+    m.moreMenu = invalid
+    uiFocus(m.current)
 end sub
