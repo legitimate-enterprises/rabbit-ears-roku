@@ -159,13 +159,93 @@ sub testDaysAgoAsTheBoardsWordThem()
     assertEqual(formatAgo(invalid, today), "")
 end sub
 
-sub testVideoCaptionLeadsWithTheChannel()
-    v = { channelTitle: "Workbench Weekly", durationMs: 42 * 60000 + 20000, publishedOn: "2026-11-14" }
-    assertEqual(formatVideoCaption(v, "2026-11-14", true), "Workbench Weekly · 42m · today")
-    assertEqual(formatVideoCaption(v, "2026-11-28", false), "42m · 2 weeks ago")
-    assertEqual(formatVideoCaption({ channelTitle: "Pocket Atlas" }, "2026-11-14", true), "Pocket Atlas")
+sub testAgoBoundariesOfTheStandard()
+    today = "2026-11-14"
+    assertEqual(formatAgo("2026-11-08", today), "6 days ago")
+    assertEqual(formatAgo("2026-11-07", today), "last week", "7 days")
+    assertEqual(formatAgo("2026-11-01", today), "last week", "13 days")
+    assertEqual(formatAgo("2026-10-31", today), "2 weeks ago", "14 days")
+    assertEqual(formatAgo("2026-10-16", today), "4 weeks ago", "29 days")
+    assertEqual(formatAgo("2026-10-15", today), "last month", "30 days")
+    assertEqual(formatAgo("2026-09-16", today), "last month", "59 days")
+    assertEqual(formatAgo("2026-09-15", today), "2 months ago", "60 days")
+    assertEqual(formatAgo("2025-11-15", today), "12 months ago", "364 days")
+    assertEqual(formatAgo("2025-11-14", today), "last year", "365 days")
+    assertEqual(formatAgo("2024-11-15", today), "last year", "729 days")
+    assertEqual(formatAgo("2024-11-14", today), "2 years ago", "730 days")
+end sub
+
+sub testLengthShowsOnlyTheUnitsItHasAndOmitsZeros()
+    assertEqual(formatLength(114 * 60000), "1h 54m")
+    assertEqual(formatLength(120 * 60000), "2h", "no 0m")
+    assertEqual(formatLength(28 * 60000 + 12000), "28m 12s")
+    assertEqual(formatLength(45000), "45s")
+    assertEqual(formatLength(3600000 + 5000), "1h 5s", "a zero minute is omitted between")
+    assertEqual(formatLength(28 * 60000 + 12400), "28m 12s", "to the nearest second")
+    assertEqual(formatLength(0), "")
+    assertEqual(formatLength(invalid), "")
+end sub
+
+sub testMovieSublineIsRuntimeThenYear()
+    assertEqual(formatMovie({ parsedYear: 2024, metadata: { runtimeMinutes: 114 } }), "1h 54m · 2024")
+    assertEqual(formatMovie({ metadata: { runtimeMinutes: 120, releaseDate: "1999-03-31" } }), "2h · 1999")
+    assertEqual(formatMovie({ parsedYear: 1999 }), "1999", "no runtime: no dangling separator")
+    assertEqual(formatMovie({ metadata: { runtimeMinutes: 90 } }), "1h 30m", "no year")
+    assertEqual(formatMovie({ metadata: { runtimeMinutes: 0 } }), "", "zero runtime")
+    assertEqual(formatMovie({}), "")
+end sub
+
+sub testShowSublineIsRuntimeThenSeasonsWithNoYear()
+    show = { parsedYear: 2019, metadata: { runtimeMinutes: 58 } }
+    assertEqual(formatShow(show, 4), "58m · 4 seasons")
+    assertEqual(formatShow(show, 1), "58m · 1 season")
+    assertEqual(formatShow(show, 0), "58m", "never 0 seasons")
+    assertEqual(formatShow(show, invalid), "58m")
+    assertEqual(formatShow({ parsedYear: 2019 }, 3), "3 seasons", "no runtime")
+    assertEqual(formatShow({}, invalid), "")
+end sub
+
+sub testSeasonSublineIsRuntimeEpisodesThenItsYear()
+    season = { metadata: { runtimeMinutes: 45, releaseDate: "2019-09-01" } }
+    assertEqual(formatSeason(season, 10, invalid), "45m · 10 episodes · 2019")
+    assertEqual(formatSeason(season, 1, invalid), "45m · 1 episode · 2019")
+    assertEqual(formatSeason({ parsedYear: 2020 }, 8, invalid), "8 episodes · 2020", "no runtime")
+    first = { metadata: { releaseDate: "2018-12-30" } }
+    assertEqual(formatSeason({ metadata: { runtimeMinutes: 45 } }, 8, first), "45m · 8 episodes · 2018", "the first episode's year")
+    assertEqual(formatSeason(season, 0, invalid), "45m · 2019", "never 0 episodes")
+    assertEqual(formatSeason(season, invalid, invalid), "45m · 2019")
+    assertEqual(formatSeason({}, 5, invalid), "5 episodes", "no year anywhere")
+end sub
+
+sub testEpisodeInContextIsRuntimeThenTheAirDate()
+    e = { metadata: { runtimeMinutes: 28, releaseDate: "1999-10-31" } }
+    assertEqual(formatEpisodeIn(e), "28m · Oct 31, 1999")
+    assertEqual(formatEpisodeIn({ metadata: { runtimeMinutes: 28, releaseDate: "1999-10-01" } }), "28m · Oct 1, 1999", "the day is not padded")
+    assertEqual(formatEpisodeIn({ metadata: { releaseDate: "1999-10-31" } }), "Oct 31, 1999", "no runtime")
+    assertEqual(formatEpisodeIn({ metadata: { runtimeMinutes: 28 } }), "28m", "no air date")
+    assertEqual(formatEpisodeIn(e, "11m left"), "28m · Oct 31, 1999 · 11m left", "the marker comes last")
+    assertEqual(formatEpisodeIn({}, "11m left"), "11m left")
+end sub
+
+sub testEpisodeOutOfContextIsRuntimeThenTheShowWithNoDate()
+    e = { metadata: { runtimeMinutes: 28, releaseDate: "1999-10-31" } }
+    assertEqual(formatEpisodeOut(e, "Harbor Lights"), "28m · Harbor Lights")
+    assertEqual(formatEpisodeOut(e, invalid), "28m", "no show name")
+    assertEqual(formatEpisodeOut({}, "Harbor Lights"), "Harbor Lights", "no runtime")
+    assertEqual(formatEpisodeOut(e, "Harbor Lights", "11m left"), "28m · Harbor Lights · 11m left")
+    assertEqual(formatEpisodeOut({}, invalid), "")
+end sub
+
+sub testVideoSublineIsLengthThenAgoThenChannel()
+    v = { channelTitle: "ThePrimeagen", durationMs: 18 * 60000, publishedOn: "2026-11-13" }
+    assertEqual(formatVideoSubline(v, "2026-11-14", true), "18m · yesterday · ThePrimeagen")
+    assertEqual(formatVideoSubline(v, "2026-11-14", false), "18m · yesterday", "on the channel's own page")
     v.durationMs = 42 * 60000 + 59000
-    assertEqual(formatVideoCaption(v, "2026-11-14", false), "43m · today", "a length rounds to the nearest minute")
+    assertEqual(formatVideoSubline(v, "2026-11-14", false), "42m 59s · yesterday", "seconds as known")
+    assertEqual(formatVideoSubline({ channelTitle: "Pocket Atlas" }, "2026-11-14", true), "Pocket Atlas", "only the channel")
+    assertEqual(formatVideoSubline({ durationMs: 0, publishedOn: "2026-11-14", channelTitle: "C" }, "2026-11-14", true), "today · C", "zero length")
+    assertEqual(formatVideoSubline({ durationMs: 45000 }, "2026-11-14", true), "45s", "no date, no channel")
+    assertEqual(formatVideoSubline({}, "2026-11-14", false), "")
 end sub
 
 sub testProfileColorIsTheServers()

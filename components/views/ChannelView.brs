@@ -100,7 +100,7 @@ sub addTiles(root as object, videos as object)
     for each v in videos
         t = root.CreateChild("ContentNode")
         t.title = v.title
-        t.shortDescriptionLine1 = formatVideoCaption(v, today, false)
+        t.shortDescriptionLine1 = formatVideoSubline(v, today, false)
         tileStatus = libraryStateStatus(v)
         t.hdPosterUrl = uiArtUrl(v, "poster")
         t.addFields({ itemId: v.id, artWidth: m.tileWidth, artHeight: m.tileHeight, watchStatus: tileStatus, glyph: "video" })

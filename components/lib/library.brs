@@ -296,25 +296,28 @@ function libraryStanding(item as object, states as object, progress as object) a
     return out
 end function
 
-' A title tile's caption, runtime first: 2h 46m · 2024, or 58m · 4
-' seasons; an episode's leads with its code, S4 E1 · 49m. progress is
-' ShowProgress keyed by show id.
-function libraryCaption(item as object, progress as object) as string
-    runtime = ""
-    if item.metadata <> invalid and item.metadata.runtimeMinutes <> invalid and item.metadata.runtimeMinutes > 0 then runtime = formatRuntime(item.metadata.runtimeMinutes)
-    if item.kind = "episode"
-        if runtime = "" then return formatEpisodeCode(item)
-        return formatEpisodeCode(item) + " · " + runtime
-    end if
-    parts = []
-    if runtime <> "" then parts.Push(runtime)
+' A title tile's subline by the standard, as formatMovie, formatShow and
+' formatEpisodeOut give it. progress is ShowProgress keyed by show id; show
+' is an episode's show name, or invalid when unknown.
+function libraryCaption(item as object, progress as object, showName = invalid as dynamic) as string
+    if item.kind = "episode" then return formatEpisodeOut(item, showName)
     if item.kind = "show"
+        seasons = invalid
         p = progress[item.id.ToStr()]
-        if p <> invalid then parts.Push(formatCountOf(p.seasons, "season"))
-    else if formatYear(item) <> ""
-        parts.Push(formatYear(item))
+        if p <> invalid then seasons = p.seasons
+        return formatShow(item, seasons)
     end if
-    return parts.Join(" · ")
+    return formatMovie(item)
+end function
+
+' A Next up tile's subline: the standard's, then Xm left once started.
+function libraryNextUpLine(e as object, progress as object, today as string) as string
+    left = ""
+    if libraryInProgress(e.state) then left = formatLeft(libraryRuntimeOf(e), e.state.positionMs)
+    if e.video then return formatParts([formatVideoSubline(e.item, today, true), left])
+    showName = invalid
+    if e.show <> invalid then showName = itemTitle(e.show)
+    return formatParts([libraryCaption(e.item, progress, showName), left])
 end function
 
 ' Whether something is UNWATCHED, PARTIAL or WATCHED, from its count of

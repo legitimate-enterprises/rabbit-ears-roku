@@ -69,7 +69,7 @@ sub addRows(root as object, movies as object)
     for each item in movies
         n = root.CreateChild("ContentNode")
         n.title = itemTitle(item)
-        n.shortDescriptionLine1 = collectionMovieCaption(item)
+        n.shortDescriptionLine1 = libraryCaption(item, {})
         n.hdPosterUrl = uiArtUrl(item, "poster")
         n.addFields({ itemId: item.id, rowWidth: 1128, glyph: "movie" })
         done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })

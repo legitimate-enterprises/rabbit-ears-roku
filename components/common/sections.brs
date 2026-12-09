@@ -56,7 +56,7 @@ sub show(sections as object)
                 c.shortDescriptionLine1 = formatChannelCaption(x)
             else if s.kind = "videos"
                 c.title = x.title
-                c.shortDescriptionLine1 = formatVideoCaption(x, today, true)
+                c.shortDescriptionLine1 = formatVideoSubline(x, today, true)
                 c.watchStatus = libraryStateStatus(x)
                 done = libraryResumeFraction({ item: x, state: x, video: true })
                 if done <> invalid then c.addFields({ progress: done })

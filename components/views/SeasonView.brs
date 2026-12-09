@@ -60,13 +60,12 @@ sub draw()
         c = content.CreateChild("ContentNode")
         state = m.d.states[e.id.ToStr()]
         runtime = runtimeOf(e)
-        line = formatRuntime(runtime)
-        if e.metadata <> invalid and e.metadata.releaseDate <> invalid then line = line + " · " + formatDate(e.metadata.releaseDate)
-        if libraryInProgress(state) then line = line + " · " + formatLeft(runtime, state.positionMs)
+        left = ""
+        if libraryInProgress(state) then left = formatLeft(runtime, state.positionMs)
         number = ""
         if e.episodeNumber <> invalid then number = e.episodeNumber.ToStr() + ". "
         c.title = number + itemTitle(e)
-        c.shortDescriptionLine1 = line
+        c.shortDescriptionLine1 = formatEpisodeIn(e, left)
         c.description = overviewOf(e)
         c.hdPosterUrl = uiArtUrl(e, "poster")
         c.addFields({ itemId: e.id, watchStatus: libraryStateStatus(state) })

@@ -57,9 +57,9 @@ sub redraw()
     title = uiLabel(m.top, v.title, 68, true, "text", x, 140, 1032)
     title.maxLines = 2
     y = 140 + Int(title.boundingRect().height) + 12
-    parts = [{ text: formatDuration(v.durationMs) }, { text: formatDate(v.publishedOn) }]
+    parts = [{ text: formatLength(v.durationMs) }, { text: formatDate(v.publishedOn) }]
     if v.height <> invalid then parts.Push({ text: formatResolution(Int(v.height * 16 / 9), v.height), tag: true })
-    uiFacts(m.top, parts, x, y)
+    uiFacts(m.top, parts, x, y, true)
     m.controls.play = uiButton(m.top, "play", uiPick(started, "Resume", "Play"), "p", 0, 0, false, "play")
     row = [m.controls.play]
     m.layout = [["play"]]
@@ -123,7 +123,7 @@ sub more()
         p.removeChild(m.rings[id])
         p.appendChild(m.rings[id])
         uiLabel(m.top, v.title, 26, true, "text", px, 746 + h + 12).width = w
-        uiLabel(m.top, formatVideoCaption(v, today, false), 24, false, "dim", px, 746 + h + 46).width = w
+        uiLabel(m.top, formatVideoSubline(v, today, false), 24, false, "dim", px, 746 + h + 46, w).maxLines = 1
         row.Push(id)
     end for
     m.layout.Push(row)

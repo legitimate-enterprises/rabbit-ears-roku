@@ -17,7 +17,9 @@ sub draw()
     uiArtPoster(art, 80, 80, c.hdPosterUrl)
     uiProgress(art, 0, 74, 80, c.progress)
     uiLabel(g, c.title, 30, true, "text", 108, 12).width = w - 128
-    uiLabel(g, c.shortDescriptionLine1, 24, false, "dim", 108, 54).width = w - 128
+    line = uiLabel(g, c.shortDescriptionLine1, 24, false, "dim", 108, 54)
+    line.width = w - 128
+    line.maxLines = 1
     m.ring = uiRing(g, 0, 0, w, 96)
     onFocus()
 end sub

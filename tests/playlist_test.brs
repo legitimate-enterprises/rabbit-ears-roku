@@ -15,17 +15,19 @@ sub testEntryTitleByKind()
 end sub
 
 sub testEntryCaptionNamesWhatAContainerStandsFor()
-    assertEqual(playlistEntryCaption({ kind: "show", itemCount: 12, durationMs: 520 * 60000 }), "12 episodes · 8h 40m")
-    assertEqual(playlistEntryCaption({ kind: "season", itemCount: 1, durationMs: 50 * 60000 }), "1 episode · 50m")
+    show = { kind: "show", itemCount: 12, durationMs: 520 * 60000, item: { metadata: { runtimeMinutes: 44 } } }
+    assertEqual(playlistEntryCaption(show), "44m", "a show's typical episode, its seasons unknown")
+    season = { kind: "season", itemCount: 1, durationMs: 50 * 60000, item: { parsedYear: 2021, metadata: { runtimeMinutes: 50 } } }
+    assertEqual(playlistEntryCaption(season), "50m · 1 episode · 2021")
     assertEqual(playlistEntryCaption({ kind: "artist", itemCount: 9, durationMs: 0 }), "9 songs")
     assertEqual(playlistEntryCaption({ kind: "album", itemCount: 10, durationMs: 41 * 60000 }), "10 songs · 41m")
 end sub
 
 sub testEntryCaptionOfAPlayableThing()
-    movie = { kind: "movie", itemCount: 1, durationMs: 166 * 60000, item: { metadata: { releaseDate: "2024-03-01" } } }
-    assertEqual(playlistEntryCaption(movie), "2024 · 2h 46m")
-    episode = { kind: "episode", itemCount: 1, durationMs: 50 * 60000, item: { seasonNumber: 2, episodeNumber: 4 }, show: { parsedTitle: "Harbor Lights" } }
-    assertEqual(playlistEntryCaption(episode), "Harbor Lights · S2 E4 · 50m")
+    movie = { kind: "movie", itemCount: 1, durationMs: 166 * 60000, item: { metadata: { runtimeMinutes: 166, releaseDate: "2024-03-01" } } }
+    assertEqual(playlistEntryCaption(movie), "2h 46m · 2024")
+    episode = { kind: "episode", itemCount: 1, durationMs: 50 * 60000, item: { seasonNumber: 2, episodeNumber: 4, metadata: { runtimeMinutes: 50 } }, show: { parsedTitle: "Harbor Lights" } }
+    assertEqual(playlistEntryCaption(episode), "50m · Harbor Lights")
     song = { kind: "song", itemCount: 1, durationMs: 215000, song: { artistName: "Velvet Anchor" } }
     assertEqual(playlistEntryCaption(song), "Velvet Anchor · 3:35")
 end sub
@@ -74,12 +76,6 @@ end sub
 sub testCollectionCaptionCountsMovies()
     assertEqual(collectionCaption({ movieCount: 3 }), "3 movies")
     assertEqual(collectionCaption({ movieCount: 1 }), "1 movie")
-end sub
-
-sub testCollectionMovieCaptionLeadsWithRuntime()
-    assertEqual(collectionMovieCaption({ metadata: { runtimeMinutes: 166, releaseDate: "2024-03-01" } }), "2h 46m · 2024")
-    assertEqual(collectionMovieCaption({ parsedYear: 1999 }), "1999")
-    assertEqual(collectionMovieCaption({}), "")
 end sub
 
 sub testCollectionEntryHasNoItem()

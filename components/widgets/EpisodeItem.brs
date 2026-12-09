@@ -17,7 +17,9 @@ sub draw()
     uiWatchMark(still, c.watchStatus, 0, 0, 240)
     uiProgress(still, 0, 129, 240, c.progress)
     uiLabel(g, c.title, 30, true, "text", 282, 22).width = 780
-    uiLabel(g, c.shortDescriptionLine1, 24, false, "dim", 282, 64).width = 780
+    line = uiLabel(g, c.shortDescriptionLine1, 24, false, "dim", 282, 64)
+    line.width = 780
+    line.maxLines = 1
     uiLabel(g, c.description, 24, false, "sub", 282, 100).width = 780
     m.ring = uiRing(g, 0, 0, 1080, 163)
     onFocus()

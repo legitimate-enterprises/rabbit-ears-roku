@@ -220,14 +220,21 @@ sub onArtStatus(event as object)
 end sub
 
 ' Details' facts: text and tags ({ text, tag: true }) in one line, left to
-' right, 18 apart; color is a uiColor name for text.
-sub uiFacts(parent as object, parts as object, x as integer, y as integer)
+'' right, 18 apart, or with dots joined by the subline standard's
+' separator; color is a uiColor name for text.
+sub uiFacts(parent as object, parts as object, x as integer, y as integer, dots = false as boolean)
+    gap = 18
+    if dots then gap = 0
+    left0 = x
     for each p in parts
+        if dots and x > left0 and (p.icon = invalid) and (p.tag <> invalid or p.text <> "")
+            x = x + uiLabel(parent, " · ", 28, false, "dim", x, y).boundingRect().width
+        end if
         if p.tag <> invalid and p.tag
             t = uiShape(parent, 12, x, y + 2, 0, 34, uiColor("tag"))
             l = uiLabel(parent, p.text, 22, true, "text", x + 10, y + 4)
             t.width = l.boundingRect().width + 20
-            x = x + t.width + 18
+            x = x + t.width + gap
         else if p.icon <> invalid
             if p.show then uiImage(parent, p.icon + ".png", x, y + 2, 28, 28, uiColor("dim"))
             x = x + 46
@@ -235,7 +242,7 @@ sub uiFacts(parent as object, parts as object, x as integer, y as integer)
             color = "dim"
             if p.color <> invalid then color = p.color
             l = uiLabel(parent, p.text, 28, false, color, x, y)
-            x = x + l.boundingRect().width + 18
+            x = x + l.boundingRect().width + gap
         end if
     end for
 end sub

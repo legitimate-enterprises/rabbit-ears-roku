@@ -243,14 +243,73 @@ function formatAgo(iso as dynamic, today as string) as string
     return (days \ 365).ToStr() + " years ago"
 end function
 
-' A video tile's caption: Workbench Weekly · 42m · today.
-function formatVideoCaption(video as object, today as string, withChannel as boolean) as string
+' A length in milliseconds as hours, minutes and seconds, each left out at
+' zero: 1h 2m 3s, 28m 12s, 45s. Under half a second reads as unknown.
+function formatLength(ms as dynamic) as string
+    if ms = invalid then return ""
+    total = Int(ms / 1000 + 0.5)
     parts = []
-    if withChannel then parts.Push(video.channelTitle)
-    if video.durationMs <> invalid then parts.Push(formatDuration(video.durationMs))
-    ago = formatAgo(video.publishedOn, today)
-    if ago <> "" then parts.Push(ago)
-    return parts.Join(" · ")
+    if total \ 3600 > 0 then parts.Push((total \ 3600).ToStr() + "h")
+    if (total mod 3600) \ 60 > 0 then parts.Push(((total mod 3600) \ 60).ToStr() + "m")
+    if total mod 60 > 0 then parts.Push((total mod 60).ToStr() + "s")
+    return parts.Join(" ")
+end function
+
+' The runtime a title's metadata states, or nothing.
+function formatItemRuntime(item as object) as string
+    if item.metadata = invalid then return ""
+    return formatRuntime(item.metadata.runtimeMinutes)
+end function
+
+' The subline standard: a thumbnail's facts in one order, each part left out
+' when its data is missing, joined by formatParts.
+
+' A movie's: 2h 46m · 2024.
+function formatMovie(item as object) as string
+    return formatParts([formatItemRuntime(item), formatYear(item)])
+end function
+
+' A show's: 58m · 4 seasons. seasons is invalid when unknown.
+function formatShow(item as object, seasons as dynamic) as string
+    count = ""
+    if seasons <> invalid and seasons > 0 then count = formatCountOf(seasons, "season")
+    return formatParts([formatItemRuntime(item), count])
+end function
+
+' A season's: 45m · 10 episodes · 2019, its year else its first episode's;
+' episodes is invalid when unknown and firstEpisode invalid without one.
+function formatSeason(item as object, episodes as dynamic, firstEpisode as dynamic) as string
+    count = ""
+    if episodes <> invalid and episodes > 0 then count = formatCountOf(episodes, "episode")
+    year = formatYear(item)
+    if year = "" and firstEpisode <> invalid then year = formatYear(firstEpisode)
+    return formatParts([formatItemRuntime(item), count, year])
+end function
+
+function formatAired(item as object) as string
+    if item.metadata = invalid then return ""
+    return formatDate(item.metadata.releaseDate)
+end function
+
+' An episode on its show's or season's pages: 28m · Oct 31, 1999. left is
+' the in-progress marker, which comes last.
+function formatEpisodeIn(item as object, left = "" as string) as string
+    return formatParts([formatItemRuntime(item), formatAired(item), left])
+end function
+
+' An episode anywhere else: 28m · Show Name. showName is the show's name, or
+' invalid when unknown.
+function formatEpisodeOut(item as object, showName as dynamic, left = "" as string) as string
+    name = ""
+    if showName <> invalid then name = showName
+    return formatParts([formatItemRuntime(item), name, left])
+end function
+
+' A video's: 18m · yesterday · ThePrimeagen, without the channel on its own.
+function formatVideoSubline(video as object, today as string, withChannel as boolean) as string
+    channel = ""
+    if withChannel and video.channelTitle <> invalid then channel = video.channelTitle
+    return formatParts([formatLength(video.durationMs), formatAgo(video.publishedOn, today), channel])
 end function
 
 ' Today on this device's clock, as an ISO date for formatAgo.

@@ -674,13 +674,27 @@ sub testFavoritesFilterKeepsTheProfilesFavorites()
     assertEqual(ids(libraryFilter(movies, {}, {}, {}, favorites)).Count(), 3)
 end sub
 
-sub testTileCaptionLeadsWithRuntime()
+sub testTileCaptionFollowsTheStandard()
     progress = { "2": { showId: 2, seasons: 4 }, "3": { showId: 3, seasons: 1 } }
     assertEqual(libraryCaption({ id: 1, kind: "movie", parsedYear: 2024, metadata: { runtimeMinutes: 166 } }, progress), "2h 46m · 2024")
     assertEqual(libraryCaption({ id: 2, kind: "show", parsedYear: 2019, metadata: { runtimeMinutes: 58 } }, progress), "58m · 4 seasons")
     assertEqual(libraryCaption({ id: 3, kind: "show", parsedYear: 2019 }, progress), "1 season")
     assertEqual(libraryCaption({ id: 4, kind: "show", parsedYear: 2019 }, progress), "", "a show without progress has no count")
-    assertEqual(libraryCaption({ id: 5, kind: "episode", seasonNumber: 4, episodeNumber: 1, metadata: { runtimeMinutes: 49 } }, progress), "S4 E1 · 49m")
+    episode = { id: 5, kind: "episode", seasonNumber: 4, episodeNumber: 1, metadata: { runtimeMinutes: 49, releaseDate: "2020-01-02" } }
+    assertEqual(libraryCaption(episode, progress), "49m", "an episode out of context with no show known")
+    assertEqual(libraryCaption(episode, progress, "Harbor Lights"), "49m · Harbor Lights", "no air date out of context")
+end sub
+
+sub testNextUpLineAppendsTheLeftMarkerToTheStandard()
+    episode = { id: 5, kind: "episode", metadata: { runtimeMinutes: 49 } }
+    show = { parsedTitle: "Harbor Lights" }
+    fresh = { video: false, item: episode, show: show, state: invalid }
+    assertEqual(libraryNextUpLine(fresh, {}, "2026-11-14"), "49m · Harbor Lights")
+    started = { video: false, item: episode, show: show, state: { positionMs: 27 * 60000 } }
+    assertEqual(libraryNextUpLine(started, {}, "2026-11-14"), "49m · Harbor Lights · 22m left")
+    clip = { title: "V", channelTitle: "Chan", durationMs: 18 * 60000, publishedOn: "2026-11-13" }
+    assertEqual(libraryNextUpLine({ video: true, item: clip, state: { positionMs: 0 } }, {}, "2026-11-14"), "18m · yesterday · Chan", "not started: no marker")
+    assertEqual(libraryNextUpLine({ video: true, item: clip, state: { positionMs: 540000 } }, {}, "2026-11-14"), "18m · yesterday · Chan · 9m left")
 end sub
 
 sub testWatchStatusOfASingleTitle()

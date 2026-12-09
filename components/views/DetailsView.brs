@@ -231,7 +231,7 @@ function relatedRows(y as integer) as integer
         for each item in m.related[i].items
             c = row.CreateChild("ContentNode")
             c.title = itemTitle(item)
-            c.shortDescriptionLine1 = formatYear(item)
+            c.shortDescriptionLine1 = libraryCaption(item, {})
             c.hdPosterUrl = uiArtUrl(item, "poster")
             c.addFields({ itemId: item.id, artWidth: 160, artHeight: 240, watchStatus: libraryStatus(item, m.d.states, {}), glyph: "movie" })
             done = libraryResumeFraction({ item: item, state: m.d.states[item.id.ToStr()], video: false })
@@ -366,7 +366,9 @@ sub drawShow(item as object)
         g.appendChild(m.rings[id])
         uiLabel(m.top, itemTitle(s), 26, true, "text", sx, y + 317).width = 170
         count = m.d.episodes[s.id.ToStr()].Count()
-        uiLabel(m.top, count.ToStr() + " episodes", 24, false, "dim", sx, y + 351)
+        first = invalid
+        if count > 0 then first = m.d.episodes[s.id.ToStr()][0]
+        uiLabel(m.top, formatSeason(s, count, first), 24, false, "dim", sx, y + 351, 170).maxLines = 1
         seasonRow.Push(id)
         sx = sx + 198
     end for
@@ -410,7 +412,7 @@ sub drawEpisode(item as object)
     if m.d.upNext.Count() > 0
         upY = top + 536
         if y + 16 > upY then upY = y + 16
-        uiLabel(m.top, "Up next", 30, true, "text", 96, upY)
+        uiLabel(m.top, "Next episode", 30, true, "text", 96, upY)
         upRow = []
         for i = 0 to m.d.upNext.Count() - 1
             e = m.d.upNext[i]
@@ -418,8 +420,8 @@ sub drawEpisode(item as object)
             p = uiPanel(m.top, id, 16, 96 + i * 878, upY + 56, 850, 163, "card")
             uiArt(p, e, "poster", 14, 14, 240, 135)
             uiProgress(p, 14, 143, 240, libraryResumeFraction({ item: e, state: m.d.states[e.id.ToStr()], video: false }))
-            uiLabel(p, e.episodeNumber.ToStr() + ". " + itemTitle(e), 30, true, "text", 282, 22).width = 540
-            uiLabel(p, formatRuntime(runtimeOf(e)), 24, false, "dim", 282, 64)
+            uiLabel(p, itemTitle(e), 30, true, "text", 282, 22).width = 540
+            uiLabel(p, formatEpisodeIn(e), 24, false, "dim", 282, 64, 540).maxLines = 1
             uiLabel(p, overviewOf(e), 24, false, "sub", 282, 100).width = 540
             p.removeChild(m.rings[id])
             p.appendChild(m.rings[id])

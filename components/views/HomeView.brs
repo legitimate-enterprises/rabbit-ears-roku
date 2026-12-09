@@ -31,10 +31,13 @@ function tile(item as object, title as string, caption as string, kind as string
     return c
 end function
 
-' One row of progress tiles.
-sub addProgressRow(rows as object, title as string, entries as object, plays = false as boolean)
+'' One row of progress tiles. Also in progress keeps the show's name and its
+' episode line, as the hero does; Next up (nextUp) follows the subline
+' standard: the episode's own name, and the show after its length.
+sub addProgressRow(rows as object, title as string, entries as object, progress as object, nextUp = false as boolean)
     row = rows.CreateChild("ContentNode")
     row.title = title
+    today = formatToday()
     for each e in entries
         kind = "backdrop"
         if e.video
@@ -42,12 +45,14 @@ sub addProgressRow(rows as object, title as string, entries as object, plays = f
             kind = "poster"
         else
             name = itemTitle(e.item)
-            if e.show <> invalid then name = itemTitle(e.show)
+            if e.show <> invalid and not nextUp then name = itemTitle(e.show)
             if e.item.kind = "episode" then kind = "poster"
         end if
-        c = tile(e.item, name, libraryProgressLine(e), kind, 400, 225)
+        line = libraryProgressLine(e)
+        if nextUp then line = libraryNextUpLine(e, progress, today)
+        c = tile(e.item, name, line, kind, 400, 225)
         ' A tile that plays says so with an arrow over its art, unless it opens a video's details.
-        if plays and not e.video then c.addFields({ plays: true })
+        if nextUp and not e.video then c.addFields({ plays: true })
         done = libraryResumeFraction(e)
         if done <> invalid then c.addFields({ progress: done })
         row.appendChild(c)
@@ -159,7 +164,7 @@ sub onHome(event as object)
             row.title = group.title
             today = formatToday()
             for each v in group.entries
-                c = tile(v, v.title, formatVideoCaption(v, today, true), "poster", 400, 225)
+                c = tile(v, v.title, formatVideoSubline(v, today, true), "poster", 400, 225)
                 c.glyph = "video"
                 c.watchStatus = libraryStateStatus(v)
                 done = libraryResumeFraction({ item: v, state: v, video: true })
@@ -174,7 +179,7 @@ sub onHome(event as object)
             sizes.Push([220, 410])
             heights.Push(480)
         else
-            addProgressRow(rows, group.title, group.entries, group.tiles = "next")
+            addProgressRow(rows, group.title, group.entries, m.model.progress, group.tiles = "next")
             sizes.Push([400, 305])
             heights.Push(380)
         end if

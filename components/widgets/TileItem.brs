@@ -58,6 +58,7 @@ sub draw()
     title.width = w
     caption = uiLabel(g, c.shortDescriptionLine1, 24, false, "dim", 0, h + 46)
     caption.width = w
+    caption.maxLines = 1
     if c.shortDescriptionLine2 <> "" then uiLabel(g, c.shortDescriptionLine2, 24, false, "dim", 0, h + 78).width = w
     if c.round <> invalid and c.round
         m.ring = uiImage(g, "disc-ring.png", -10, -10, w + 20, h + 20, uiColor("accent"))

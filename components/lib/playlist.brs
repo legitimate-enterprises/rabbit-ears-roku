@@ -15,14 +15,6 @@ function collectionCaption(c as object) as string
     return formatCountOf(c.movieCount, "movie")
 end function
 
-' A collection's movie row: 2h 46m · 2024.
-function collectionMovieCaption(item as object) as string
-    parts = []
-    if item.metadata <> invalid then parts.Push(formatRuntime(item.metadata.runtimeMinutes))
-    parts.Push(formatYear(item))
-    return formatParts(parts)
-end function
-
 function playlistEntryTitle(e as object) as string
     if e.collection <> invalid then return e.collection.name
     if e.artist <> invalid then return e.artist.name
@@ -33,23 +25,21 @@ function playlistEntryTitle(e as object) as string
     return title
 end function
 
-' A container says what it stands for; a single thing gives its facts.
+' A container says what it stands for; a single thing gives its facts, as
+' the subline standard orders them.
 function playlistEntryCaption(e as object) as string
-    parts = []
-    runtime = formatDuration(e.durationMs)
-    noun = { show: "episode", season: "episode", artist: "song", album: "song", collection: "movie" }[e.kind]
-    if noun <> invalid
-        parts = [formatCountOf(e.itemCount, noun), runtime]
-    else if e.kind = "song"
-        parts = [e.song.artistName, formatClock(Int(e.durationMs / 1000))]
-    else if e.kind = "episode"
-        if e.show <> invalid then parts.Push(itemTitle(e.show))
-        parts.Push(formatEpisodeCode(e.item))
-        parts.Push(runtime)
-    else
-        parts = [formatYear(e.item), runtime]
+    if e.kind = "movie" then return formatMovie(e.item)
+    if e.kind = "show" then return formatShow(e.item, invalid)
+    if e.kind = "season" then return formatSeason(e.item, e.itemCount, invalid)
+    if e.kind = "episode"
+        showName = invalid
+        if e.show <> invalid then showName = itemTitle(e.show)
+        return formatEpisodeOut(e.item, showName)
     end if
-    return formatParts(parts)
+    noun = { artist: "song", album: "song", collection: "movie" }[e.kind]
+    if noun <> invalid then return formatParts([formatCountOf(e.itemCount, noun), formatDuration(e.durationMs)])
+    if e.kind = "song" then return formatParts([e.song.artistName, formatClock(Int(e.durationMs / 1000))])
+    return ""
 end function
 
 ' A collection entry has no itemId; its own id only colors the placeholder.

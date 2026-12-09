@@ -292,7 +292,7 @@ sub addTiles(root as object, rows as object)
         if m.chip = "channels" then t.caption = formatChannelCaption(x)
         if m.chip = "playlists" then t = { title: x.name, caption: playlistCaption(x), artId: x.artItemId, watchStatus: "" }
         if m.chip = "videos"
-            t.caption = formatVideoCaption(x, today, true)
+            t.caption = formatVideoSubline(x, today, true)
             t.watchStatus = libraryStateStatus(x)
         end if
         c = root.CreateChild("ContentNode")

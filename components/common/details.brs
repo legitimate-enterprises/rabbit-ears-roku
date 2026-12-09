@@ -43,7 +43,7 @@ sub redraw()
 end sub
 
 sub factsLine(parts as object, x as integer, y as integer)
-    uiFacts(m.top, parts, x, y)
+    uiFacts(m.top, parts, x, y, true)
 end sub
 
 function videoTags(file as dynamic) as object
