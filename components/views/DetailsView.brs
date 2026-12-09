@@ -2,13 +2,13 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("stateVersion", "reload")
-    m.audioTrackId = invalid
     m.editionId = invalid
 end sub
 
 sub draw()
     item = m.d.item
     m.file = m.d.file
+    m.people = {}
     m.edition = invalid
     m.favorite = m.d.favorite
     if item.kind <> "show" then togetherStart(m.top.params.item)
@@ -39,12 +39,12 @@ end sub
 ' Subtitles and Written by, and rows that would pass bottom.
 function facts(rows as object, x as integer, y as integer, bottom as integer, short as boolean) as integer
     for each r in rows
-        menu = (r[0] = "Audio" and m.audio.Count() > 1) or r[0] = "Edition"
+        menu = r[0] = "Edition"
         h = 46
         if menu then h = 64
         if short and y + h > bottom then exit for
-        if short and (r[0] = "Genres" or r[0] = "Subtitles" or r[0] = "Written by") then r[1] = ""
-        if r[1] <> "" or r[0] = "Audio"
+        if short and (r[0] = "Subtitles" or r[0] = "Written by") then r[1] = ""
+        if r[1] <> ""
             uiLabel(m.top, r[0], 26, false, "dim", x, y)
             if menu
                 id = LCase(r[0])
@@ -81,21 +81,11 @@ function genreNames(item as object) as string
     return names.Join(", ")
 end function
 
-' Audio tracks of the file, Subtitles listed by language, and the video
-' line with this device's verdict.
+' Subtitles listed by language, and the video line with this device's
+' verdict.
 function mediaRows() as object
-    m.audio = []
     subs = ""
-    audioLabel = ""
-    if m.file <> invalid
-        for each t in m.file.tracks
-            if t.kind = "audio"
-                m.audio.Push(t)
-                if (m.audioTrackId = invalid and audioLabel = "") or t.id = m.audioTrackId then audioLabel = formatAudio(t)
-            end if
-        end for
-        subs = formatSubtitles(m.file.tracks)
-    end if
+    if m.file <> invalid then subs = formatSubtitles(m.file.tracks)
     verdict = invalid
     tone = "ok"
     if m.d.playability <> invalid
@@ -104,22 +94,24 @@ function mediaRows() as object
     end if
     video = formatVideo(m.file)
     if verdict <> invalid then video = video + " · "
-    return [["Audio", audioLabel], ["Subtitles", subs], ["Video", video, verdict, tone]]
+    return [["Subtitles", subs], ["Video", video, verdict, tone]]
 end function
 
-' below: the page rises to show it, so it may start past the screen. Each
-' member opens their page; a member's control holds their labels, so the
-' page rises far enough to show them.
-sub castRow(y as integer, below = false as boolean)
-    cast = m.d.credits.cast
-    if cast.Count() = 0 or (y > 980 and not below) then return
-    uiLabel(m.top, "Cast", 30, true, "text", 96, y)
+' A row of people, label over their photos, names and field, which holds
+' the character or the jobs; answers how far down the next row starts, 0
+' when there is no row. below: the page rises to show it, so it may start
+' past the screen. Each person opens their page; a person's control holds
+' their labels, so the page rises far enough to show them.
+function peopleRow(label as string, people as object, field as string, prefix as string, y as integer, below = false as boolean) as integer
+    if people.Count() = 0 or (y > 980 and not below) then return 0
+    m.people[prefix] = people
+    uiLabel(m.top, label, 30, true, "text", 96, y)
     x = 96
     ids = []
-    for i = 0 to cast.Count() - 1
+    for i = 0 to people.Count() - 1
         if x > 1920 then exit for
-        c = cast[i]
-        id = "cast" + i.ToStr()
+        c = people[i]
+        id = prefix + i.ToStr()
         g = m.top.CreateChild("Group")
         g.translation = [x, y + 56]
         g.focusable = true
@@ -129,8 +121,8 @@ sub castRow(y as integer, below = false as boolean)
         n = uiLabel(g, c.name, 24, true, "text", 0, 150)
         n.width = 190
         n.horizAlign = "center"
-        if c.character <> invalid
-            r = uiLabel(g, c.character, 24, false, "dim", 0, 182)
+        if c[field] <> invalid and c[field] <> ""
+            r = uiLabel(g, c[field], 24, false, "dim", 0, 182)
             r.width = 190
             r.horizAlign = "center"
         end if
@@ -139,14 +131,7 @@ sub castRow(y as integer, below = false as boolean)
         x = x + 210
     end for
     m.layout.Push(ids)
-end sub
-
-' The title, two lines at most; answers where the line under it starts,
-' so everything below moves down with a title that wraps.
-function titleLines(text as string, size as integer, x as integer, y as integer, w as integer) as integer
-    l = uiLabel(m.top, text, size, true, "text", x, y, w)
-    l.maxLines = 2
-    return y + Int(l.boundingRect().height) + 24
+    return 290
 end function
 
 function overview(item as object, x as integer, y as integer, w as integer) as integer
@@ -162,14 +147,12 @@ sub drawMovie(item as object)
     art = uiArt(m.top, item, "poster", 96, 96, 400, 600)
     uiProgress(art, 0, 594, 400, libraryResumeFraction({ item: item, state: m.d.state, video: false }, shown))
     x = 552
-    top = titleLines(itemTitle(item), 76, x, 90, 1272)
-    rating = ""
-    if item.metadata <> invalid and item.metadata.contentRating <> invalid then rating = item.metadata.contentRating
-    parts = [{ text: formatRuntime(runtimeOf(item)) }, { text: formatYear(item) }, { text: rating }]
-    parts.Append(videoTags(m.file))
+    top = headerDraw(headerSpec(item, invalid, invalid), x, 90, 76, 1272) + 12
+    parts = [{ text: formatDetailLine(item, genreNames(item), invalid, invalid) }]
     resumes = libraryResumes(m.d.state, shown)
     if resumes then parts.Push({ text: formatLeft(runtimeOf(item), m.d.state.positionMs), color: "accent" })
     factsLine(parts, x, top)
+    top = headerFormatLine(formatFormatLine(m.file), x, top)
     label = "Play"
     if resumes then label = "Resume"
     m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play")
@@ -181,18 +164,19 @@ sub drawMovie(item as object)
     moved = neighborRow(x, top + 160 + extra)
     y = overview(item, x, top + 180 + extra + moved, 1100)
     rows = libraryCrewLines(m.d.credits.crew, m.d.credits.cast, false)
-    rows.Push(["Genres", genreNames(item)])
     if m.edition <> invalid then rows.Push(["Edition", libraryEditionLabel(m.edition)])
     rows.Append(mediaRows())
     y = facts(rows, x, y, top + 568, extra > 0)
     if m.controls.edition <> invalid then m.layout.Push(["edition"])
-    if m.controls.audio <> invalid then m.layout.Push(["audio"])
     shelved = collectionsRow(item, x, y)
     y = y + shelved
     castY = top + 548
     if y + 24 > castY then castY = y + 24
     related = relatedRows(castY)
-    castRow(castY + related, related > 0 or castY > top + 548)
+    below = related > 0 or castY > top + 548
+    cast = peopleRow("Cast", m.d.credits.cast, "character", "cast", castY + related, below)
+    peopleRow("Crew", libraryCrewPeople(m.d.credits.crew), "job", "crew", castY + related + cast, true)
+    headerLayout()
     if m.current = invalid then m.current = "play"
 end sub
 
@@ -299,28 +283,8 @@ end function
 sub drawShow(item as object)
     uiArt(m.top, item, "poster", 96, 96, 400, 600)
     x = 552
-    top = titleLines(itemTitle(item), 76, x, 90, 1272)
-    n = libraryRegularSeasons(m.d.seasons)
-    seasons = n.ToStr() + " seasons"
-    if n = 1 then seasons = "1 season"
-    rating = ""
-    if item.metadata <> invalid and item.metadata.contentRating <> invalid then rating = item.metadata.contentRating
-    ' A show's year is when it began: 2019–.
-    year = formatYear(item)
-    if year <> "" then year = year + "–"
-    parts = [{ text: formatRuntime(runtimeOf(item)) }, { text: seasons }, { text: year }, { text: rating }]
-    nextEp = m.d.next
-    label = "Play"
-    if nextEp <> invalid
-        state = m.d.states[nextEp.id.ToStr()]
-        code = formatEpisodeCode(nextEp)
-        label = "Play " + code
-        if libraryInProgress(state)
-            label = "Resume " + code
-            parts.Push({ text: formatLeft(runtimeOf(nextEp), state.positionMs) + " in " + code, color: "accent" })
-        end if
-    end if
-    factsLine(parts, x, top)
+    top = headerDraw(headerSpec(item, invalid, invalid), x, 90, 76, 1272) + 12
+    factsLine([{ text: formatDetailLine(item, genreNames(item), libraryRegularSeasons(m.d.seasons), invalid) }], x, top)
     all = []
     for each s in m.d.seasons
         all.Append(m.d.episodes[s.id.ToStr()])
@@ -332,13 +296,16 @@ sub drawShow(item as object)
     end for
     overall = libraryChildrenStatus(ids, m.d.states)
     m.allWatched = overall = "WATCHED"
+    target = libraryPlayTarget(all, m.d.states)
+    m.playEpisode = invalid
     row = []
-    if nextEp <> invalid
-        m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play")
+    if target <> invalid
+        m.playEpisode = all[target.index]
+        m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, false, "play")
         row.Push(m.controls.play)
     end if
     buttons = []
-    if nextEp <> invalid then buttons.Push("play")
+    if target <> invalid then buttons.Push("play")
     if libraryShuffles(all)
         m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 0, 0, false, "shuffle")
         row.Push(m.controls.shuffle)
@@ -374,7 +341,9 @@ sub drawShow(item as object)
     end for
     m.layout = [buttons, seasonRow]
     related = relatedRows(y + 430)
-    castRow(y + 430 + related, related > 0)
+    cast = peopleRow("Cast", m.d.credits.cast, "character", "cast", y + 430 + related, related > 0)
+    peopleRow("Crew", libraryCrewPeople(m.d.credits.crew), "job", "crew", y + 430 + related + cast, true)
+    headerLayout()
     m.current = m.layout[0][0]
 end sub
 
@@ -383,16 +352,11 @@ sub drawEpisode(item as object)
     state = m.d.state
     uiProgress(still, 0, 354, 640, libraryResumeFraction({ item: item, state: state, video: false }))
     x = 792
-    uiLabel(m.top, itemTitle(m.d.show) + " · " + itemTitle(m.d.season), 28, true, "dim", x, 90)
-    number = ""
-    if item.episodeNumber <> invalid then number = item.episodeNumber.ToStr() + ". "
-    top = titleLines(number + itemTitle(item), 68, x, 130, 1032)
-    date = ""
-    if item.metadata <> invalid then date = formatDate(item.metadata.releaseDate)
-    parts = [{ text: formatRuntime(runtimeOf(item)) }, { text: date }]
-    parts.Append(videoTags(m.file))
+    top = headerDraw(headerSpec(item, m.d.show, m.d.season), x, 90, 68, 1032) + 12
+    parts = [{ text: formatDetailLine(item, "", invalid, invalid) }]
     if libraryInProgress(state) then parts.Push({ text: formatLeft(runtimeOf(item), state.positionMs), color: "accent" })
     factsLine(parts, x, top)
+    top = headerFormatLine(formatFormatLine(m.file), x, top)
     row = []
     m.layout = [[]]
     resumes = libraryInProgress(state) and not togetherMine()
@@ -408,10 +372,9 @@ sub drawEpisode(item as object)
     rows = libraryCrewLines(m.d.credits.crew, m.d.credits.cast, true)
     rows.Append(mediaRows())
     y = facts(rows, x, y, top + 520, extra > 0)
-    if m.controls.audio <> invalid then m.layout.Push(["audio"])
+    upY = top + 536
+    if y + 16 > upY then upY = y + 16
     if m.d.upNext.Count() > 0
-        upY = top + 536
-        if y + 16 > upY then upY = y + 16
         uiLabel(m.top, "Next episode", 30, true, "text", 96, upY)
         upRow = []
         for i = 0 to m.d.upNext.Count() - 1
@@ -428,21 +391,15 @@ sub drawEpisode(item as object)
             upRow.Push(id)
         end for
         m.layout.Push(upRow)
+        upY = upY + 250
     end if
+    peopleRow("Crew", libraryCrewPeople(m.d.credits.crew), "job", "crew", upY, true)
+    headerLayout()
     if m.current = invalid then m.current = "play"
 end sub
 
-sub onAudioChosen(event as object)
-    m.audioTrackId = m.audio[event.getData()].id
-    closeMenu()
-    m.current = "audio"
-    redraw()
-end sub
-
-' The tracks belong to the edition's file, so its audio choice goes.
 sub onEditionChosen(event as object)
     m.editionId = m.d.item.editions[event.getData()].id
-    m.audioTrackId = invalid
     closeMenu()
     m.current = "edition"
     redraw()
@@ -453,20 +410,6 @@ sub closeMenu()
     m.top.removeChild(m.menu)
     m.menu = invalid
     uiFocus(m.current)
-end sub
-
-sub openAudio()
-    options = []
-    for each t in m.audio
-        options.Push({ label: formatAudio(t), checked: t.id = m.audioTrackId or (m.audioTrackId = invalid and options.Count() = 0), disabled: false })
-    end for
-    m.menu = m.top.CreateChild("OptionMenu")
-    m.menu.heading = "Audio"
-    m.menu.options = options
-    m.menu.translation = [(1920 - 660) \ 2, 200]
-    m.menu.observeFieldScoped("chosen", "onAudioChosen")
-    m.menu.observeFieldScoped("cancelled", "closeMenu")
-    m.menu.setFocus(true)
 end sub
 
 sub openEdition()
@@ -486,7 +429,7 @@ end sub
 sub onSelect(id as string)
     item = m.d.item
     if id = "play" and item.kind = "show"
-        play(m.d.next)
+        play(m.playEpisode)
     else if id = "shuffle"
         shuffle(m.episodes, item)
     else if id = "play"
@@ -501,14 +444,14 @@ sub onSelect(id as string)
         else
             markWatched(item, libraryStateStatus(m.d.state) <> "WATCHED")
         end if
-    else if id = "audio"
-        openAudio()
     else if id = "edition"
         openEdition()
     else if id = "previous" or id = "next"
         m.top.navigate = m.neighbors[id]
-    else if Left(id, 4) = "cast"
-        c = m.d.credits.cast[id.Mid(4).ToInt()]
+    else if Left(id, 2) = "eb"
+        m.top.navigate = headerTarget(m.eyebrow[id.Mid(2).ToInt()].ref, m.d.show, m.d.season)
+    else if Left(id, 4) = "cast" or Left(id, 4) = "crew"
+        c = m.people[Left(id, 4)][id.Mid(4).ToInt()]
         m.top.navigate = { to: "details", view: "PersonView", person: { id: c.personId, name: c.name } }
     else if Left(id, 3) = "col"
         m.top.navigate = { to: "details", view: "CollectionView", collection: item.collections[id.Mid(3).ToInt()] }

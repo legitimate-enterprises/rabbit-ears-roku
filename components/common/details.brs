@@ -46,19 +46,6 @@ sub factsLine(parts as object, x as integer, y as integer)
     uiFacts(m.top, parts, x, y, true)
 end sub
 
-function videoTags(file as dynamic) as object
-    tags = []
-    if file = invalid then return tags
-    for each t in file.tracks
-        if t.kind = "video"
-            if formatResolution(t.width, t.height) = "4K" then tags.Push({ text: "4K", tag: true })
-            if t.hdrFormat <> invalid then tags.Push({ text: "HDR", tag: true })
-            exit for
-        end if
-    end for
-    return tags
-end function
-
 function runtimeOf(item as object) as dynamic
     if item.metadata = invalid then return invalid
     return item.metadata.runtimeMinutes
@@ -73,7 +60,6 @@ end function
 sub play(item as object, positionMs = invalid as dynamic)
     n = { to: "player", item: item }
     if positionMs <> invalid then n.positionMs = positionMs
-    if m.audioTrackId <> invalid then n.audioTrackId = m.audioTrackId
     m.top.navigate = n
 end sub
 

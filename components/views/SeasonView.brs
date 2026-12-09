@@ -3,23 +3,19 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("stateVersion", "reload")
-    m.audioTrackId = invalid
 end sub
 
 sub draw()
     season = m.d.item
     m.episodes = m.d.episodes[season.id.ToStr()]
     uiArt(m.top, season, "poster", 96, 96, 280, 420)
-    title = uiLabel(m.top, itemTitle(m.d.show) + " · " + itemTitle(season), 48, true, "text", 96, 540, 560)
-    title.maxLines = 2
-    y = 540 + Int(title.boundingRect().height) + 12
-    unwatched = 0
-    for each e in m.episodes
-        w = m.d.states[e.id.ToStr()]
-        if w = invalid or not w.watched then unwatched = unwatched + 1
-    end for
-    factsLine([{ text: m.episodes.Count().ToStr() + " episodes" }, { text: unwatched.ToStr() + " unwatched" }, { text: formatYear(season) }], 96, y)
-    m.focus = libraryNextEpisode(m.episodes, m.d.states)
+    firstEpisode = invalid
+    if m.episodes.Count() > 0 then firstEpisode = m.episodes[0]
+    y = headerDraw(headerSpec(season, m.d.show, invalid, firstEpisode), 96, 540, 48, 560) + 12
+    factsLine([{ text: formatDetailLine(season, "", invalid, m.episodes.Count()) }], 96, y)
+    target = libraryPlayTarget(m.episodes, m.d.states)
+    m.focus = -1
+    if target <> invalid then m.focus = target.index
     ids = []
     for each e in m.episodes
         ids.Push(e.id)
@@ -29,10 +25,7 @@ sub draw()
     row = []
     m.layout = [[]]
     if m.focus >= 0
-        e = m.episodes[m.focus]
-        label = "Play E" + e.episodeNumber.ToStr()
-        if libraryInProgress(m.d.states[e.id.ToStr()]) then label = "Resume E" + e.episodeNumber.ToStr()
-        m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, true, "play")
+        m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, true, "play")
         row.Push(m.controls.play)
         m.layout[0].Push("play")
     end if
@@ -48,7 +41,7 @@ sub draw()
     overview = overviewOf(season)
     if overview = "" then overview = overviewOf(m.d.show)
     l = uiLabel(m.top, overview, 26, false, "sub", 96, y + 230, 560)
-    l.maxLines = 4
+    l.maxLines = 3
     list = m.top.CreateChild("MarkupList")
     list.itemComponentName = "EpisodeItem"
     uiGridLayout(list, 712, 96, 1080, 163, 0, 12)
@@ -78,6 +71,7 @@ sub draw()
     m.controls.list = list
     ' The list sits right of the column, so right and left cross between them.
     m.layout[0].Push("list")
+    headerLayout()
     m.current = "list"
 end sub
 
@@ -92,6 +86,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         t = itemMenuTitle(m.episodes[m.controls.list.itemFocused], m.d.states, {})
         t.show = invalid
         itemMenu(t)
+        return true
+    end if
+    if key = "OK" and Left(m.current, 2) = "eb"
+        m.top.navigate = headerTarget(m.eyebrow[m.current.Mid(2).ToInt()].ref, m.d.show, invalid)
         return true
     end if
     if key = "OK" and m.current = "play"

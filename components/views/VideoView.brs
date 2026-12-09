@@ -48,18 +48,16 @@ sub redraw()
     still = uiArt(m.top, v, "poster", 96, 96, 640, 360, "", "video")
     uiProgress(still, 0, 354, 640, libraryResumeFraction({ item: v, state: v, video: true }))
     x = 792
-    ' The channel's name opens its page.
-    link = uiPanel(m.top, "channel", 12, x - 12, 88, 0, 52, "ground")
-    uiRound(link, v.channelId, 12, 8, 36, "channel", uiArtUrl(v, "channelPoster"))
-    name = uiLabel(link, v.channelTitle, 28, true, "accent", 60, 10)
-    link.GetChild(0).width = 72 + Int(name.boundingRect().width)
+    y = headerDraw({ eyebrow: [], title: v.title, rating: "" }, x, 90, 68, 1032) + 12
+    ' The channel's name, after the facts, opens its page.
+    line = uiLabel(m.top, formatVideoSubline(v, formatToday(), false), 28, false, "dim", x, y)
+    cx = x + Int(line.boundingRect().width)
+    if line.text <> "" then cx = cx + Int(uiLabel(m.top, " · ", 28, false, "dim", cx, y).boundingRect().width)
+    link = uiPanel(m.top, "channel", 12, cx - 12, y - 9, 0, 52, "ground")
+    name = uiLabel(link, v.channelTitle, 28, true, "accent", 12, 10)
+    link.GetChild(0).width = 24 + Int(name.boundingRect().width)
     m.rings.channel.width = link.GetChild(0).width + 20
-    title = uiLabel(m.top, v.title, 68, true, "text", x, 140, 1032)
-    title.maxLines = 2
-    y = 140 + Int(title.boundingRect().height) + 12
-    parts = [{ text: formatLength(v.durationMs) }, { text: formatDate(v.publishedOn) }]
-    if v.height <> invalid then parts.Push({ text: formatResolution(Int(v.height * 16 / 9), v.height), tag: true })
-    uiFacts(m.top, parts, x, y, true)
+    y = headerFormatLine(formatFormatLine(m.d.file), x, y)
     m.controls.play = uiButton(m.top, "play", uiPick(started, "Resume", "Play"), "p", 0, 0, false, "play")
     row = [m.controls.play]
     m.layout = [["play"]]
