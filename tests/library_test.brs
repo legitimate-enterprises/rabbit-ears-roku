@@ -556,16 +556,11 @@ sub testActiveOccasionsAskForTheDeviceDate()
     assertEqual(r.path, "/api/v2/profiles/3/occasions?date=2026-12-05")
 end sub
 
-sub testCrewLinesGroupEachJobInCreditOrder()
-    crew = [{ name: "Michael Bay", job: "Director" }, { name: "David Weisberg", job: "Writer" }, { name: "Mark Rosner", job: "Writer" }, { name: "Jonathan Hensleigh", job: "Screenplay" }, { name: "X" }]
-    assertEqual(libraryCrewLines(crew, [], false), [["Director", "Michael Bay"], ["Writer", "David Weisberg, Mark Rosner"], ["Screenplay", "Jonathan Hensleigh"], ["Crew", "X"]])
-end sub
-
-sub testEpisodeCrewLinesReadAsTheBoardsDoAndNameGuestStars()
-    crew = [{ name: "A", job: "Director" }, { name: "B", job: "Writer" }]
+sub testGuestStarsAreTheFirstThreeCast()
     cast = [{ name: "C" }, { name: "D" }, { name: "E" }, { name: "F" }]
-    assertEqual(libraryCrewLines(crew, cast, true), [["Directed by", "A"], ["Written by", "B"], ["Guest stars", "C, D, E"]])
-    assertEqual(libraryCrewLines([], [], true), [])
+    assertEqual(libraryGuestLines(cast), [["Guest stars", "C, D, E"]])
+    assertEqual(libraryGuestLines([{ name: "C" }]), [["Guest stars", "C"]])
+    assertEqual(libraryGuestLines([]), [])
 end sub
 
 sub testSeasonCountLeavesOutSpecials()

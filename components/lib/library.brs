@@ -663,35 +663,15 @@ function libraryNeighbors(related as dynamic) as object
     return out
 end function
 
-' Each crew job once, in credit order, with everyone who held it; an
-' episode adds its first three cast as Guest stars.
-function libraryCrewLines(crew as object, cast as object, episode as boolean) as object
-    order = []
-    names = {}
-    for each c in crew
-        job = "Crew"
-        if c.job <> invalid then job = c.job
-        if episode and job = "Director" then job = "Directed by"
-        if episode and job = "Writer" then job = "Written by"
-        if not names.DoesExist(job)
-            order.Push(job)
-            names[job] = []
-        end if
-        names[job].Push(c.name)
+' An episode's first three cast as its Guest stars line; none without cast.
+function libraryGuestLines(cast as object) as object
+    if cast.Count() = 0 then return []
+    guests = []
+    for i = 0 to cast.Count() - 1
+        if i = 3 then exit for
+        guests.Push(cast[i].name)
     end for
-    lines = []
-    for each job in order
-        lines.Push([job, names[job].Join(", ")])
-    end for
-    if episode and cast.Count() > 0
-        guests = []
-        for i = 0 to cast.Count() - 1
-            if i = 3 then exit for
-            guests.Push(cast[i].name)
-        end for
-        lines.Push(["Guest stars", guests.Join(", ")])
-    end if
-    return lines
+    return [["Guest stars", guests.Join(", ")]]
 end function
 
 ' The crew as people, in the server's order: someone credited for several
