@@ -100,8 +100,9 @@ function barKey(key as string) as boolean
     return true
 end function
 
-' Filter's menu: a check box for each filter, the pick's row, which opens
-' its choices, and Clear all while any is on. at is the row focused.
+' Filter's menu: a check box for each filter, the For row for an adult's
+' library and the pick's row, which open their choices, and Clear all while
+' any is on. at is the row focused.
 sub openFilter(at as integer)
     m.menuLevel = "filter"
     bar = barTabs()
@@ -109,8 +110,16 @@ sub openFilter(at as integer)
     for each f in bar.filters
         options.Push({ label: f.text, id: f.id, box: m.on.DoesExist(f.id), checked: false, disabled: false })
     end for
-    if barPicks().Count() > 0
-        options.Peek().rule = true
+    hasPick = barPicks().Count() > 0
+    if bar.audience or hasPick then options.Peek().rule = true
+    if bar.audience
+        name = "Anyone"
+        for each a in libraryAudiences()
+            if m.on.audience = a.id then name = a.text
+        end for
+        options.Push({ label: "For", id: "audience", verdict: name, tone: "dim", more: true, checked: false, disabled: false })
+    end if
+    if hasPick
         name = "Any " + bar.pick
         if m.pick <> invalid then name = m.pick.name
         options.Push({ label: barPickTitle(), id: "pick", verdict: name, tone: "dim", more: true, checked: false, disabled: false })
@@ -120,6 +129,23 @@ sub openFilter(at as integer)
         options.Push({ label: "Clear all", id: "clear", checked: false, disabled: false })
     end if
     barMenu("Filter", false, options, at)
+end sub
+
+' The row of the pick, after the filters and For.
+function barPickRow() as integer
+    bar = barTabs()
+    if bar.audience then return bar.filters.Count() + 1
+    return bar.filters.Count()
+end function
+
+' For's choices; Back returns to Filter's menu.
+sub openAudiences()
+    m.menuLevel = "audience"
+    options = [{ label: "Anyone", audience: "", checked: not m.on.DoesExist("audience"), disabled: false }]
+    for each a in libraryAudiences()
+        options.Push({ label: a.text, audience: a.id, checked: m.on.audience = a.id, disabled: false })
+    end for
+    barMenu("For", true, options, -1)
 end sub
 
 function barPickTitle() as string
@@ -185,9 +211,15 @@ sub onBarChosen(event as object)
         end if
         return
     end if
-    if m.menuLevel = "pick"
-        m.pick = o.pick
+    if m.menuLevel = "audience"
+        if o.audience = "" then m.on.Delete("audience") else m.on.audience = o.audience
         i = barTabs().filters.Count()
+    else if m.menuLevel = "pick"
+        m.pick = o.pick
+        i = barPickRow()
+    else if o.id = "audience"
+        openAudiences()
+        return
     else if o.id = "pick"
         openPicks()
         return
@@ -206,7 +238,7 @@ sub onBarChosen(event as object)
 end sub
 
 sub onBarBack()
-    if m.menuLevel = "pick" then openFilter(barTabs().filters.Count()) else closeMenu()
+    if m.menuLevel = "pick" then openFilter(barPickRow()) else if m.menuLevel = "audience" then openFilter(barTabs().filters.Count()) else closeMenu()
 end sub
 
 sub closeMenu()

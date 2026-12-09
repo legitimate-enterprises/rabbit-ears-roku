@@ -407,8 +407,9 @@ end function
 ' A browse screen's view tabs, the one view shows, and its controls:
 ' filters, the Filter menu's toggles as [{ id, text }], and pick, "genre"
 ' or "channel" for the one-value filter it offers, else "". screen is
-' movie, show, music or youtube. Kids is an adult's, as a kid's library is
-' already filtered; a kid's Playlists holds those shared with them, so a
+' movie, show, music or youtube, and audience, whether it offers the For
+' choice. For is an adult's, as a kid's library is already filtered; a
+' kid's Playlists holds those shared with them, so a
 ' kid has it only once shared is true. Collections, playlists and
 ' stations, whose order is their content, have none. YouTube channels
 ' cannot be favorited.
@@ -418,6 +419,7 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
     favorites = { id: "favorites", text: "Favorites" }
     filters = []
     pick = ""
+    audience = false
     if screen = "music"
         views = [{ id: "albums", text: "Albums" }, { id: "artists", text: "Artists" }, { id: "songs", text: "Songs" }]
         if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
@@ -440,11 +442,11 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
         views.Push({ id: "stations", text: "Stations" })
         if view = "library"
             filters = [unwatched, progress, favorites]
-            if adult then filters.Push({ id: "kids", text: "Kids" })
+            audience = adult
             pick = "genre"
         end if
     end if
-    return { views: views, view: view, filters: filters, pick: pick }
+    return { views: views, view: view, filters: filters, pick: pick, audience: audience }
 end function
 
 ' A tab's remembered view while its bar still offers it, else its first;
@@ -460,12 +462,20 @@ function libraryStoredView(screen as string, stored as string, playlists = true 
     return views[0].id
 end function
 
+' The For choice's values, as shownAudience spells them, and their names.
+function libraryAudiences() as object
+    return [{ id: "adults", text: "Adults" }, { id: "everyone", text: "Everyone" }, { id: "kids", text: "Kids" }]
+end function
+
 ' The Filter button's label: the filters on, in the menu's order, then the
-' pick's name; "None" without any.
+' For choice and the pick's name; "None" without any.
 function libraryFilterText(filters as object, on as object, pickName as dynamic) as string
     parts = []
     for each f in filters
         if on.DoesExist(f.id) then parts.Push(f.text)
+    end for
+    for each a in libraryAudiences()
+        if on.audience = a.id then parts.Push(a.text)
     end for
     if pickName <> invalid then parts.Push(pickName)
     if parts.Count() = 0 then return "None"
@@ -473,9 +483,10 @@ function libraryFilterText(filters as object, on as object, pickName as dynamic)
 end function
 
 ' The titles every filter on keeps: on is a set of "unwatched",
-' "progress", "favorites" and "kids". Favorites keeps the ids in favorites,
-' as libraryFavoriteIds gives them; Kids keeps what the server marks
-' kidsContent, a title's override or its rating.
+' "progress" and "favorites", and "audience", one of libraryAudiences' ids.
+' Favorites keeps the ids in favorites, as libraryFavoriteIds gives them;
+' audience keeps what the server shows that audience, a title's override or
+' its rating.
 function libraryFilter(items as object, on as object, states as object, progress as object, favorites = {} as object) as object
     out = []
     for each item in items
@@ -483,17 +494,17 @@ function libraryFilter(items as object, on as object, states as object, progress
         keep = true
         if on.DoesExist("unwatched") and standing.unwatched = 0 then keep = false
         if on.DoesExist("progress") and not standing.inProgress then keep = false
-        if on.DoesExist("kids") and item.kidsContent <> true then keep = false
+        if on.DoesExist("audience") and item.shownAudience <> on.audience then keep = false
         if on.DoesExist("favorites") and not favorites.DoesExist(item.id.ToStr()) then keep = false
         if keep then out.Push(item)
     end for
     return out
 end function
 
-' Whether the Kids filter loads its titles from the server: an adult who
-' hides kids' content has none in the unfiltered listing.
+' Whether the For choice loads its titles from the server: an adult who
+' hides kids' content has none of Kids in the unfiltered listing.
 function libraryKidsOnly(on as object, hides as boolean) as boolean
-    return on.DoesExist("kids") and hides
+    return on.audience = "kids" and hides
 end function
 
 function libraryHides(profiles as object, profileId as string) as boolean

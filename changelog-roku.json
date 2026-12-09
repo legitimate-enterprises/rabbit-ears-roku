@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-09",
+    "changes": [
+      "Movies and Shows have a For choice in Filter: Anyone, Adults, Everyone or Kids, replacing the Kids filter."
+    ]
+  },
+  {
     "date": "2026-12-07",
     "changes": [
       "Preferences has a Household page that lists its adults and kids.",

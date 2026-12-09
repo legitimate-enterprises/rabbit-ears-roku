@@ -258,26 +258,31 @@ sub testStandingOfAMovieAndAShow()
     assertEqual([s4.unwatched, s4.inProgress, s4.lastPlayedAt], [0, false, ""])
 end sub
 
-sub testFilterKidsByTheServersKidsContent()
-    items = [{ id: 1, kind: "movie", kidsContent: true, metadata: { contentRating: "PG" } }, { id: 2, kind: "movie", kidsContent: false, metadata: { contentRating: "G" } }, { id: 3, kind: "movie" }, { id: 4, kind: "show", kidsContent: true, metadata: { contentRating: "TV-14" } }, { id: 5, kind: "show", kidsContent: false, metadata: { contentRating: "TV-Y" } }]
-    assertEqual(ids(libraryFilter(items, { kids: true }, {}, {})), [1, 4], "an override or a rating, as the server decided")
+sub testFilterForAnAudienceByTheServersShownAudience()
+    items = [{ id: 1, kind: "movie", shownAudience: "kids" }, { id: 2, kind: "movie", shownAudience: "adults" }, { id: 3, kind: "movie", shownAudience: "everyone" }, { id: 4, kind: "show", shownAudience: "kids", kidsContent: false }, { id: 5, kind: "show" }]
+    assertEqual(ids(libraryFilter(items, {}, {}, {})), [1, 2, 3, 4, 5], "Anyone filters nothing")
+    assertEqual(ids(libraryFilter(items, { audience: "adults" }, {}, {})), [2])
+    assertEqual(ids(libraryFilter(items, { audience: "everyone" }, {}, {})), [3])
+    assertEqual(ids(libraryFilter(items, { audience: "kids" }, {}, {})), [1, 4], "the audience, not kidsContent")
 end sub
 
 sub testFiltersCombineSoEachOneOnMustHold()
     states = { "1": { watched: true, positionMs: 0 }, "2": { watched: false, positionMs: 5000 } }
-    items = [{ id: 1, kind: "movie", kidsContent: true }, { id: 2, kind: "movie", kidsContent: true }, { id: 3, kind: "movie", kidsContent: false }, { id: 4, kind: "movie", kidsContent: true }]
+    items = [{ id: 1, kind: "movie", shownAudience: "kids" }, { id: 2, kind: "movie", shownAudience: "kids" }, { id: 3, kind: "movie", shownAudience: "adults" }, { id: 4, kind: "movie", shownAudience: "kids" }]
     favorites = { "2": true, "3": true, "4": true }
-    assertEqual(ids(libraryFilter(items, { unwatched: true, kids: true }, states, {}, favorites)), [2, 4])
-    assertEqual(ids(libraryFilter(items, { unwatched: true, kids: true, favorites: true }, states, {}, favorites)), [2, 4])
+    assertEqual(ids(libraryFilter(items, { unwatched: true, audience: "kids" }, states, {}, favorites)), [2, 4])
+    assertEqual(ids(libraryFilter(items, { unwatched: true, audience: "kids", favorites: true }, states, {}, favorites)), [2, 4])
     assertEqual(ids(libraryFilter(items, { unwatched: true, favorites: true }, states, {}, favorites)), [2, 3, 4])
-    assertEqual(ids(libraryFilter(items, { progress: true, favorites: true, kids: true }, states, {}, favorites)), [2])
+    assertEqual(ids(libraryFilter(items, { progress: true, favorites: true, audience: "kids" }, states, {}, favorites)), [2])
     assertEqual(ids(libraryFilter(items, { progress: true, favorites: true }, states, {}, { "1": true })), [], "the one in progress is not a favorite")
 end sub
 
 sub testKidsChipAsksTheServerOnlyWhileKidsContentIsHidden()
-    assertEqual(libraryKidsOnly({ kids: true }, true), true, "hide on, filter on")
-    assertEqual(libraryKidsOnly({ kids: true, unwatched: true }, true), true, "with another filter")
-    assertEqual(libraryKidsOnly({ kids: true }, false), false, "hide off filters the loaded list")
+    assertEqual(libraryKidsOnly({ audience: "kids" }, true), true, "hide on, Kids")
+    assertEqual(libraryKidsOnly({ audience: "kids", unwatched: true }, true), true, "with another filter")
+    assertEqual(libraryKidsOnly({ audience: "kids" }, false), false, "hide off filters the loaded list")
+    assertEqual(libraryKidsOnly({ audience: "adults" }, true), false, "Adults is in the unfiltered listing")
+    assertEqual(libraryKidsOnly({ audience: "everyone" }, true), false, "Everyone is in the unfiltered listing")
     assertEqual(libraryKidsOnly({}, true), false, "hide on without the filter")
     assertEqual(libraryKidsOnly({ unwatched: true }, true), false)
 end sub
@@ -339,10 +344,14 @@ sub testTheLibraryFiltersAndCollectionsPlaylistsAndStationsDoNot()
     movies = libraryBar("movie", true, "library")
     assertEqual(texts(movies.views), ["Movies", "Collections", "Playlists", "Stations"])
     assertEqual(ids(movies.views), ["library", "collections", "playlists", "stations"])
-    assertEqual([movies.view, texts(movies.filters), movies.pick], ["library", ["Unwatched", "In progress", "Favorites", "Kids"], "genre"])
-    assertEqual(ids(movies.filters), ["unwatched", "progress", "favorites", "kids"])
+    assertEqual([movies.view, texts(movies.filters), movies.pick], ["library", ["Unwatched", "In progress", "Favorites"], "genre"])
+    assertEqual(ids(movies.filters), ["unwatched", "progress", "favorites"])
+    assertEqual([movies.audience, libraryBar("show", true, "library").audience], [true, true], "an adult chooses For")
+    assertEqual([libraryBar("movie", true, "collections").audience, libraryBar("music", true, "albums").audience, libraryBar("youtube", true, "videos").audience], [false, false, false])
+    assertEqual(ids(libraryAudiences()), ["adults", "everyone", "kids"])
     kid = libraryBar("movie", false, "library", true)
-    assertEqual([texts(kid.views), ids(kid.filters), kid.pick], [["Movies", "Collections", "Playlists", "Stations"], ["unwatched", "progress", "favorites"], "genre"], "shared playlists but no Kids for a kid")
+    assertEqual([texts(kid.views), ids(kid.filters), kid.pick], [["Movies", "Collections", "Playlists", "Stations"], ["unwatched", "progress", "favorites"], "genre"], "shared playlists for a kid")
+    assertEqual(kid.audience, false, "no For for a kid")
     shows = libraryBar("show", true, "stations")
     assertEqual([texts(shows.views), shows.view, shows.filters, shows.pick], [["Shows", "Playlists", "Stations"], "stations", [], ""], "the order is the content")
     for each view in ["collections", "playlists"]
@@ -374,7 +383,9 @@ sub testFilterLabelSaysWhatIsOn()
     filters = libraryBar("movie", true, "library").filters
     assertEqual(libraryFilterText(filters, {}, invalid), "None")
     assertEqual(libraryFilterText(filters, { unwatched: true }, "Comedy"), "Unwatched · Comedy")
-    assertEqual(libraryFilterText(filters, { kids: true, unwatched: true }, invalid), "Unwatched · Kids", "the menu's order")
+    assertEqual(libraryFilterText(filters, { audience: "kids", unwatched: true }, invalid), "Unwatched · Kids", "the menu's order")
+    assertEqual(libraryFilterText(filters, { audience: "everyone", unwatched: true }, "Comedy"), "Unwatched · Everyone · Comedy", "For before the pick")
+    assertEqual(libraryFilterText(filters, { audience: "adults" }, invalid), "Adults")
     assertEqual(libraryFilterText(filters, {}, "Drama"), "Drama")
 end sub
 
