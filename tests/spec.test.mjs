@@ -35,7 +35,7 @@ test("the API client calls only operations in the spec", () => {
 test("apiNames() holds every camelCase name in the spec", () => {
   const yaml = read("../openapi.yaml");
   const spec = new Set([
-    ...[...yaml.matchAll(/^\s+([a-z][a-z0-9]*[A-Z]\w*):/gm)].map((m) => m[1]),
+    ...[...yaml.matchAll(/^\s+([a-z][a-z0-9]*[A-Z]\w*):/gm)].map((m) => m[1]).filter((n) => n !== "allOf"),
     ...[...yaml.matchAll(/\bname:\s*([a-z][a-z0-9]*[A-Z]\w*)/g)].map((m) => m[1]),
   ]);
   const listed = /function apiNames\(\)[\s\S]*?names = \[([\s\S]*?)\]/.exec(read("../components/lib/api.brs"));
