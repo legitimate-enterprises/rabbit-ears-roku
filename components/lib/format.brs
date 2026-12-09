@@ -337,3 +337,120 @@ function formatChannelCaption(channel as object) as string
     if channel.unwatchedCount <> invalid and channel.unwatchedCount > 0 then return formatCount(channel.unwatchedCount) + " unwatched"
     return formatCountOf(channel.videoCount, "video")
 end function
+
+' The detail page standard's header, from the same shared parts.
+
+' Season 2, or the season's own name when it is not numbered, as Specials.
+function formatSeasonName(seasonItem as object) as string
+    if seasonItem.seasonNumber <> invalid and seasonItem.seasonNumber > 0 then return "Season " + seasonItem.seasonNumber.ToStr()
+    return itemTitle(seasonItem)
+end function
+
+' The title line without its rating badge: Heat (1995), Season 2 (2015),
+' 6. Bachmanity Insanity. A season without a year of its own takes
+' firstEpisode's, when given.
+function formatDetailTitle(item as object, firstEpisode = invalid as dynamic) as string
+    year = formatYear(item)
+    if item.kind = "season" and year = "" and firstEpisode <> invalid then year = formatYear(firstEpisode)
+    if item.kind = "episode"
+        if item.episodeNumber <> invalid then return item.episodeNumber.ToStr() + ". " + itemTitle(item)
+        return itemTitle(item)
+    end if
+    if item.kind = "season" then name = formatSeasonName(item) else name = itemTitle(item)
+    if year <> "" then name = name + " (" + year + ")"
+    return name
+end function
+
+' The rating badge's text: a season's and an episode's is its show's.
+function formatDetailRating(item as object, series as dynamic) as string
+    source = item
+    if item.kind = "season" or item.kind = "episode" then source = series
+    if source = invalid or source.metadata = invalid or source.metadata.contentRating = invalid then return ""
+    return source.metadata.contentRating
+end function
+
+' The links above a season's or an episode's title, [{ ref, text }] with
+' ref show or season.
+function formatDetailEyebrow(item as object, series as dynamic, seasonItem as dynamic) as object
+    out = []
+    if series = invalid then return out
+    if item.kind = "season" or item.kind = "episode" then out.Push({ ref: "show", text: itemTitle(series) })
+    if item.kind = "episode" and seasonItem <> invalid then out.Push({ ref: "season", text: formatSeasonName(seasonItem) })
+    return out
+end function
+
+' Sub-line 1: D · Crime, Drama for a movie; a show adds its seasons count
+' and a season its episodes count; an episode ends in its air date.
+function formatDetailLine(item as object, genres as string, seasons as dynamic, episodes as dynamic) as string
+    runtime = formatItemRuntime(item)
+    if item.kind = "show"
+        count = ""
+        if seasons <> invalid and seasons > 0 then count = formatCountOf(seasons, "season")
+        return formatParts([runtime, count, genres])
+    else if item.kind = "season"
+        count = ""
+        if episodes <> invalid and episodes > 0 then count = formatCountOf(episodes, "episode")
+        return formatParts([runtime, count])
+    else if item.kind = "episode"
+        return formatParts([runtime, formatAired(item)])
+    end if
+    return formatParts([runtime, genres])
+end function
+
+function formatPlayResolution(height as dynamic) as string
+    if height = invalid then return ""
+    if height >= 2000 then return "4K"
+    if height >= 1000 then return "1080p"
+    if height >= 700 then return "720p"
+    return "SD"
+end function
+
+' The default audio track as English · 5.1 · Atmos; the first when none is
+' default. Atmos only when the track's title or profile says so.
+function formatPlayAudio(file as object) as string
+    chosen = invalid
+    for each t in file.tracks
+        if t.kind = "audio"
+            if chosen = invalid then chosen = t
+            if t.isDefault = true
+                chosen = t
+                exit for
+            end if
+        end if
+    end for
+    if chosen = invalid then return ""
+    language = ""
+    if chosen.language <> invalid and LCase(chosen.language) <> "und" and chosen.language <> "" then language = formatLanguage(chosen.language)
+    layout = ""
+    if chosen.channelLayout <> invalid
+        layout = chosen.channelLayout
+    else if chosen.channels <> invalid
+        named = { "1": "Mono", "2": "Stereo", "6": "5.1", "8": "7.1" }[chosen.channels.ToStr()]
+        if named <> invalid then layout = named
+    end if
+    atmos = ""
+    described = ""
+    if chosen.title <> invalid then described = described + " " + chosen.title
+    if chosen.profile <> invalid then described = described + " " + chosen.profile
+    if Instr(1, UCase(described), "ATMOS") > 0 then atmos = "Atmos"
+    return formatParts([language, layout, atmos])
+end function
+
+' Sub-line 2, what Play will use, as [{ icon, text }] in the order screen,
+' sun, speaker, subtitles with the missing ones left out.
+function formatFormatLine(file as dynamic) as object
+    out = []
+    if file = invalid then return out
+    for each t in file.tracks
+        if t.kind = "video"
+            out.Push({ icon: "screen", text: formatPlayResolution(t.height) })
+            if t.hdrFormat <> invalid then out.Push({ icon: "sun", text: formatHdr(t.hdrFormat) })
+            exit for
+        end if
+    end for
+    audio = formatPlayAudio(file)
+    if audio <> "" then out.Push({ icon: "speaker", text: audio })
+    subs = formatSubtitles(file.tracks)
+    if subs <> "" then out.Push({ icon: "subtitles", text: subs })
+    return out
+end function

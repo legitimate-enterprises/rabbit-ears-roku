@@ -265,3 +265,77 @@ sub testChannelCaptionCountsUnwatchedFirst()
     assertEqual(formatChannelCaption({ videoCount: 40, unwatchedCount: 0 }), "40 videos")
     assertEqual(formatChannelCaption({ videoCount: 1, unwatchedCount: 0 }), "1 video")
 end sub
+
+function movieItem() as object
+    return { kind: "movie", parsedTitle: "Heat", metadata: { title: "Heat", releaseDate: "1995-12-15", runtimeMinutes: 170, contentRating: "R" } }
+end function
+
+sub testDetailTitles()
+    assertEqual(formatDetailTitle(movieItem()), "Heat (1995)")
+    assertEqual(formatDetailTitle({ kind: "show", metadata: { title: "Silicon Valley" } }), "Silicon Valley", "no year, no parentheses")
+    assertEqual(formatDetailTitle({ kind: "season", seasonNumber: 2, metadata: { releaseDate: "2015-04-12" } }), "Season 2 (2015)")
+    assertEqual(formatDetailTitle({ kind: "season", seasonNumber: 2 }, { metadata: { releaseDate: "2016-01-02" } }), "Season 2 (2016)", "first episode's year")
+    assertEqual(formatDetailTitle({ kind: "episode", episodeNumber: 6, metadata: { title: "Bachmanity Insanity", releaseDate: "2015-05-31" } }), "6. Bachmanity Insanity", "no year")
+    assertEqual(formatDetailTitle({ kind: "episode", parsedTitle: "Pilot" }), "Pilot")
+end sub
+
+sub testDetailRatingComesFromTheShowForSeasonsAndEpisodes()
+    show = { metadata: { contentRating: "TV-MA" } }
+    assertEqual(formatDetailRating(movieItem(), invalid), "R")
+    assertEqual(formatDetailRating({ kind: "season", metadata: { contentRating: "PG" } }, show), "TV-MA")
+    assertEqual(formatDetailRating({ kind: "episode" }, show), "TV-MA")
+    assertEqual(formatDetailRating({ kind: "episode" }, { metadata: {} }), "", "unknown drops the badge")
+    assertEqual(formatDetailRating({ kind: "show", metadata: {} }, invalid), "")
+end sub
+
+sub testDetailEyebrows()
+    show = { metadata: { title: "Silicon Valley" } }
+    season = { kind: "season", seasonNumber: 2 }
+    assertEqual(formatDetailEyebrow({ kind: "season" }, show, invalid), [{ ref: "show", text: "Silicon Valley" }])
+    assertEqual(formatDetailEyebrow({ kind: "episode" }, show, season), [{ ref: "show", text: "Silicon Valley" }, { ref: "season", text: "Season 2" }])
+    assertEqual(formatDetailEyebrow(movieItem(), invalid, invalid), [])
+end sub
+
+sub testDetailLines()
+    assertEqual(formatDetailLine(movieItem(), "Crime, Drama", invalid, invalid), "2h 50m · Crime, Drama")
+    assertEqual(formatDetailLine({ kind: "movie" }, "", invalid, invalid), "", "every part missing")
+    show = { kind: "show", metadata: { runtimeMinutes: 28 } }
+    assertEqual(formatDetailLine(show, "Comedy", 6, invalid), "28m · 6 seasons · Comedy")
+    assertEqual(formatDetailLine(show, "", 1, invalid), "28m · 1 season")
+    assertEqual(formatDetailLine({ kind: "season", metadata: { runtimeMinutes: 28 } }, "", invalid, 8), "28m · 8 episodes")
+    assertEqual(formatDetailLine({ kind: "episode", metadata: { runtimeMinutes: 28, releaseDate: "1999-10-01" } }, "", invalid, invalid), "28m · Oct 1, 1999")
+end sub
+
+function fileOf(tracks as object) as object
+    return { tracks: tracks }
+end function
+
+sub testFormatLineOrderAndIcons()
+    file = fileOf([
+        { kind: "audio", isDefault: false, language: "fre", channelLayout: "stereo" },
+        { kind: "video", height: 2160, hdrFormat: "dolby_vision" },
+        { kind: "audio", isDefault: true, language: "eng", channelLayout: "7.1", title: "Dolby Atmos" },
+        { kind: "subtitle", language: "eng" },
+        { kind: "subtitle", language: "spa" }
+    ])
+    assertEqual(formatFormatLine(file), [
+        { icon: "screen", text: "4K" },
+        { icon: "sun", text: "Dolby Vision" },
+        { icon: "speaker", text: "English · 7.1 · Atmos" },
+        { icon: "subtitles", text: "English, Spanish" }
+    ])
+end sub
+
+sub testFormatLineDropsMissingParts()
+    assertEqual(formatFormatLine(invalid), [])
+    assertEqual(formatFormatLine(fileOf([])), [])
+    assertEqual(formatFormatLine(fileOf([{ kind: "video", height: 720 }])), [{ icon: "screen", text: "720p" }])
+    audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: false, language: "jpn", channels: 2 }]))
+    assertEqual(audio, [{ icon: "speaker", text: "Japanese · Stereo" }], "first audio when none is default; layout from the channel count")
+end sub
+
+sub testFormatLineResolutionBands()
+    for each c in [[2160, "4K"], [2000, "4K"], [1999, "1080p"], [1080, "1080p"], [1000, "1080p"], [999, "720p"], [700, "720p"], [699, "SD"], [480, "SD"]]
+        assertEqual(formatFormatLine(fileOf([{ kind: "video", height: c[0] }]))[0].text, c[1], c[0].ToStr())
+    end for
+end sub

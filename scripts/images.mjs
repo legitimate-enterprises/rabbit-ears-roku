@@ -202,6 +202,17 @@ const files = {
   "subtitles.png": icon(52, (x, y) =>
     Math.min(Math.abs(box(x, y, 12, 12, 9, 7, 2)) - 1, lines(x, y, [[7, 13, 13, 13], [15, 13, 17, 13], [7, 16, 9, 16], [11, 16, 17, 16]])),
   ),
+  // The format line's generic icons: a screen, a sun and a speaker.
+  "screen.png": icon(52, (x, y) => Math.min(stroke(box(x, y, 12, 10.5, 9, 6.5, 2)), lines(x, y, [[12, 17, 12, 20], [8, 20, 16, 20]]))),
+  "sun.png": icon(52, (x, y) =>
+    Math.min(
+      arc(x, y, 12, 12, 4),
+      lines(x, y, [[12, 2.5, 12, 5], [12, 19, 12, 21.5], [2.5, 12, 5, 12], [19, 12, 21.5, 12], [5.3, 5.3, 7.1, 7.1], [16.9, 16.9, 18.7, 18.7], [5.3, 18.7, 7.1, 16.9], [16.9, 7.1, 18.7, 5.3]]),
+    ),
+  ),
+  "speaker.png": icon(52, (x, y) =>
+    Math.min(box(x, y, 6, 12, 2.5, 3, 0.5), convex([[8, 9], [14, 5], [14, 19], [8, 15]])(x, y), x > 16.5 ? Math.min(arc(x, y, 14, 12, 5), arc(x, y, 14, 12, 8.5)) : 99),
+  ),
   "next.png": icon(52, (x, y) => Math.min(convex([[4, 5], [4, 19], [15, 12]])(x, y), box(x, y, 17, 12, 1, 7, 0))),
   "backspace.png": icon(72, (x, y) =>
     lines(x, y, [[9, 5, 20, 5], [20, 5, 20, 19], [20, 19, 9, 19], [9, 19, 3, 12], [3, 12, 9, 5], [12, 9, 17, 15], [17, 9, 12, 15]]),

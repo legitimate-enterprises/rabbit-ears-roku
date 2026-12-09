@@ -80,6 +80,24 @@ function libraryNextEpisode(episodes as object, states as object) as integer
     return regular[0]
 end function
 
+' What Play starts on a show's or season's page, over the episodes in
+' scope: { index, label } with label Resume S1E4 or Play S1E4, invalid
+' without episodes. libraryNextEpisode picks: the one in progress, else the
+' first unwatched after the latest watched, else the first, which is also
+' where a fully watched scope starts over.
+function libraryPlayTarget(episodes as object, states as object) as dynamic
+    i = libraryNextEpisode(episodes, states)
+    if i < 0 then return invalid
+    e = episodes[i]
+    s = 0
+    n = 0
+    if e.seasonNumber <> invalid then s = e.seasonNumber
+    if e.episodeNumber <> invalid then n = e.episodeNumber
+    verb = "Play"
+    if libraryInProgress(states[e.id.ToStr()]) then verb = "Resume"
+    return { index: i, label: verb + " S" + s.ToStr() + "E" + n.ToStr() }
+end function
+
 ' The episode after itemId among its season's episodes, in order; invalid
 ' after the season finale.
 function libraryEpisodeAfter(siblings as object, itemId as string) as dynamic
@@ -674,6 +692,39 @@ function libraryCrewLines(crew as object, cast as object, episode as boolean) as
         lines.Push(["Guest stars", guests.Join(", ")])
     end if
     return lines
+end function
+
+' The crew as people, in the server's order: someone credited for several
+' jobs appears once, at their first credit, with the jobs joined; a credit
+' without a job leaves job empty.
+function libraryCrewPeople(crew as object) as object
+    people = []
+    at = {}
+    for each c in crew
+        job = ""
+        if c.job <> invalid then job = c.job
+        if not at.DoesExist(c.personId)
+            p = {}
+            p.Append(c)
+            p.job = ""
+            p.jobs = []
+            at[c.personId] = people.Count()
+            people.Push(p)
+        end if
+        p = people[at[c.personId]]
+        if job <> "" and not libraryHas(p.jobs, job)
+            p.jobs.Push(job)
+            p.job = p.jobs.Join(", ")
+        end if
+    end for
+    return people
+end function
+
+function libraryHas(list as object, value as string) as boolean
+    for each v in list
+        if v = value then return true
+    end for
+    return false
 end function
 
 ' A show's seasons as its caption counts them: Specials are no season.
