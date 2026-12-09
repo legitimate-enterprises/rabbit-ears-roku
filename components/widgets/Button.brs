@@ -22,6 +22,8 @@ sub draw()
         fill.uri = "pkg:/images/outline14.9.png"
         fill.blendColor = uiColor("accent")
         color = "accent"
+    else if m.top.kind = "a"
+        color = "accent"
     end if
     iconOnly = m.top.text = "" and m.top.icon <> ""
     if iconOnly then pad = (h - 26) \ 2

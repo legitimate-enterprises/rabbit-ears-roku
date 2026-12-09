@@ -1,7 +1,8 @@
 ' Content carries title, shortDescriptionLine1 (the caption),
 ' shortDescriptionLine2 (a second caption line), hdPosterUrl, and added
 ' fields: itemId; artWidth and artHeight; glyph, the kind its placeholder
-' shows; badge, "dot" for unwatched or a count such as "6 new"; round,
+' shows; watchStatus, UNWATCHED, PARTIAL, WATCHED or "", drawn as an amber dot
+' in the art's top right corner; round,
 ' true for an artist, a channel or a person; tint, a round tile's
 ' placeholder color when not its item's; plain, true for a station with
 ' no art, drawn as the brand mark over its name; plays, true for a tile
@@ -46,11 +47,7 @@ sub draw()
         uiImage(g, "disc.png", (w - 80) \ 2, (h - 80) \ 2, 80, 80, "0x00000099")
         uiImage(g, "play.png", (w - 40) \ 2, (h - 40) \ 2, 40, 40, uiColor("text"))
     end if
-    if c.badge = "dot"
-        uiImage(g, "disc.png", w - 32, 14, 18, 18, uiColor("accent"))
-    else if c.badge <> ""
-        uiBadge(g, c.badge, w - 10, 10)
-    end if
+    uiWatchMark(g, c.watchStatus, 0, 0, w)
     x = w - 54
     for each icon in tileBadges(c.shared, c.smart)
         uiImage(g, "disc.png", x, h - 54, 40, 40, "0x00000099")

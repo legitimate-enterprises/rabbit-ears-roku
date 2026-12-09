@@ -20,7 +20,12 @@ sub draw()
     end for
     factsLine([{ text: m.episodes.Count().ToStr() + " episodes" }, { text: unwatched.ToStr() + " unwatched" }, { text: formatYear(season) }], 96, y)
     m.focus = libraryNextEpisode(m.episodes, m.d.states)
-    m.allWatched = allWatched(m.episodes, m.d.states)
+    ids = []
+    for each e in m.episodes
+        ids.Push(e.id)
+    end for
+    m.watchStatus = libraryChildrenStatus(ids, m.d.states)
+    m.allWatched = m.watchStatus = "WATCHED"
     row = []
     m.layout = [[]]
     if m.focus >= 0
@@ -37,9 +42,8 @@ sub draw()
         m.layout[0].Push("shuffle")
     end if
     uiRow(row, 96, y + 62, 20)
-    m.controls.watched = uiButton(m.top, "watched", uiPick(m.allWatched, "Mark all unwatched", "Mark all watched"), "s", 0, 0, true)
     m.favorite = m.d.favorite
-    uiRow([m.controls.watched, favoriteControl(m.top, true)], 96, y + 142, 20)
+    uiRow([watchedControl(m.top, m.watchStatus, true), favoriteControl(m.top, true)], 96, y + 142, 20)
     m.layout.Push(["watched", "favorite", "list"])
     overview = overviewOf(season)
     if overview = "" then overview = overviewOf(m.d.show)
@@ -65,7 +69,7 @@ sub draw()
         c.shortDescriptionLine1 = line
         c.description = overviewOf(e)
         c.hdPosterUrl = uiArtUrl(e, "poster")
-        c.addFields({ itemId: e.id, watched: state <> invalid and state.watched })
+        c.addFields({ itemId: e.id, watchStatus: libraryStateStatus(state) })
         done = libraryResumeFraction({ item: e, state: state, video: false })
         if done <> invalid then c.addFields({ progress: done })
     end for

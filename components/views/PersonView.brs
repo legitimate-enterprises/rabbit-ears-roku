@@ -66,7 +66,7 @@ sub addTiles(items as object)
         c.shortDescriptionLine1 = formatYear(item)
         if item.kind = "episode" then c.shortDescriptionLine1 = formatEpisodeCode(item)
         c.hdPosterUrl = uiArtUrl(item, "poster")
-        c.addFields({ itemId: item.id, artWidth: m.width, artHeight: Int(m.width * 1.5), badge: "", glyph: item.kind })
+        c.addFields({ itemId: item.id, artWidth: m.width, artHeight: Int(m.width * 1.5), watchStatus: libraryStatus(item, m.states, m.progress), glyph: item.kind })
         done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })
         if done <> invalid then c.addFields({ progress: done })
     end for

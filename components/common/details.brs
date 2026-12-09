@@ -98,11 +98,3 @@ end sub
 sub onMarked()
     m.global.stateVersion = m.global.stateVersion + 1
 end sub
-
-function allWatched(episodes as object, states as object) as boolean
-    for each e in episodes
-        w = states[e.id.ToStr()]
-        if w = invalid or not w.watched then return false
-    end for
-    return true
-end function

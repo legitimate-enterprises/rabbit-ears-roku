@@ -68,11 +68,9 @@ sub redraw()
         row.Push(m.controls.start)
         m.layout[0].Push("start")
     end if
-    m.controls.watched = uiButton(m.top, "watched", uiPick(v.watched, "Mark unwatched", "Mark watched"), "s", 0, 0, false, "check")
-    row.Push(m.controls.watched)
-    m.layout[0].Push("watched")
     m.favorite = m.d.favorite
     after = dismissButtons(v)
+    after.Push(watchedControl(m.top, libraryStateStatus(v)))
     after.Push(favoriteControl(m.top))
     extra = togetherRow(row, x, y + 62, 1000, after)
     m.layout.Unshift(["channel"])
@@ -128,7 +126,7 @@ sub more()
         p = uiPanel(m.top, id, 16, px, 746, w, h, "card")
         uiArt(p, v, "poster", 0, 0, w, h, "", "video")
         uiProgress(p, 0, h - 6, w, libraryResumeFraction({ item: v, state: v, video: true }))
-        if not v.watched then uiImage(p, "disc.png", w - 32, 14, 18, 18, uiColor("accent"))
+        uiWatchMark(p, libraryStateStatus(v), 0, 0, w)
         p.removeChild(m.rings[id])
         p.appendChild(m.rings[id])
         uiLabel(m.top, v.title, 26, true, "text", px, 746 + h + 12).width = w
@@ -156,7 +154,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK" and m.current = "favorite"
         favoriteToggle("video", v.id)
     else if key = "OK" and m.current = "watched"
-        netCall("putWatchState", { profileId: m.global.profileId, itemId: v.id }, {}, { watched: not v.watched, positionMs: 0 }, "onMarked")
+        netCall("putWatchState", { profileId: m.global.profileId, itemId: v.id }, {}, { watched: libraryStateStatus(v) <> "WATCHED", positionMs: 0 }, "onMarked")
     else if key = "OK" and m.current = "channel"
         m.top.navigate = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
     else if key = "OK" and Left(m.current, 1) = "m"

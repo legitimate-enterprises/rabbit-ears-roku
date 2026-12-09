@@ -283,16 +283,14 @@ function uiServerArt(path as string) as string
     return m.global.server + path
 end function
 
-' The "N new" marker, its right edge at `right`.
-sub uiBadge(parent as object, text as string, right as integer, y as integer)
-    shape = uiShape(parent, 16, 0, y, 0, 34, uiColor("accent"))
-    l = uiLabel(parent, text, 22, true, "ground", 0, y)
-    l.height = 34
-    l.vertAlign = "center"
-    w = l.boundingRect().width + 24
-    shape.width = w
-    shape.translation = [right - w, y]
-    l.translation = [right - w + 12, y]
+' The watch status mark in the top right corner of art w wide at x, y: an
+' amber dot, full for UNWATCHED and half for PARTIAL; none for WATCHED or
+' a status of "".
+sub uiWatchMark(parent as object, status as string, x as integer, y as integer, w as integer)
+    icon = ""
+    if status = "UNWATCHED" then icon = "dot.png"
+    if status = "PARTIAL" then icon = "dot-half.png"
+    if icon <> "" then uiImage(parent, icon, x + w - 36, y + 10, 26, 26, uiColor("accent"))
 end sub
 
 ' A pill that is no control, as In sync with Helga: tone is a uiColor

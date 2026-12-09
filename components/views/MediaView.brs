@@ -285,15 +285,15 @@ sub addTiles(root as object, rows as object)
         return
     end if
     for each x in rows
-        t = { title: x.title, caption: "", artId: x.id, badge: "" }
+        t = { title: x.title, caption: "", artId: x.id, watchStatus: "" }
         if m.chip = "albums" or m.chip = "songs" then t.caption = x.artistName
         if m.chip = "songs" then t.artId = x.albumId
-        if m.chip = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, badge: "" }
+        if m.chip = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, watchStatus: "" }
         if m.chip = "channels" then t.caption = formatChannelCaption(x)
-        if m.chip = "playlists" then t = { title: x.name, caption: playlistCaption(x), artId: x.artItemId, badge: "" }
+        if m.chip = "playlists" then t = { title: x.name, caption: playlistCaption(x), artId: x.artItemId, watchStatus: "" }
         if m.chip = "videos"
             t.caption = formatVideoCaption(x, today, true)
-            if not x.watched then t.badge = "dot"
+            t.watchStatus = libraryStateStatus(x)
         end if
         c = root.CreateChild("ContentNode")
         c.title = t.title
@@ -307,7 +307,7 @@ sub addTiles(root as object, rows as object)
             c.hdPosterUrl = uiArtUrl(x, "poster")
             colorId = t.artId
         end if
-        c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, badge: t.badge, glyph: m.chip, round: shapeOf(m.chip) = "round", shared: m.chip = "playlists" and x.shared, smart: m.chip = "playlists" and x.smart = true })
+        c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStatus: t.watchStatus, glyph: m.chip, round: shapeOf(m.chip) = "round", shared: m.chip = "playlists" and x.shared, smart: m.chip = "playlists" and x.smart = true })
         if m.chip = "videos"
             done = libraryResumeFraction({ item: x, state: x, video: true })
             if done <> invalid then c.addFields({ progress: done })

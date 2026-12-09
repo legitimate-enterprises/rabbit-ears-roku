@@ -230,6 +230,12 @@ const files = {
   // Favorite off and on.
   "star.png": icon(52, (x, y) => Math.min(...starEdges.map(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by, 1.1)))),
   "star-fill.png": icon(52, starFill),
+  // Watch status, in amber by tint: unwatched, partly watched (the left half filled) and watched.
+  "dot.png": icon(52, (x, y) => Math.hypot(x - 12, y - 12) - 8.5),
+  "dot-half.png": icon(52, (x, y) =>
+    Math.min(Math.abs(Math.hypot(x - 12, y - 12) - 7.7) - 0.8, Math.max(Math.hypot(x - 12, y - 12) - 8.5, x - 12)),
+  ),
+  "dot-ring.png": icon(52, (x, y) => Math.abs(Math.hypot(x - 12, y - 12) - 7.7) - 0.8),
   "pause.png": icon(52, (x, y) => Math.min(box(x, y, 8, 12, 2, 7, 0.5), box(x, y, 16, 12, 2, 7, 0.5))),
   "stop.png": icon(52, (x, y) => box(x, y, 12, 12, 6, 6, 1)),
   // What a tile shows over its flat block until its artwork arrives, one per kind.

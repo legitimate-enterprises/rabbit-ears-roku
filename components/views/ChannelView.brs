@@ -54,9 +54,9 @@ sub onChannel(event as object)
         row.Push(m.controls.play)
         m.layout[0].Push("play")
     end if
-    m.allWatched = c.unwatchedCount = 0
-    m.controls.watched = uiButton(m.page, "watched", uiPick(m.allWatched, "Mark all unwatched", "Mark all watched"), "s", 0, 0, false, "check")
-    row.Push(m.controls.watched)
+    overall = libraryChannelStatus(c)
+    m.allWatched = overall = "WATCHED"
+    row.Push(watchedControl(m.page, overall))
     m.layout[0].Push("watched")
     uiRow(row, x, 250, 24)
     if overview <> invalid
@@ -101,9 +101,9 @@ sub addTiles(root as object, videos as object)
         t = root.CreateChild("ContentNode")
         t.title = v.title
         t.shortDescriptionLine1 = formatVideoCaption(v, today, false)
-        badge = uiPick(v.watched <> invalid and v.watched, "", "dot")
+        tileStatus = libraryStateStatus(v)
         t.hdPosterUrl = uiArtUrl(v, "poster")
-        t.addFields({ itemId: v.id, artWidth: m.tileWidth, artHeight: m.tileHeight, badge: badge, glyph: "video" })
+        t.addFields({ itemId: v.id, artWidth: m.tileWidth, artHeight: m.tileHeight, watchStatus: tileStatus, glyph: "video" })
         done = libraryResumeFraction({ item: v, state: v, video: true })
         if done <> invalid then t.addFields({ progress: done })
     end for

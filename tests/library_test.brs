@@ -595,19 +595,6 @@ sub testResumeBarOfAYouTubeVideo()
     assertEqual(libraryResumeFraction({ item: { id: 6, positionMs: 1000 }, state: { positionMs: 1000 }, video: true }), invalid, "no duration")
 end sub
 
-sub testShowResumeBarIsItsNextEpisodesWhenThatOneIsStarted()
-    eps = [{ id: 1, metadata: { runtimeMinutes: 40 } }, { id: 2, metadata: { runtimeMinutes: 40 } }, { id: 3, metadata: { runtimeMinutes: 40 } }]
-    started = { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }, "2": { watched: false, positionMs: 600000, lastPlayedAt: "2025-02-02T00:00:00Z" } }
-    assertEqual(libraryNextEpisodeFraction(eps, started), 0.25, "resumes episode 2")
-    unstarted = { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" } }
-    assertEqual(libraryNextEpisodeFraction(eps, unstarted), invalid, "plays episode 2 from the beginning")
-    all = {}
-    for each e in eps
-        all[e.id.ToStr()] = { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }
-    end for
-    assertEqual(libraryNextEpisodeFraction(eps, all), invalid, "all watched")
-end sub
-
 ' A draw that always takes the first of the rows left, so a shuffle's order
 ' is known.
 function drawFirst(n as integer) as integer
@@ -685,14 +672,74 @@ sub testTileCaptionLeadsWithRuntime()
     assertEqual(libraryCaption({ id: 5, kind: "episode", seasonNumber: 4, episodeNumber: 1, metadata: { runtimeMinutes: 49 } }, progress), "S4 E1 · 49m")
 end sub
 
-sub testTileBadgeIsADotOrANewCount()
-    states = { "1": { watched: true, positionMs: 0 } }
-    progress = { "3": { showId: 3, unwatched: 6, inProgress: false }, "4": { showId: 4, unwatched: 0, inProgress: false } }
-    assertEqual(libraryBadge({ id: 1, kind: "movie" }, states, progress), "", "watched")
-    assertEqual(libraryBadge({ id: 2, kind: "movie" }, states, progress), "dot", "never played")
-    assertEqual(libraryBadge({ id: 3, kind: "show" }, states, progress), "6 new")
-    assertEqual(libraryBadge({ id: 4, kind: "show" }, states, progress), "")
-    assertEqual(libraryBadge({ id: 5, kind: "episode" }, states, progress), "", "only movies and shows are marked")
+sub testWatchStatusOfASingleTitle()
+    assertEqual(watchStatus(1, 0, false), "UNWATCHED", "no position")
+    assertEqual(watchStatus(1, 0, true), "PARTIAL", "a position, not watched")
+    assertEqual(watchStatus(1, 1, false), "WATCHED")
+    assertEqual(watchStatus(1, 1, true), "WATCHED", "watched wins over a leftover position")
+end sub
+
+sub testWatchStatusOfAContainer()
+    assertEqual(watchStatus(4, 0, false), "UNWATCHED", "every child unwatched, none in progress")
+    assertEqual(watchStatus(4, 0, true), "PARTIAL", "one child in progress, none watched")
+    assertEqual(watchStatus(4, 1, false), "PARTIAL", "one watched")
+    assertEqual(watchStatus(4, 3, true), "PARTIAL", "some watched, one in progress")
+    assertEqual(watchStatus(4, 4, false), "WATCHED", "all watched")
+    assertEqual(watchStatus(4, 4, true), "WATCHED", "all watched, one with a leftover position")
+    assertEqual(watchStatus(0, 0, false), "WATCHED", "an empty container has nothing to watch")
+end sub
+
+sub testStatusOfStatesAndChildren()
+    assertEqual(libraryStateStatus(invalid), "UNWATCHED", "no state")
+    assertEqual(libraryStateStatus({ watched: false, positionMs: 0 }), "UNWATCHED")
+    assertEqual(libraryStateStatus({ watched: false, positionMs: 500 }), "PARTIAL")
+    assertEqual(libraryStateStatus({ watched: true, positionMs: 0 }), "WATCHED")
+    states = { "1": { watched: true, positionMs: 0 }, "2": { watched: false, positionMs: 900 }, "3": { watched: true, positionMs: 0 } }
+    assertEqual(libraryChildrenStatus([1, 3], states), "WATCHED")
+    assertEqual(libraryChildrenStatus([2, 4], states), "PARTIAL", "one in progress, none watched")
+    assertEqual(libraryChildrenStatus([1, 4], states), "PARTIAL", "one watched, one never played")
+    assertEqual(libraryChildrenStatus([4, 5], states), "UNWATCHED")
+    assertEqual(libraryChildrenStatus([], states), "WATCHED")
+end sub
+
+sub testTileStatusIsTheTitlesOrTheShowsProgress()
+    states = { "1": { watched: true, positionMs: 0 }, "6": { watched: false, positionMs: 70 } }
+    progress = {
+        "3": { showId: 3, episodes: 8, unwatched: 8, inProgress: false }
+        "4": { showId: 4, episodes: 8, unwatched: 0, inProgress: false }
+        "5": { showId: 5, episodes: 8, unwatched: 5, inProgress: false }
+        "7": { showId: 7, episodes: 8, unwatched: 8, inProgress: true }
+    }
+    assertEqual(libraryStatus({ id: 1, kind: "movie" }, states, progress), "WATCHED")
+    assertEqual(libraryStatus({ id: 2, kind: "movie" }, states, progress), "UNWATCHED", "never played")
+    assertEqual(libraryStatus({ id: 6, kind: "episode" }, states, progress), "PARTIAL")
+    assertEqual(libraryStatus({ id: 3, kind: "show" }, states, progress), "UNWATCHED")
+    assertEqual(libraryStatus({ id: 4, kind: "show" }, states, progress), "WATCHED")
+    assertEqual(libraryStatus({ id: 5, kind: "show" }, states, progress), "PARTIAL")
+    assertEqual(libraryStatus({ id: 7, kind: "show" }, states, progress), "PARTIAL", "an episode in progress, none watched")
+    assertEqual(libraryStatus({ id: 8, kind: "show" }, states, progress), "", "no progress to read")
+    assertEqual(libraryStatus({ id: 9, kind: "playlist" }, states, progress), "", "no watch status")
+end sub
+
+sub testChannelStatusFromItsCounts()
+    assertEqual(libraryChannelStatus({ videoCount: 10, unwatchedCount: 10 }), "UNWATCHED")
+    assertEqual(libraryChannelStatus({ videoCount: 10, unwatchedCount: 3 }), "PARTIAL")
+    assertEqual(libraryChannelStatus({ videoCount: 10, unwatchedCount: 0 }), "WATCHED")
+end sub
+
+sub testWatchedButtonIsAnAmberDotAlone()
+    assertEqual(watchedButton("UNWATCHED"), { text: "", kind: "a", icon: "dot" })
+    assertEqual(watchedButton("PARTIAL"), { text: "", kind: "a", icon: "dot-half" })
+    assertEqual(watchedButton("WATCHED"), { text: "", kind: "a", icon: "dot-ring" })
+end sub
+
+sub testAContainerNeverHasAResumeBar()
+    state = { watched: false, positionMs: 1800000 }
+    for each kind in ["show", "season", "collection", "channel"]
+        item = { id: 3, kind: kind, metadata: { runtimeMinutes: 60 } }
+        assertEqual(libraryResumeFraction({ item: item, state: state, video: false }), invalid, kind)
+    end for
+    assertEqual(libraryResumeFraction({ item: { id: 4, kind: "episode", metadata: { runtimeMinutes: 60 } }, state: state, video: false }), 0.5, "an episode keeps its bar")
 end sub
 
 sub testEmptyListingsSayWhatIsMissing()

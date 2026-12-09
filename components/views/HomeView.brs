@@ -27,7 +27,7 @@ function tile(item as object, title as string, caption as string, kind as string
     c.hdPosterUrl = uiArtUrl(item, kind)
     glyph = ""
     if item.DoesExist("kind") then glyph = item.kind
-    c.addFields({ itemId: item.id, artWidth: w, artHeight: h, badge: "", glyph: glyph })
+    c.addFields({ itemId: item.id, artWidth: w, artHeight: h, watchStatus: "", glyph: glyph })
     return c
 end function
 
@@ -62,7 +62,7 @@ sub addTitleRow(rows as object, title as string, items as object, states as obje
     row.title = title
     for each t in items
         c = tile(t, itemTitle(t), libraryCaption(t, progress), "poster", 220, 330)
-        c.badge = libraryBadge(t, states, progress)
+        c.watchStatus = libraryStatus(t, states, progress)
         done = libraryResumeFraction({ item: t, state: states[t.id.ToStr()], video: false })
         if done <> invalid then c.addFields({ progress: done })
         row.appendChild(c)
@@ -75,7 +75,7 @@ sub addSeeAllTile(row as object, w as integer, h as integer)
     c.title = ""
     c.shortDescriptionLine1 = ""
     c.hdPosterUrl = ""
-    c.addFields({ itemId: "", artWidth: w, artHeight: h, badge: "", glyph: "", more: true })
+    c.addFields({ itemId: "", artWidth: w, artHeight: h, watchStatus: "", glyph: "", more: true })
 end sub
 
 ' Built whole on every load; focus returns to the control that had it.
@@ -161,7 +161,7 @@ sub onHome(event as object)
             for each v in group.entries
                 c = tile(v, v.title, formatVideoCaption(v, today, true), "poster", 400, 225)
                 c.glyph = "video"
-                c.badge = "dot"
+                c.watchStatus = libraryStateStatus(v)
                 done = libraryResumeFraction({ item: v, state: v, video: true })
                 if done <> invalid then c.addFields({ progress: done })
                 row.appendChild(c)

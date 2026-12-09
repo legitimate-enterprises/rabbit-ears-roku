@@ -42,7 +42,7 @@ sub show(sections as object)
         end if
         for each x in s.items
             c = row.CreateChild("ContentNode")
-            c.addFields({ itemId: x.id, artWidth: w, artHeight: h, badge: "", glyph: s.kind, round: s.kind = "artists" or s.kind = "channels" or s.kind = "people" })
+            c.addFields({ itemId: x.id, artWidth: w, artHeight: h, watchStatus: "", glyph: s.kind, round: s.kind = "artists" or s.kind = "channels" or s.kind = "people" })
             c.hdPosterUrl = uiArtUrl(x, "poster")
             if s.kind = "people"
                 c.hdPosterUrl = uiPersonArtUrl(x)
@@ -57,6 +57,7 @@ sub show(sections as object)
             else if s.kind = "videos"
                 c.title = x.title
                 c.shortDescriptionLine1 = formatVideoCaption(x, today, true)
+                c.watchStatus = libraryStateStatus(x)
                 done = libraryResumeFraction({ item: x, state: x, video: true })
                 if done <> invalid then c.addFields({ progress: done })
             else if s.kind = "albums" or s.kind = "songs"
@@ -65,7 +66,7 @@ sub show(sections as object)
             else
                 c.title = itemTitle(x)
                 c.shortDescriptionLine1 = libraryCaption(x, m.progress)
-                c.badge = libraryBadge(x, m.states, m.progress)
+                c.watchStatus = libraryStatus(x, m.states, m.progress)
                 done = libraryResumeFraction({ item: x, state: m.states[x.id.ToStr()], video: false })
                 if done <> invalid then c.addFields({ progress: done })
             end if

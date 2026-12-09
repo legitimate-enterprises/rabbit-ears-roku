@@ -317,14 +317,61 @@ function libraryCaption(item as object, progress as object) as string
     return parts.Join(" · ")
 end function
 
-' A title tile's TileItem badge: "dot" for an unwatched movie, "6 new" for
-' a show with unwatched episodes, else "".
-function libraryBadge(item as object, states as object, progress as object) as string
-    if item.kind <> "movie" and item.kind <> "show" then return ""
-    unwatched = libraryStanding(item, states, progress).unwatched
-    if unwatched = 0 then return ""
-    if item.kind = "movie" then return "dot"
-    return unwatched.ToStr() + " new"
+' Whether something is UNWATCHED, PARTIAL or WATCHED, from its count of
+' titles, how many are watched, and whether any has a resume position. A
+' single title is a count of 1. All watched, or nothing to watch, is
+' WATCHED; none watched and none started, UNWATCHED; else PARTIAL.
+function watchStatus(total as integer, watched as integer, started as boolean) as string
+    if watched >= total then return "WATCHED"
+    if watched = 0 and not started then return "UNWATCHED"
+    return "PARTIAL"
+end function
+
+' A movie, episode or video's status from its watch state, invalid or one
+' lacking the fields for a title never played.
+function libraryStateStatus(state as dynamic) as string
+    watched = 0
+    if state <> invalid and state.watched = true then watched = 1
+    return watchStatus(1, watched, libraryInProgress(state))
+end function
+
+' A container's status from the watch states, keyed by id, of the ids of
+' every title under it.
+function libraryChildrenStatus(ids as object, states as object) as string
+    watched = 0
+    started = false
+    for each id in ids
+        w = states[id.ToStr()]
+        if w <> invalid and w.watched = true then watched = watched + 1
+        if libraryInProgress(w) then started = true
+    end for
+    return watchStatus(ids.Count(), watched, started)
+end function
+
+' A YouTube channel's status; its counts say nothing of a resume position.
+function libraryChannelStatus(channel as object) as string
+    return watchStatus(channel.videoCount, channel.videoCount - channel.unwatchedCount, false)
+end function
+
+' A title tile's status; "" for a kind with none and a show whose progress
+' is unknown.
+function libraryStatus(item as object, states as object, progress as object) as string
+    if item.kind = "show"
+        p = progress[item.id.ToStr()]
+        if p = invalid then return ""
+        return watchStatus(p.episodes, p.episodes - p.unwatched, p.inProgress)
+    end if
+    if item.kind <> "movie" and item.kind <> "episode" then return ""
+    return libraryStateStatus(states[item.id.ToStr()])
+end function
+
+' The details button that marks an item watched or unwatched: an amber dot
+' alone, full, half or an empty ring by status.
+function watchedButton(status as string) as object
+    icon = "dot"
+    if status = "PARTIAL" then icon = "dot-half"
+    if status = "WATCHED" then icon = "dot-ring"
+    return { text: "", kind: "a", icon: icon }
 end function
 
 ' What a browse tab of kind shows in place of an empty view's tiles, with
@@ -486,13 +533,14 @@ end function
 
 ' A resume bar's fill, 0 to 1, for e as libraryRuntimeOf reads it: invalid
 ' unless playing it, in edition when one is chosen, resumes, or when its
-' runtime is unknown. A show resumes an episode, never itself.
+' runtime is unknown. Only a movie, episode or video has one; a container
+' resumes a title under it, never itself.
 function libraryResumeFraction(e as object, edition = invalid as dynamic) as dynamic
     if not libraryResumes(e.state, edition) then return invalid
     ms = invalid
     if e.video
         ms = e.item.durationMs
-    else if e.item.kind = "show"
+    else if e.item.kind <> "movie" and e.item.kind <> "episode"
         return invalid
     else if edition <> invalid and edition.runtimeMs <> invalid
         ms = edition.runtimeMs
@@ -502,14 +550,6 @@ function libraryResumeFraction(e as object, edition = invalid as dynamic) as dyn
     if ms = invalid or ms <= 0 then return invalid
     if e.state.positionMs >= ms then return 1
     return e.state.positionMs / ms
-end function
-
-' A show's or season's resume bar: that of the episode libraryNextEpisode
-' picks, which its play action plays.
-function libraryNextEpisodeFraction(episodes as object, states as object) as dynamic
-    i = libraryNextEpisode(episodes, states)
-    if i < 0 then return invalid
-    return libraryResumeFraction({ item: episodes[i], state: states[episodes[i].id.ToStr()], video: false })
 end function
 
 ' Extended · 3h 48m · 4K, 1080p: the cut, its runtime and its copies.

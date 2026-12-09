@@ -69,7 +69,7 @@ sub albumRow()
         if album.year <> invalid then caption = album.year.ToStr()
         c.shortDescriptionLine1 = caption
         c.hdPosterUrl = uiArtUrl(album, "poster")
-        c.addFields({ itemId: album.id, artWidth: 200, artHeight: 200, badge: "", glyph: "album" })
+        c.addFields({ itemId: album.id, artWidth: 200, artHeight: 200, watchStatus: "", glyph: "album" })
     end for
     rows = m.page.CreateChild("RowList")
     rows.itemComponentName = "TileItem"

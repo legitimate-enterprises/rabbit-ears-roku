@@ -172,7 +172,6 @@ sub drawMovie(item as object)
     factsLine(parts, x, top)
     label = "Play"
     if resumes then label = "Resume"
-    watched = m.d.state <> invalid and m.d.state.watched
     m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play")
     row = [m.controls.play]
     m.layout = [["play"]]
@@ -182,10 +181,8 @@ sub drawMovie(item as object)
         row.Push(m.controls.start)
         m.layout[0].Push("start")
     end if
-    m.controls.watched = uiButton(m.top, "watched", uiPick(watched, "Mark unwatched", "Mark watched"), "s", 0, 0, false, "check")
-    row.Push(m.controls.watched)
-    m.layout[0].Push("watched")
     after = dismissButtons(m.d.state)
+    after.Push(watchedControl(m.top, libraryStateStatus(m.d.state)))
     after.Push(favoriteControl(m.top))
     extra = togetherRow(row, x, top + 64, 1100, after)
     moved = neighborRow(x, top + 160 + extra)
@@ -243,7 +240,7 @@ function relatedRows(y as integer) as integer
             c.title = itemTitle(item)
             c.shortDescriptionLine1 = formatYear(item)
             c.hdPosterUrl = uiArtUrl(item, "poster")
-            c.addFields({ itemId: item.id, artWidth: 160, artHeight: 240, badge: "", glyph: "movie" })
+            c.addFields({ itemId: item.id, artWidth: 160, artHeight: 240, watchStatus: libraryStatus(item, m.d.states, {}), glyph: "movie" })
             done = libraryResumeFraction({ item: item, state: m.d.states[item.id.ToStr()], video: false })
             if done <> invalid then c.addFields({ progress: done })
         end for
@@ -307,7 +304,7 @@ function collectionsRow(item as object, x as integer, y as integer) as integer
 end function
 
 sub drawShow(item as object)
-    art = uiArt(m.top, item, "poster", 96, 96, 400, 600)
+    uiArt(m.top, item, "poster", 96, 96, 400, 600)
     x = 552
     top = titleLines(itemTitle(item), 76, x, 90, 1272)
     n = libraryRegularSeasons(m.d.seasons)
@@ -325,7 +322,6 @@ sub drawShow(item as object)
         state = m.d.states[nextEp.id.ToStr()]
         code = formatEpisodeCode(nextEp)
         label = "Play " + code
-        uiProgress(art, 0, 594, 400, libraryResumeFraction({ item: nextEp, state: state, video: false }))
         if libraryInProgress(state)
             label = "Resume " + code
             parts.Push({ text: formatLeft(runtimeOf(nextEp), state.positionMs) + " in " + code, color: "accent" })
@@ -337,7 +333,12 @@ sub drawShow(item as object)
         all.Append(m.d.episodes[s.id.ToStr()])
     end for
     m.episodes = all
-    m.allWatched = allWatched(all, m.d.states)
+    ids = []
+    for each e in all
+        ids.Push(e.id)
+    end for
+    overall = libraryChildrenStatus(ids, m.d.states)
+    m.allWatched = overall = "WATCHED"
     row = []
     if nextEp <> invalid
         m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, false, "play")
@@ -351,8 +352,7 @@ sub drawShow(item as object)
         buttons.Push("shuffle")
     end if
     buttons.Append(["watched", "favorite"])
-    m.controls.watched = uiButton(m.top, "watched", uiPick(m.allWatched, "Mark all unwatched", "Mark all watched"), "s", 0, 0, false, "check")
-    row.Push(m.controls.watched)
+    row.Push(watchedControl(m.top, overall))
     row.Push(favoriteControl(m.top))
     uiRow(row, x, top + 64, 24)
     y = overview(item, x, top + 180, 1100)
@@ -364,13 +364,11 @@ sub drawShow(item as object)
         id = "s" + i.ToStr()
         g = uiPanel(m.top, id, 12, sx, y + 50, 170, 255)
         uiArt(g, s, "poster", 0, 0, 170, 255)
-        uiProgress(g, 0, 249, 170, libraryNextEpisodeFraction(m.d.episodes[s.id.ToStr()], m.d.states))
         ids = []
         for each e in m.d.episodes[s.id.ToStr()]
             ids.Push(e.id)
         end for
-        unwatched = libraryUnwatched(ids, m.d.states)
-        if unwatched > 0 then uiBadge(g, unwatched.ToStr() + " new", 160, 10)
+        uiWatchMark(g, libraryChildrenStatus(ids, m.d.states), 0, 0, 170)
         g.removeChild(m.rings[id])
         g.appendChild(m.rings[id])
         uiLabel(m.top, itemTitle(s), 26, true, "text", sx, y + 317).width = 170
@@ -412,11 +410,8 @@ sub drawEpisode(item as object)
         row = [m.controls.play]
         m.layout[0] = ["play"]
     end if
-    watched = state <> invalid and state.watched
-    m.controls.watched = uiButton(m.top, "watched", uiPick(watched, "Mark unwatched", "Mark watched"), "s", 0, 0, false, "check")
-    row.Push(m.controls.watched)
-    m.layout[0].Push("watched")
     after = dismissButtons(state)
+    after.Push(watchedControl(m.top, libraryStateStatus(state)))
     after.Push(favoriteControl(m.top))
     extra = togetherRow(row, x, top + 66, 1000, after)
     moved = neighborRow(x, top + 162 + extra)
@@ -519,7 +514,7 @@ sub onSelect(id as string)
         if item.kind = "show"
             markAll(m.d.item, not m.allWatched)
         else
-            markWatched(item, not (m.d.state <> invalid and m.d.state.watched))
+            markWatched(item, libraryStateStatus(m.d.state) <> "WATCHED")
         end if
     else if id = "audio"
         openAudio()
