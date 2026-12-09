@@ -23,16 +23,21 @@ sub draw()
         fill.blendColor = uiColor("accent")
         color = "accent"
     end if
+    iconOnly = m.top.text = "" and m.top.icon <> ""
+    if iconOnly then pad = (h - 26) \ 2
     x = pad
     if m.top.icon <> ""
         uiImage(m.top, m.top.icon + ".png", x, (h - 26) \ 2, 26, 26, uiColor(color))
         x = x + 40
     end if
-    label = uiLabel(m.top, m.top.text, size, true, color, x, 0)
-    label.height = h
-    label.vertAlign = "center"
-    if m.top.maxWidth > 0 and x + label.boundingRect().width + pad > m.top.maxWidth then label.width = m.top.maxWidth - x - pad
-    w = x + label.boundingRect().width + pad
+    w = pad * 2 + 26
+    if not iconOnly
+        label = uiLabel(m.top, m.top.text, size, true, color, x, 0)
+        label.height = h
+        label.vertAlign = "center"
+        if m.top.maxWidth > 0 and x + label.boundingRect().width + pad > m.top.maxWidth then label.width = m.top.maxWidth - x - pad
+        w = x + label.boundingRect().width + pad
+    end if
     fill.width = w
     m.ring = uiRing(m.top, 0, 0, w, h)
     onFocus()

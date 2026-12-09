@@ -6,8 +6,8 @@ sub testFavoriteToggleCallsAndState()
     off = favoriteCall("video", uid(1), uid(2), false)
     r = apiRequest(off.op, off.params)
     assertEqual([r.method, r.path], ["DELETE", "/api/v2/profiles/" + uid(1) + "/favorites/" + uid(2)])
-    assertEqual(favoriteButton(true), { text: "Favorite", kind: "p", icon: "star-fill" }, "on, as Shuffle and Repeat show it")
-    assertEqual(favoriteButton(false), { text: "Favorite", kind: "s", icon: "star" })
+    assertEqual(favoriteButton(true), { text: "", kind: "p", icon: "star-fill" }, "on, as Shuffle and Repeat show it, a star with no word")
+    assertEqual(favoriteButton(false), { text: "", kind: "s", icon: "star" })
 end sub
 
 sub testOnlyTheEightKindsCanBeStarred()

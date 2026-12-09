@@ -8,11 +8,11 @@ function favoriteCall(kind as string, profileId as string, itemId as string, on 
     return { op: op, params: { profileId: profileId, itemId: itemId, kind: kind } }
 end function
 
-' The Favorite toggle as a details button draws it, lit while on as
-' Shuffle and Repeat are.
+' The Favorite toggle as a details button draws it: a star with no word,
+' filled and lit while on as Shuffle and Repeat are.
 function favoriteButton(on as boolean) as object
-    if on then return { text: "Favorite", kind: "p", icon: "star-fill" }
-    return { text: "Favorite", kind: "s", icon: "star" }
+    if on then return { text: "", kind: "p", icon: "star-fill" }
+    return { text: "", kind: "s", icon: "star" }
 end function
 
 ' A tile's options-key menu as { id, label } rows.
