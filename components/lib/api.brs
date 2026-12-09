@@ -219,7 +219,7 @@ function apiNames() as object
         "playDays", "publicUrl", "secondsLeft", "skipBackSeconds", "skipForwardSeconds", "homeRows", "timeZone"
         "deviceCookie", "showProgress", "watchState"
         "accountName", "apiKey", "apiKeyId", "fromHomeNetwork", "lastUsedAt", "passwordReset", "passwordSet"
-        "setupFromHere"
+        "setupFromHere", "shownAudience"
         "bitrateBps", "clientIp", "deviceAccountId", "deviceModel", "endMessage", "endReason", "endedById", "endedByName"
         "measuredBitrateBps", "pauseChangedAt", "rungBitrateBps", "serverId", "showTitle", "stationName", "telemetryAt"
         "videoCodec", "videoHeight", "videoWidth"
