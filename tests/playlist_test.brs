@@ -114,10 +114,3 @@ sub testPlayOrderRowsCarryTheirEdition()
     assertEqual(r.playables[0].editionId, 32, "the row's edition plays")
     assertEqual(r.playables[1].editionId, invalid, "none named: the server's default")
 end sub
-
-sub testSmartCaptionClosesAListsOwnScreenFacts()
-    assertEqual(smartCaption("48 songs", true), "48 songs · Smart")
-    assertEqual(smartCaption("12 episodes · Shared by Ana", true), "12 episodes · Shared by Ana · Smart")
-    assertEqual(smartCaption("3 movies", false), "3 movies")
-    assertEqual(smartCaption("3 movies", invalid), "3 movies")
-end sub

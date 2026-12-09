@@ -1,12 +1,6 @@
 ' A profile's playlists and those shared with it as the TV plays them; TVs
 ' never edit them.
 
-' A list's own screen says Smart after its caption when rules choose its contents.
-function smartCaption(text as string, smart as dynamic) as string
-    if smart = invalid or not smart then return text
-    return formatParts([text, "Smart"])
-end function
-
 ' 48 songs, 12 episodes, 3 movies: what the play order holds, and whose it
 ' is when someone else's.
 function playlistCaption(p as object) as string

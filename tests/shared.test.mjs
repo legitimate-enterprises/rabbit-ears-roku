@@ -25,6 +25,12 @@ test("playlist and station tiles tell TileItem whether they are smart", () => {
     assert.match(readFileSync(join(root, file), "utf8"), /smart: [^,}]*\.smart = true/, file);
 });
 
+test("a smart list's own screen marks it with smart.png, not the word", () => {
+  const view = readFileSync(join(root, "components/views/PlaylistView.brs"), "utf8");
+  assert.match(view, /icon: "smart"/);
+  assert.doesNotMatch(readFileSync(join(root, "components/lib/playlist.brs"), "utf8"), /"Smart"/);
+});
+
 // The router calls close on every view it drops; an observer of a global
 // field would otherwise keep the view alive.
 test("the sign-in views stop observing global fields when the router drops them", () => {

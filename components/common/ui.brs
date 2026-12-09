@@ -228,6 +228,9 @@ sub uiFacts(parent as object, parts as object, x as integer, y as integer)
             l = uiLabel(parent, p.text, 22, true, "text", x + 10, y + 4)
             t.width = l.boundingRect().width + 20
             x = x + t.width + 18
+        else if p.icon <> invalid
+            if p.show then uiImage(parent, p.icon + ".png", x, y + 2, 28, 28, uiColor("dim"))
+            x = x + 46
         else if p.text <> ""
             color = "dim"
             if p.color <> invalid then color = p.color
