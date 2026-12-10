@@ -343,7 +343,7 @@ sub addTiles(root as object, rows as object)
             c.title = x.name
             c.shortDescriptionLine1 = collectionCaption(x)
             c.hdPosterUrl = uiArtUrl(x, "poster")
-            c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, watchStatus: "", glyph: "collection" })
+            c.addFields({ itemId: x.id, artWidth: m.width, artHeight: m.artHeight, watchStatus: libraryCollectionStatus(x), glyph: "collection" })
         end if
     end for
 end sub

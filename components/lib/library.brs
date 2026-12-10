@@ -369,6 +369,13 @@ function libraryChildrenStatus(ids as object, states as object) as string
     return watchStatus(ids.Count(), watched, started)
 end function
 
+' A collection's status from its counts for the active profile.
+function libraryCollectionStatus(c as object) as string
+    if c.movieCount = invalid or c.unwatchedCount = invalid then return ""
+    started = c.inProgress = true
+    return watchStatus(c.movieCount, c.movieCount - c.unwatchedCount, started)
+end function
+
 ' A YouTube channel's status; its counts say nothing of a resume position.
 function libraryChannelStatus(channel as object) as string
     return watchStatus(channel.videoCount, channel.videoCount - channel.unwatchedCount, false)

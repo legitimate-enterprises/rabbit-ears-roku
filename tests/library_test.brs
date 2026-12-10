@@ -678,6 +678,16 @@ sub testTileCaptionFollowsTheStandard()
     episode = { id: 5, kind: "episode", seasonNumber: 4, episodeNumber: 1, metadata: { runtimeMinutes: 49, releaseDate: "2020-01-02" } }
     assertEqual(libraryCaption(episode, progress), "49m", "an episode out of context with no show known")
     assertEqual(libraryCaption(episode, progress, "Harbor Lights"), "49m · Harbor Lights", "no air date out of context")
+    assertEqual(libraryCaption({ id: 6, kind: "episode", showId: 2, showTitle: "Silicon Valley", metadata: { runtimeMinutes: 28 } }, progress), "28m · Silicon Valley", "the show's name from the item itself")
+end sub
+
+sub testCollectionStatusFromItsCounts()
+    assertEqual(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 3, inProgress: false }), "UNWATCHED", "nothing watched, nothing in progress")
+    assertEqual(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 3, inProgress: true }), "PARTIAL", "one in progress")
+    assertEqual(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 1, inProgress: false }), "PARTIAL", "some watched")
+    assertEqual(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 0, inProgress: false }), "WATCHED", "all watched")
+    assertEqual(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 0, inProgress: true }), "WATCHED", "all watched, one with a leftover position")
+    assertEqual(libraryCollectionStatus({ movieCount: 3 }), "", "counts unknown")
 end sub
 
 sub testNextUpLineAppendsTheLeftMarkerToTheStandard()

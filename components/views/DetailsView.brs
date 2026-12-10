@@ -271,7 +271,9 @@ function collectionsRow(item as object, x as integer, y as integer) as integer
     ids = []
     for i = 0 to item.collections.Count() - 1
         id = "col" + i.ToStr()
-        m.controls[id] = uiButton(m.top, id, item.collections[i].name, "s", 0, 0, true)
+        icon = { UNWATCHED: "dot", PARTIAL: "dot-half" }[libraryCollectionStatus(item.collections[i])]
+        if icon = invalid then icon = ""
+        m.controls[id] = uiButton(m.top, id, item.collections[i].name, "s", 0, 0, true, icon)
         row.Push(m.controls[id])
         ids.Push(id)
     end for
