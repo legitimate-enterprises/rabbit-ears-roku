@@ -234,6 +234,9 @@ sub testEpisodeOutOfContextIsRuntimeThenTheShowWithNoDate()
     assertEqual(formatEpisodeOut({}, "Harbor Lights"), "Harbor Lights", "no runtime")
     assertEqual(formatEpisodeOut(e, "Harbor Lights", "11m left"), "28m · Harbor Lights · 11m left")
     assertEqual(formatEpisodeOut({}, invalid), "")
+    withShow = { metadata: { runtimeMinutes: 28 }, showId: 7, showTitle: "Silicon Valley" }
+    assertEqual(formatEpisodeOut(withShow, invalid), "28m · Silicon Valley", "the item's own showTitle when no name is given")
+    assertEqual(formatEpisodeOut(withShow, "Harbor Lights"), "28m · Harbor Lights", "a given name wins")
 end sub
 
 sub testVideoSublineIsLengthThenAgoThenChannel()

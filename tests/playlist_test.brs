@@ -28,6 +28,8 @@ sub testEntryCaptionOfAPlayableThing()
     assertEqual(playlistEntryCaption(movie), "2h 46m · 2024")
     episode = { kind: "episode", itemCount: 1, durationMs: 50 * 60000, item: { seasonNumber: 2, episodeNumber: 4, metadata: { runtimeMinutes: 50 } }, show: { parsedTitle: "Harbor Lights" } }
     assertEqual(playlistEntryCaption(episode), "50m · Harbor Lights")
+    bare = { kind: "episode", itemCount: 1, durationMs: 50 * 60000, item: { metadata: { runtimeMinutes: 50 }, showTitle: "Silicon Valley" } }
+    assertEqual(playlistEntryCaption(bare), "50m · Silicon Valley", "an entry without its show takes the item's showTitle")
     song = { kind: "song", itemCount: 1, durationMs: 215000, song: { artistName: "Velvet Anchor" } }
     assertEqual(playlistEntryCaption(song), "Velvet Anchor · 3:35")
 end sub

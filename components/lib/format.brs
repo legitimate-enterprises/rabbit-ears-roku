@@ -297,11 +297,15 @@ function formatEpisodeIn(item as object, left = "" as string) as string
     return formatParts([formatItemRuntime(item), formatAired(item), left])
 end function
 
-' An episode anywhere else: 28m · Show Name. showName is the show's name, or
-' invalid when unknown.
+' An episode anywhere else: 28m · Show Name. showName is the show's name,
+' else the item's own showTitle, else nothing.
 function formatEpisodeOut(item as object, showName as dynamic, left = "" as string) as string
     name = ""
-    if showName <> invalid then name = showName
+    if showName <> invalid
+        name = showName
+    else if item.showTitle <> invalid
+        name = item.showTitle
+    end if
     return formatParts([formatItemRuntime(item), name, left])
 end function
 
