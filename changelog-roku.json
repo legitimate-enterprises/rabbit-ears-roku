@@ -2,6 +2,10 @@
   {
     "date": "2026-12-09",
     "changes": [
+      "Tile captions follow one format: movies \"1h 54m · 2026\", shows \"45m · 3 seasons\", seasons \"45m · 10 episodes · 2019\", episodes \"28m · Oct 31, 1999\" or, away from their show, \"28m · Show\", videos \"18m · yesterday · Channel\".",
+      "Episode tiles are named by the episode, not the show; a collection tile carries the watch dot.",
+      "Detail pages share one header with a format line, and a Crew row replaces the text crew lines.",
+      "Show and season pages have a Play button.",
       "Movies and Shows have a For choice in Filter: Anyone, Adults, Everyone or Kids, replacing the Kids filter."
     ]
   },
