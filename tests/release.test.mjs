@@ -72,10 +72,11 @@ function workspace() {
   const dir = mkdtempSync(join(tmpdir(), "roku-release-"));
   mkdirSync(join(dir, "scripts"));
   mkdirSync(join(dir, "bin"));
-  for (const script of ["release.sh", "cut-release.sh"]) {
+  for (const script of ["release.sh", "cut-release.sh", "release-notes.sh"]) {
     copyFileSync(new URL(`../scripts/${script}`, import.meta.url), join(dir, "scripts", script));
     chmodSync(join(dir, "scripts", script), 0o755);
   }
+  writeFileSync(join(dir, "changelog-roku.json"), '[{"date":"2026-01-01","changes":["Plays things."]}]');
   writeFileSync(join(dir, "manifest"), "title=Rabbit Ears\nmajor_version=7\nminor_version=2\n");
   writeFileSync(join(dir, "Makefile"), "build:\n\tmkdir -p build && printf zip > build/rabbit-ears.zip\n");
   // A release that exists already refuses create, as gh does.
@@ -88,6 +89,7 @@ function workspace() {
   git("init", "--quiet");
   git("add", ".");
   for (let i = 0; i < 5; i++) git("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", `c${i}`);
+  git("tag", "v7.2.5");
   return dir;
 }
 
@@ -140,7 +142,7 @@ test("signs the sideloaded build and attaches the package to the tag's release",
     assert.equal(field(roku.requests[2].body, "app_name"), "Rabbit Ears/7.2.5");
     assert.equal(read(dir, "build/rabbit-ears-roku-v7.2.5.pkg"), "signed package");
     assert.match(read(dir, "gh.log"), /^release create v7\.2\.5 build\/rabbit-ears-roku-v7\.2\.5\.pkg .*--verify-tag/);
-    assert.match(read(dir, "gh.log"), /--notes Upload rabbit-ears-roku-v7\.2\.5\.pkg /);
+    assert.match(read(dir, "gh.log"), /--notes - Plays things\.\n\nUpload rabbit-ears-roku-v7\.2\.5\.pkg /);
     assert.match(read(dir, "curl.log"), /plugin_package/);
     for (const text of [out, read(dir, "curl.log")]) {
       assert.ok(!text.includes(DEV_PASSWORD) && !text.includes(SIGNING_PASSWORD), text);

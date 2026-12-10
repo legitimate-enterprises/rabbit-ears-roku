@@ -85,6 +85,8 @@ mv "$page" "build/$pkg_name"
 echo "signed build/$pkg_name for $tag"
 
 # A re-run finds the release its first attempt made.
-notes="Upload $pkg_name under App package in the Roku Developer Dashboard."
+notes="$(scripts/release-notes.sh "$tag")
+
+Upload $pkg_name under App package in the Roku Developer Dashboard."
 gh release create "$tag" "build/$pkg_name" --verify-tag --title "Roku $version" --notes "$notes" ||
     gh release upload "$tag" "build/$pkg_name" --clobber
