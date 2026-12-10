@@ -97,6 +97,7 @@ sub sessionClear()
     r.Flush()
     sessionUse(m.global.server, "")
     cacheClear("cachefs:/")
+    cacheClear(artDir())
 end sub
 
 ' The signOut call's answer, in a view: whatever it was, this device signs in

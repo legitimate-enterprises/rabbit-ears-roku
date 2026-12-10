@@ -131,11 +131,7 @@ sub onHome(event as object)
             m.heroDetails = hero.show
             title = itemTitle(hero.show)
         end if
-        art = m.top.CreateChild("Poster")
-        art.width = 1920
-        art.height = 600
-        art.loadDisplayMode = "scaleToZoom"
-        uiServerImage(art, uiArtUrl(m.heroDetails, artKind))
+        uiArtPoster(m.top, 1920, 600, uiArtUrl(m.heroDetails, artKind))
         uiImage(m.top, "fade.png", 0, 0, 1920, 600)
         uiLabel(m.top, "Continue watching", 24, true, "accent", 96, 190)
         uiLabel(m.top, title, 76, true, "text", 96, 220, 1500)

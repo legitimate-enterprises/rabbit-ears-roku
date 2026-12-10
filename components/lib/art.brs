@@ -1,7 +1,10 @@
 ' The artwork loader's bookkeeping, for a server trusted by its pin, whose
 ' artwork the scene's HTTP agent cannot fetch. files holds the downloaded
-' images by url, the least recently used deleted first once their bytes
-' pass budget (tmp: is RAM); waiting the urls asked for and not yet begun,
+' images by the name cacheName gives their url, the least recently used
+' deleted first once their bytes pass budget (cachefs: is RAM); a url's
+' bytes never change, so files kept by an earlier launch are adopted by
+' name, and a url whose name collides shows the wrong image, at about one
+' in 10^14 per pair; waiting the urls asked for and not yet begun,
 ' the newest last and begun first; posters the posters waiting on each url
 ' queued or in flight, one download per url.
 
@@ -12,7 +15,7 @@ end function
 ' The file kept for url, or "" after poster joins the wait for it.
 function artWant(s as object, url as string, poster as object) as string
     s.tick = s.tick + 1
-    kept = s.files[url]
+    kept = s.files[cacheName(url)]
     if kept <> invalid
         kept.used = s.tick
         return kept.file
@@ -52,20 +55,44 @@ function artDone(s as object, url as string, file as string, bytes as integer) a
     if posters = invalid then posters = []
     if file = "" then return { posters: [], evict: [] }
     s.tick = s.tick + 1
-    s.files[url] = { file: file, bytes: bytes, used: s.tick }
+    s.files[cacheName(url)] = { file: file, bytes: bytes, used: s.tick }
     s.bytes = s.bytes + bytes
+    return { posters: posters, evict: artTrim(s, cacheName(url)) }
+end function
+
+' Keeps a file left by an earlier launch, named by cacheName(url) and an
+' extension.
+sub artAdopt(s as object, file as string, bytes as integer)
+    name = file.Split("/").Peek()
+    name = Left(name, Instr(1, name, ".") - 1)
+    if s.files[name] <> invalid then s.bytes = s.bytes - s.files[name].bytes
+    s.files[name] = { file: file, bytes: bytes, used: 0 }
+    s.bytes = s.bytes + bytes
+end sub
+
+' Forgets the file kept for url, which the system took away.
+sub artLost(s as object, url as string)
+    name = cacheName(url)
+    if s.files[name] = invalid then return
+    s.bytes = s.bytes - s.files[name].bytes
+    s.files.Delete(name)
+end sub
+
+' The files to delete, least recently used first, to bring the kept bytes
+' within budget; the one named keep stays.
+function artTrim(s as object, keep as string) as object
     evict = []
     while s.bytes > s.budget
         oldest = ""
         for each u in s.files
-            if u <> url and (oldest = "" or s.files[u].used < s.files[oldest].used) then oldest = u
+            if u <> keep and (oldest = "" or s.files[u].used < s.files[oldest].used) then oldest = u
         end for
         if oldest = "" then exit while
         evict.Push(s.files[oldest].file)
         s.bytes = s.bytes - s.files[oldest].bytes
         s.files.Delete(oldest)
     end while
-    return { posters: posters, evict: evict }
+    return evict
 end function
 
 ' The extension a Poster reads a downloaded image by, from its type.

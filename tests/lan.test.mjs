@@ -9,7 +9,7 @@ const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (
 const brs = (dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith(".brs")).map((f) => [dir + f, read(dir + f)]);
 
 test("every token-carrying transfer is set up for the server's mode, and none on first use carries the token", () => {
-  for (const [file, name] of [["../components/tasks/ApiTask.brs", "transfer"], ["../components/tasks/ArtTask.brs", "fetch"]]) {
+  for (const [file, name] of [["../components/tasks/ApiTask.brs", "transfer"], ["../components/tasks/ArtTask.brs", "artFetch"]]) {
     const sub = body(read(file), name);
     assert.match(sub, /trustSetup\(xfer, m\.global\.trust\)/, file);
     assert.doesNotMatch(sub, /ca-bundle/, file);

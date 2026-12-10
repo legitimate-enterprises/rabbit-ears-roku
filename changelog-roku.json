@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-10",
+    "changes": [
+      "Artwork from a server on your network is kept between launches, so Home fills in faster."
+    ]
+  },
+  {
     "date": "2026-12-09",
     "changes": [
       "Tile captions follow one format: movies \"1h 54m · 2026\", shows \"45m · 3 seasons\", seasons \"45m · 10 episodes · 2019\", episodes \"28m · Oct 31, 1999\" or, away from their show, \"28m · Show\", videos \"18m · yesterday · Channel\".",

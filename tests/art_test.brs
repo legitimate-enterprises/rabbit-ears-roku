@@ -65,3 +65,32 @@ sub testTheExtensionFollowsTheType()
     assertEqual(artExtension("image/webp"), ".webp")
     assertEqual(artExtension(""), ".jpg")
 end sub
+
+sub testFilesKeptByAnEarlierLaunchAreReusedWithoutADownload()
+    s = artNew(1000)
+    name = cacheName("u1")
+    artAdopt(s, "cachefs:/art/" + name + ".png", 100)
+    assertEqual(artWant(s, "u1", poster("a")), "cachefs:/art/" + name + ".png")
+    assertEqual(artNext(s, artAliveFake), "", "nothing to download")
+    assertEqual(artWant(s, "u2", poster("b")), "", "another url is not confused with it")
+end sub
+
+sub testAdoptedFilesPastTheBudgetAreTrimmed()
+    s = artNew(250)
+    for each u in ["u1", "u2", "u3"]
+        artAdopt(s, "cachefs:/art/" + cacheName(u) + ".jpg", 100)
+    end for
+    out = artTrim(s, "")
+    assertEqual(out.Count(), 1)
+    assertEqual(s.bytes, 200)
+end sub
+
+sub testAFileTheSystemEvictedIsForgottenSoItDownloadsAgain()
+    s = artNew(1000)
+    file = "cachefs:/art/" + cacheName("u1") + ".jpg"
+    artAdopt(s, file, 100)
+    artLost(s, "u1")
+    assertEqual(s.bytes, 0)
+    assertEqual(artWant(s, "u1", poster("a")), "", "asks for a download")
+    assertEqual(artNext(s, artAliveFake), "u1")
+end sub

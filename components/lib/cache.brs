@@ -81,6 +81,11 @@ sub cacheClear(dir as string)
     end for
 end sub
 
+' The folder artwork is kept in, a subfolder of the server's answers' cachefs:.
+function artDir() as string
+    return "cachefs:/art/"
+end function
+
 ' A key's file name, two hashes of it; a file says which key it holds, so
 ' keys that share a name only miss each other. Each hash stays below 2^24,
 ' which a float holds exactly, as the test interpreter's Int() takes one.
