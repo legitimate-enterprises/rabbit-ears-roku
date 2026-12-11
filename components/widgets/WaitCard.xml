@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Watch together's hold: "Waiting for everyone" over the paused player, a row of { text, detail, mark, dim } per device, as togetherWaitRows answers. finish ticks the rows for half a second, then fades the card and removes it. -->
+<component name="WaitCard" extends="Group">
+    <script type="text/brightscript" uri="WaitCard.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
+    <interface>
+        <field id="rows" type="array" onChange="draw" />
+        <field id="finish" type="boolean" alwaysNotify="true" onChange="onFinish" />
+    </interface>
+</component>

@@ -79,6 +79,50 @@ test("details' Leave leaves only this TV, and the lobby says how it starts", () 
   assert.match(body(details, "togetherTake"), /togetherStarts\(was, now, m\.global\.profileId\) and m\.top\.visible/);
 });
 
+test("the player reports its status in a hold once, then on each change", () => {
+  const report = body(player, "syncReport");
+  assert.match(report, /if m\.gone or m\.tg = invalid or m\.tg\.hold = invalid then return/);
+  assert.match(report, /togetherStatus\(m\.stream <> invalid, m\.video\.state, m\.hold, nowMs\(\), hold\.positionMs\)/);
+  assert.match(report, /if hold\.id \+ status = m\.tgReported then return[\s\S]*syncAsk\("reportWatchTogetherReadiness", \{ "holdId": hold\.id, "status": status \}\)/);
+  // The report is not a held poll: no round trip or floor rides on it.
+  assert.match(body(player, "syncAsk"), /if op <> "reportWatchTogetherReadiness"\s+report = togetherReport/);
+  assert.match(body(player, "onSync"), /if not r\.ok then m\.tgReported = ""/);
+  for (const name of ["syncTake", "onState", "onStarted"]) assert.match(body(player, name), /syncReport\(\)/, name);
+  // First seen in a hold: a report stands in for the first poll.
+  assert.match(body(player, "syncStart"), /syncHold\(\)[\s\S]*if w\.hold <> invalid then syncReport\(\) else syncPoll\(\)/);
+});
+
+test("Play or Pause in a hold cancels it with a pause at the hold's position", () => {
+  assert.match(body(player, "toggle"), /^sub toggle\(play as boolean\)[\s\S]*?if m\.tg <> invalid and m\.tg\.hold <> invalid\s+syncAsk\("setWatchTogetherState", \{ "playing": false, "positionMs": m\.tg\.hold\.positionMs \}\)\s+return/);
+});
+
+test("a jump to the shared position is reported, held to the exact frame in a hold", () => {
+  const follow = body(player, "syncFollow");
+  assert.match(follow, /togetherAllowance\(m\.stream, m\.tg\.hold <> invalid\)/);
+  assert.match(follow, /netCall\("reportPlaybackEvent", \{ sessionId: m\.stream\.sessionId \}, \{\}, \{ "kind": "sync_jump", "positionMs": f\.seekMs, "driftMs": nowMs\(\) - f\.seekMs \}[^\n]*\n\s+seekTo\(f\.seekMs \/ 1000\)/);
+  assert.match(body(player, "syncLocal"), /togetherAllowance\(m\.stream, m\.tg\.hold <> invalid\)/);
+});
+
+test("the waiting card shows after a second of hold, ticks on a start and goes at once on a cancel", () => {
+  assert.match(body(player, "syncHold"), /if m\.waitHold = invalid and m\.waitCard = invalid[\s\S]*m\.waitTimer\.control = "start"/);
+  assert.match(body(player, "syncHold"), /if m\.tg\.playing\s+m\.waitCard\.rows = togetherWaitRows\(m\.waitHold, true\)\s+m\.waitCard\.finish = true[\s\S]*else\s+m\.top\.removeChild\(m\.waitCard\)/);
+  assert.match(body(player, "onWaitShow"), /CreateObject\("roSGNode", "WaitCard"\)[\s\S]*m\.top\.insertChild\(m\.waitCard, 2\)/);
+  assert.match(player, /m\.waitTimer = timer\(1, false, "onWaitShow"\)/);
+  assert.match(body(player, "onState"), /m\.loading\.visible = state = "buffering" and m\.waitCard = invalid/);
+  // The card sits between the video and the overlay: the Leave menu is above it.
+  assert.match(body(player, "init"), /m\.loading = [^\n]*\n[^\n]*\n[^\n]*\n\s+m\.overlay = m\.top\.CreateChild\("Group"\)/);
+});
+
+test("the waiting card draws the splash's marks", () => {
+  const card = read("../components/widgets/WaitCard.brs");
+  for (const image of ["disc.png", "check.png", "mark-ring.png", "mark-arc.png"]) assert.ok(card.includes(`"${image}"`), image);
+  assert.match(card, /"Waiting for everyone"[\s\S]*"Playback starts when everyone is ready\."/);
+});
+
+test("a hold opens the details' player as a play does, and Play together's answer in a hold opens none twice", () => {
+  assert.match(body(details, "togetherStarted"), /playing = m\.tg <> invalid and togetherActive\(m\.tg\)[\s\S]*togetherActive\(m\.tg\) then togetherOpen\(invalid\)/);
+});
+
 test("no join window or countdown is left", () => {
   const dirs = ["../components/views/", "../components/common/", "../components/lib/"];
   for (const dir of dirs) {

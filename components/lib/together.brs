@@ -151,8 +151,9 @@ function togetherDue(w as object, sinceMs as integer, oneWayMs as dynamic) as dy
 end function
 
 ' The shared position: as of the latest change, advancing from its
-' instant while playing.
+' instant while playing; a hold's own position while one is in progress.
 function togetherExpected(w as object, sinceMs as integer, oneWayMs = 0 as dynamic) as dynamic
+    if w.hold <> invalid then return w.hold.positionMs
     past = -togetherDue(w, sinceMs, oneWayMs)
     if w.playing and past > 0 then return w.effectivePositionMs + past
     return w.effectivePositionMs
@@ -161,8 +162,9 @@ end function
 ' How far off the shared position a player may drift before it seeks:
 ' every seek on a transcoded stream flushes its buffer and may restart
 ' the server's encoder, so a transcode is left wider than a file read
-' as is.
-function togetherAllowance(stream as dynamic) as integer
+' as is. A hold waits on the exact frame, whatever the stream.
+function togetherAllowance(stream as dynamic, held = false as boolean) as integer
+    if held then return 500
     if type(stream) = "roAssociativeArray" and type(stream.entry) = "roAssociativeArray"
         if stream.entry.verdict = "video_transcode" or stream.entry.verdict = "audio_transcode" then return 3000
     end if
@@ -210,12 +212,44 @@ function togetherPausedBy(w as object, me as string) as string
     return w.pausedByName + " paused"
 end function
 
+' Whether the shared state plays or holds playback for everyone to be ready.
+function togetherActive(w as object) as boolean
+    return w.playing or w.hold <> invalid
+end function
+
 ' Whether this TV, a member not in the player, opens it: the shared state
-' turns to playing, or this TV joins or first sees one that plays.
+' turns to playing or to a hold, or this TV joins or first sees one that does.
 function togetherStarts(was as dynamic, now as object, me as string) as boolean
-    if not now.playing or togetherMember(now, me) = invalid then return false
-    if was = invalid or was.id <> now.id or not was.playing then return true
+    if not togetherActive(now) or togetherMember(now, me) = invalid then return false
+    if was = invalid or was.id <> now.id or not togetherActive(was) then return true
     return togetherMember(was, me) = invalid
+end function
+
+' What this TV tells the server of itself in a hold: starting while its
+' stream is not yet asked for, ready once the Video node is paused, no longer
+' held to pause, on the hold's frame, else buffering.
+function togetherStatus(open as boolean, state as string, held as boolean, atMs as integer, holdMs as integer) as string
+    if not open then return "starting"
+    if state = "paused" and not held and Abs(atMs - holdMs) <= 500 then return "ready"
+    return "buffering"
+end function
+
+' The waiting list's rows, { text, detail, mark, dim }: a device's name, its
+' status in words, its mark (ring, spin or ready) and whether the row is
+' dimmed. done shows everyone ready, as the card does for the moment before
+' playback starts.
+function togetherWaitRows(hold as object, done as boolean) as object
+    details = { opening: "(opening the player)", starting: "(starting the stream)", buffering: "(buffering)", ready: "(ready)", not_responding: "(not responding)" }
+    marks = { opening: "ring", starting: "spin", buffering: "spin", ready: "ready", not_responding: "ring" }
+    rows = []
+    for each d in hold.devices
+        status = d.status
+        if done then status = "ready"
+        text = d.name
+        if d.deviceName <> invalid then text = text + " · " + d.deviceName
+        rows.Push({ text: text, detail: details[status], mark: marks[status], dim: status = "not_responding" })
+    end for
+    return rows
 end function
 
 ' An answer older than the state already taken, which polls crossing an

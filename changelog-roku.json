@@ -4,7 +4,8 @@
     "changes": [
       "Movie, episode and YouTube video pages show the next and the previous title as cards, in place of the Previous and Next buttons.",
       "Details beside Resume on Home opens the episode's own page, not its show's.",
-      "In Watch together, a transcoded stream seeks back into sync only when more than 3 seconds off, so a slow link is not sent into a stall by each small correction."
+      "In Watch together, a transcoded stream seeks back into sync only when more than 3 seconds off, so a slow link is not sent into a stall by each small correction.",
+      "In Watch together, a play, a seek or a resume waits for everyone to be ready, and shows who is not, so everyone starts on the same frame."
     ]
   },
   {

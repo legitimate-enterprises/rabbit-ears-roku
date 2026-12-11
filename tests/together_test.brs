@@ -277,3 +277,100 @@ sub testAChangeAheadOfAnyLengthWaitsForItsInstant()
     assertEqual(togetherFollow(w, 0, 20, true, 0), { "play": false, "pause": false, "seekMs": -1, "waitMs": 280, "hold": false }, "a lead of 0.3 s")
     assertEqual(togetherFollow(w, 290, 20, true, 0), { "play": true, "pause": false, "seekMs": 30010, "waitMs": 0, "hold": false }, "at its instant it plays and lands on the shared position")
 end sub
+
+function held(devices as object, positionMs = 60000 as integer) as object
+    w = together("joined", [helga(), joan()], false, positionMs)
+    w.hold = { id: uid(60), positionMs: positionMs, devices: devices }
+    return w
+end function
+
+function holdRow(name as string, status as string, deviceName = invalid as dynamic, thisDevice = false as boolean) as object
+    r = { accountId: uid(2), name: name, status: status, thisDevice: thisDevice }
+    if deviceName <> invalid then r.deviceName = deviceName
+    return r
+end function
+
+sub testAHoldIsPausedOnItsOwnPosition()
+    w = held([holdRow("Helga", "ready")], 61000)
+    w.effectivePositionMs = 1
+    assertEqual(togetherExpected(w, 5000, 0), 61000)
+    assertEqual(togetherFollow(w, 0, 0, true, 61200).seekMs, -1, "paused within half a second of it")
+    assertEqual(togetherFollow(w, 0, 0, true, 40000).seekMs, 61000)
+    assertEqual(togetherFollow(w, 0, 0, false, 61200).pause, true, "a player that plays pauses")
+end sub
+
+sub testAHoldOpensThePlayerLikeAPlay()
+    me = uid(1)
+    lobby = together("joined", [helga(), joan()])
+    hold = held([holdRow("Helga", "ready"), holdRow("Joan", "opening")])
+    assertTrue(togetherStarts(lobby, hold, me), "the first play from the lobby")
+    assertTrue(togetherStarts(invalid, hold, me), "joining one in a hold")
+    playing = together("joined", [helga(), joan()], true, 5000)
+    assertTrue(not togetherStarts(playing, hold, me), "a seek while playing finds the player open")
+    assertTrue(not togetherStarts(hold, hold, me), "the hold already seen")
+    started = together("joined", [helga(), joan()], true, 60000)
+    assertTrue(not togetherStarts(hold, started, me), "the hold ending in a start opens nothing more")
+    cancelled = together("joined", [helga(), joan()], false, 60000)
+    assertTrue(not togetherStarts(hold, cancelled, me), "a cancel opens nothing")
+    assertTrue(not togetherStarts(lobby, held([holdRow("Helga", "ready")]), uid(9)), "a profile that is not a member")
+    newer = held([holdRow("Helga", "opening")], 90000)
+    newer.hold.id = uid(61)
+    assertTrue(not togetherStarts(hold, newer, me), "a seek in a hold is the player's to follow")
+end sub
+
+sub testHeldToTheExactFrameNotTheTranscodeAllowance()
+    transcode = { entry: { verdict: "video_transcode" } }
+    assertEqual(togetherAllowance(transcode, false), 3000)
+    assertEqual(togetherAllowance(transcode, true), 500, "a transcode held")
+    assertEqual(togetherAllowance(invalid, true), 500)
+    w = held([holdRow("Helga", "ready")], 60000)
+    assertEqual(togetherFollow(w, 0, 0, true, 58000, togetherAllowance(transcode, true)).seekMs, 60000, "2 s off in a hold seeks")
+    assertEqual(togetherFollow(w, 0, 0, true, 58000, togetherAllowance(transcode, false)).seekMs, -1, "but 2 s off while playing does not")
+end sub
+
+sub testTheStatusFollowsTheVideoNode()
+    assertEqual(togetherStatus(false, "none", true, 0, 60000), "starting", "no stream yet")
+    assertEqual(togetherStatus(true, "none", true, 0, 60000), "buffering")
+    assertEqual(togetherStatus(true, "buffering", true, 60000, 60000), "buffering")
+    assertEqual(togetherStatus(true, "playing", true, 60100, 60000), "buffering", "playing only to pause on the frame")
+    assertEqual(togetherStatus(true, "paused", true, 60000, 60000), "buffering", "still held to pause")
+    assertEqual(togetherStatus(true, "paused", false, 60000, 60000), "ready")
+    assertEqual(togetherStatus(true, "paused", false, 60400, 60000), "ready", "within half a second")
+    assertEqual(togetherStatus(true, "paused", false, 59400, 60000), "buffering", "paused on another frame")
+    assertEqual(togetherStatus(true, "playing", false, 60000, 60000), "buffering", "playing is not ready")
+    assertEqual(togetherStatus(true, "error", false, 0, 60000), "buffering")
+end sub
+
+sub testTheWaitingListNamesEachDeviceAndItsStatus()
+    hold = held([holdRow("Helga", "ready", "iPhone"), holdRow("Jason", "opening"), holdRow("Wren", "starting"), holdRow("Sam", "buffering"), holdRow("Joan", "not_responding", "Living room", true)]).hold
+    rows = togetherWaitRows(hold, false)
+    assertEqual(rows.Count(), 5)
+    assertEqual(rows[0], { text: "Helga · iPhone", detail: "(ready)", mark: "ready", dim: false })
+    assertEqual(rows[1], { text: "Jason", detail: "(opening the player)", mark: "ring", dim: false })
+    assertEqual(rows[2], { text: "Wren", detail: "(starting the stream)", mark: "spin", dim: false })
+    assertEqual(rows[3], { text: "Sam", detail: "(buffering)", mark: "spin", dim: false })
+    assertEqual(rows[4], { text: "Joan · Living room", detail: "(not responding)", mark: "ring", dim: true })
+    done = togetherWaitRows(hold, true)
+    for each r in done
+        assertEqual(r.mark, "ready")
+        assertEqual(r.detail, "(ready)")
+        assertTrue(not r.dim)
+    end for
+    assertEqual(togetherWaitRows({ id: uid(60), positionMs: 0, devices: [] }, false), [])
+end sub
+
+sub testTheAppAlwaysWaitsForEveryoneAndReportsItsStatus()
+    for each op in ["getWatchTogether", "setWatchTogetherState", "joinWatchTogether"]
+        q = apiRequest(op, { watchTogetherId: 3 })
+        assertTrue(Instr(1, q.path, "waits=true") > 0, op + " opts in: " + q.path)
+    end for
+    q = apiRequest("getWatchTogether", { watchTogetherId: 3 }, { "after": 4, "rttMs": 20 })
+    assertTrue(Instr(1, q.path, "after=4") > 0 and Instr(1, q.path, "waits=true") > 0, q.path)
+    assertEqual(apiRequest("listWatchTogethers", {}, {}).path, "/api/v2/watch-together", "a list asks nothing")
+    r = apiRequest("reportWatchTogetherReadiness", { watchTogetherId: 3 }, {}, { "holdId": uid(60), "status": "ready" })
+    assertEqual(r.method, "PUT")
+    assertEqual(r.path, "/api/v2/watch-together/3/readiness", "a report is itself a check-in")
+    assertEqual(ParseJson(r.body), { holdId: uid(60), status: "ready" })
+    j = apiRequest("reportPlaybackEvent", { sessionId: 5 }, {}, { "kind": "sync_jump", "positionMs": 60000, "driftMs": -2500 })
+    assertEqual(ParseJson(j.body), { kind: "sync_jump", positionMs: 60000, driftMs: -2500 })
+end sub

@@ -232,12 +232,12 @@ sub togetherPlay(positionMs as dynamic)
     togetherOpen(positionMs)
 end sub
 
-' Play together's answer; one that was already playing opens no player
+' Play together's answer; one that was already playing or holding opens no player
 ' by itself.
 sub togetherStarted(now as object)
-    playing = m.tg <> invalid and m.tg.playing
+    playing = m.tg <> invalid and togetherActive(m.tg)
     togetherTake(now)
-    if playing and m.tg <> invalid and m.tg.playing then togetherOpen(invalid)
+    if playing and m.tg <> invalid and togetherActive(m.tg) then togetherOpen(invalid)
 end sub
 
 ' Opens the player. In a Watch together it follows it, from the shared

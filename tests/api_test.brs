@@ -192,7 +192,7 @@ end sub
 sub testWatchTogetherStateIsAPutWithItsPosition()
     r = apiRequest("setWatchTogetherState", { watchTogetherId: 7 }, {}, { playing: false, positionMs: 4360000 })
     assertEqual(r.method, "PUT")
-    assertEqual(r.path, "/api/v2/watch-together/7/state")
+    assertEqual(r.path, "/api/v2/watch-together/7/state?waits=true")
     assertEqual(ParseJson(r.body), { playing: false, positionMs: 4360000 })
 end sub
 

@@ -153,6 +153,8 @@ function apiRequest(name as string, params = {} as object, query = {} as object,
             pairs.Push(apiName(key) + "=" + apiText(v).EncodeUriComponent())
         end for
     end for
+    ' The app waits for everyone in every Watch together it takes part in.
+    if name = "getWatchTogether" or name = "setWatchTogetherState" or name = "joinWatchTogether" then pairs.Push("waits=true")
     if pairs.Count() > 0 then path = path + "?" + pairs.Join("&")
     text = ""
     if body <> invalid then text = FormatJson(apiSpelled(body))

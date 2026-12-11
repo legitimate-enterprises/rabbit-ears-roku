@@ -12,7 +12,9 @@
 ' Move here, Watch together or Cancel. Another device may in turn take
 ' this player's session, which closes it, or ask it into a Watch together.
 ' Back while others watch together asks whether to keep watching, leave,
-' or end it for all.
+' or end it for all. A play, or a seek, in a Watch together holds everyone
+' paused on one frame until every player reports ready; the player says
+' whether it is, and after a second of waiting shows who is not.
 sub init()
     m.quality = { auto: true }
     m.subtitle = "forced"
@@ -30,6 +32,11 @@ sub init()
     m.bifSession = invalid
     m.menu = invalid
     m.tg = invalid
+    ' The card of a hold that lasted past a second, the hold it shows and the
+    ' card fading out as playback starts.
+    m.waitCard = invalid
+    m.waitFading = invalid
+    m.waitHold = invalid
     m.syncKey = ""
     m.syncBusy = false
     m.notice = ""
@@ -213,12 +220,17 @@ sub syncStart(w as object)
     ' The latest quick round trip, which the server leads by; negative until one.
     m.tgTrip = -1
     m.tgSamples = 0
+    ' The hold id and status last reported, so each change is sent once.
+    m.tgReported = ""
     m.syncWait = false
     m.tgDue = timer(1, false, "onSyncDue")
     m.sync = timer(1, true, "onSyncTick")
     m.sync.control = "start"
     m.noticeTimer = timer(4, false, "onNoticeGone")
-    syncPoll()
+    m.waitTimer = timer(1, false, "onWaitShow")
+    syncHold()
+    ' A report is a check-in, so one stands in for the first poll.
+    if w.hold <> invalid then syncReport() else syncPoll()
 end sub
 
 sub begin(p as object)
@@ -256,7 +268,10 @@ sub onStarted(event as object)
     ' In a Watch together the stream waits held for its shared state to start it.
     load(r.data.stream, m.tg <> invalid)
     if not m.picked then followCaptionMode()
-    if m.tg <> invalid then syncFollow()
+    if m.tg <> invalid
+        syncFollow()
+        syncReport()
+    end if
     if r.data.stream.previews <> invalid
         m.bifSession = r.data.stream.sessionId
         netLoad("bif", { url: r.data.stream.previews.bifUrl, sessionId: m.bifSession }, "onBif")
@@ -643,7 +658,7 @@ end sub
 
 sub onState()
     state = m.video.state
-    m.loading.visible = state = "buffering"
+    m.loading.visible = state = "buffering" and m.waitCard = invalid
     markPaused()
     if state = "playing"
         m.played = true
@@ -667,6 +682,7 @@ sub onState()
     else if state = "finished"
         askUpNext()
     end if
+    syncReport()
 end sub
 
 sub askUpNext()
@@ -1236,6 +1252,11 @@ end function
 
 ' Play or pause from the remote; in a Watch together it applies to both.
 sub toggle(play as boolean)
+    ' Play or Pause in a hold cancels the start, for everyone.
+    if m.tg <> invalid and m.tg.hold <> invalid
+        syncAsk("setWatchTogetherState", { "playing": false, "positionMs": m.tg.hold.positionMs })
+        return
+    end if
     ' In sync, a play waits for the instant every member starts at.
     if play and m.tg <> invalid
         syncLocal(true, nowMs())
@@ -1280,10 +1301,12 @@ end sub
 sub syncAsk(op as string, body as dynamic, query = {} as object)
     m.syncBusy = true
     m.syncQuick = not query.DoesExist("after")
-    report = togetherReport(m.tgTrip)
-    for each key in report
-        query.AddReplace(key, report[key])
-    end for
+    if op <> "reportWatchTogetherReadiness"
+        report = togetherReport(m.tgTrip)
+        for each key in report
+            query.AddReplace(key, report[key])
+        end for
+    end if
     m.tgSent.Mark()
     netCall(op, { watchTogetherId: m.tg.id }, query, body, "onSync")
 end sub
@@ -1292,7 +1315,7 @@ end sub
 ' nothing.
 sub syncLocal(playing as boolean, atMs as integer)
     if m.tg = invalid then return
-    if not togetherLocal(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, not playing, atMs, togetherAllowance(m.stream)) then return
+    if not togetherLocal(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, not playing, atMs, togetherAllowance(m.stream, m.tg.hold <> invalid)) then return
     syncAsk("setWatchTogetherState", { "playing": playing, "positionMs": atMs })
 end sub
 
@@ -1315,6 +1338,8 @@ sub onSync(event as object)
     else if r.status = 404
         syncEnd("")
     end if
+    ' A report that never arrived is sent again with the next answer.
+    if not r.ok then m.tgReported = ""
     if m.tg = invalid or m.syncBusy then return
     ' A change, or a hold that ran out, asks again at once; anything else waits for the next tick.
     if togetherAsksAgain(r.ok, m.tg.version <> version, m.syncQuick, trip) then syncPoll() else m.syncWait = true
@@ -1330,7 +1355,7 @@ end sub
 sub syncFollow()
     state = m.video.state
     if m.scrub <> invalid then return
-    f = togetherFollow(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, playerPaused(state, m.hold), nowMs(), togetherAllowance(m.stream))
+    f = togetherFollow(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, playerPaused(state, m.hold), nowMs(), togetherAllowance(m.stream, m.tg.hold <> invalid))
     if f.waitMs > 0
         m.tgDue.control = "stop"
         m.tgDue.duration = f.waitMs / 1000
@@ -1345,9 +1370,63 @@ sub syncFollow()
     if f.pause then m.video.control = "pause"
     if f.hold then m.hold = true
     if f.seekMs >= 0 and (state = "playing" or state = "paused")
+        netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, { "kind": "sync_jump", "positionMs": f.seekMs, "driftMs": nowMs() - f.seekMs }, "onJumped")
         seekTo(f.seekMs / 1000)
         m.tgSettle.Mark()
     end if
+end sub
+
+sub onJumped()
+end sub
+
+' Tells the server this TV's status in the hold, once on first seeing it
+' and on every change.
+sub syncReport()
+    if m.gone or m.tg = invalid or m.tg.hold = invalid then return
+    hold = m.tg.hold
+    status = togetherStatus(m.stream <> invalid, m.video.state, m.hold, nowMs(), hold.positionMs)
+    if hold.id + status = m.tgReported then return
+    m.tgReported = hold.id + status
+    syncAsk("reportWatchTogetherReadiness", { "holdId": hold.id, "status": status })
+end sub
+
+' The hold the shared state is in, if any: its card shows once it has
+' lasted a second. Everyone ready, which the server answers as a start,
+' ticks and fades the card; a cancel removes it at once.
+sub syncHold()
+    hold = m.tg.hold
+    if hold = invalid
+        m.waitTimer.control = "stop"
+        if m.waitCard <> invalid
+            if m.tg.playing
+                m.waitCard.rows = togetherWaitRows(m.waitHold, true)
+                m.waitCard.finish = true
+                m.waitFading = m.waitCard
+            else
+                m.top.removeChild(m.waitCard)
+            end if
+            m.waitCard = invalid
+            m.loading.visible = m.video.state = "buffering"
+        end if
+        m.waitHold = invalid
+        return
+    end if
+    if m.waitHold = invalid and m.waitCard = invalid
+        if m.waitFading <> invalid then m.top.removeChild(m.waitFading)
+        m.waitFading = invalid
+        m.waitTimer.control = "start"
+    end if
+    m.waitHold = hold
+    if m.waitCard <> invalid then m.waitCard.rows = togetherWaitRows(hold, false)
+end sub
+
+' Between the video and its overlay, so the Leave menu is over it.
+sub onWaitShow()
+    if m.tg = invalid or m.tg.hold = invalid or m.waitCard <> invalid then return
+    m.waitCard = CreateObject("roSGNode", "WaitCard")
+    m.waitCard.rows = togetherWaitRows(m.tg.hold, false)
+    m.top.insertChild(m.waitCard, 2)
+    m.loading.visible = false
 end sub
 
 sub syncTake(w as object)
@@ -1359,7 +1438,9 @@ sub syncTake(w as object)
     end if
     m.tg = w
     m.tgSince.Mark()
+    syncHold()
     if m.stream <> invalid then syncFollow()
+    syncReport()
     if heard.notice <> ""
         m.notice = heard.notice
         m.noticeTimer.control = "start"
