@@ -57,3 +57,17 @@ test("the chosen audio track is the one the player plays", () => {
 test("a video's channel opens its page", () => {
   assert.match(pages.video, /uiPanel\(m\.top, "channel"/);
 });
+
+// Next and Previous are cards at the foot of the page, not buttons under Play.
+test("a movie, an episode and a video show neighbor cards, with no Previous or Next buttons", () => {
+  for (const page of ["movie", "episode", "video"]) {
+    assert.match(pages[page], /neighborCards\(/, page);
+    assert.doesNotMatch(pages[page], /neighborRow\(|upNext/, page);
+  }
+  const cards = body(read("components/common/neighbors.brs"), "neighborCards");
+  assert.match(cards, /uiPanel\(m\.top, n\.id/);
+  assert.match(cards, /m\.layout\.Push\(ids\)/, "the remote reaches the cards");
+  assert.match(body(details, "onSelect"), /id = "previous" or id = "next"\s+m\.top\.navigate = m\.neighbors\[id\]/);
+  assert.match(body(read("components/views/VideoView.brs"), "onKeyEvent"), /m\.current = "previous" or m\.current = "next"[\s\S]*?m\.top\.navigate = m\.neighbors\[m\.current\]/);
+  assert.match(body(read("components/views/VideoView.brs"), "onKeyEvent"), /lift\(m\.current\)/, "a card or tile below the screen comes into view");
+});

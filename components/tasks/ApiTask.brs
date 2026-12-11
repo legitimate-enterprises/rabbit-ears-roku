@@ -569,22 +569,8 @@ function loadDetails(a as object) as object
         if not season.ok then return season
         show = send("getItem", { itemId: season.data.parentId })
         if not show.ok then return show
-        siblings = sendAll("listItems", {}, { parentId: item.parentId })
-        if not siblings.ok then return siblings
         d.season = season.data
         d.show = show.data
-        d.upNext = []
-        for i = 0 to siblings.data.Count() - 1
-            if siblings.data[i].id = item.id
-                for j = i + 1 to i + 2
-                    if j < siblings.data.Count() then d.upNext.Push(siblings.data[j])
-                end for
-            end if
-        end for
-        if d.upNext.Count() = 0
-            premiere = nextSeasonPremiere(season.data)
-            if premiere <> invalid then d.upNext.Push(premiere)
-        end if
         d.states = decorStates(a.profileId, show.data.id)
         decorate(d, a, item)
     else
@@ -892,14 +878,18 @@ function loadChannel(a as object) as object
     return done({ channel: r.data, videos: videos.data, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset) })
 end function
 
-' Video details: the video, its file and this device's verdict, and four
-' more from its channel.
+' Video details: the video, its file and this device's verdict, its
+' neighbors in its channel and four more from it.
 function loadVideo(a as object) as object
     r = send("getYouTubeVideo", { videoId: a.videoId })
     if not r.ok then return r
-    d = { video: r.data, file: firstFile(a.videoId), playability: invalid, more: [], favorite: favoriteOf(a.profileId, "video", a.videoId) }
+    d = { video: r.data, file: firstFile(a.videoId), playability: invalid, related: invalid, more: [], favorite: favoriteOf(a.profileId, "video", a.videoId) }
     verdict = send("checkPlayability", { itemId: a.videoId }, {}, checkedSnapshot({ auto: true }))
     if verdict.ok then d.playability = verdict.data
+    ' shortcut: reads the whole channel to find two videos; when large channels
+    ' open slowly, the server needs a related operation for videos.
+    siblings = sendAll("listYouTubeVideos", {}, { channelId: r.data.channelId, sort: "oldest" })
+    if siblings.ok then d.related = libraryVideoNeighbors(siblings.data, a.videoId)
     more = send("listYouTubeVideos", {}, { channelId: r.data.channelId, sort: "newest", limit: 5 })
     if more.ok
         for each v in more.data.items

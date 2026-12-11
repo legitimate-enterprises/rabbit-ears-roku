@@ -23,19 +23,6 @@ sub draw()
     lift(m.liftFor)
 end sub
 
-' A page taller than the screen rises while id, the focused control, ends
-' past the bottom margin, and settles once focus leaves it.
-sub lift(id as dynamic)
-    m.liftFor = id
-    y = 0
-    if id <> invalid and m.controls[id] <> invalid
-        r = m.controls[id].boundingRect()
-        page = m.top.localBoundingRect()
-        if r.y + r.height > 1040 then y = 1040 - page.y - page.height
-    end if
-    m.top.translation = [0, y]
-end sub
-
 ' Short, under Watch together's lobby or second line, leaves out Genres,
 ' Subtitles and Written by, and rows that would pass bottom.
 function facts(rows as object, x as integer, y as integer, bottom as integer, short as boolean) as integer
@@ -172,8 +159,7 @@ sub drawMovie(item as object)
     ' In a Watch together, Play plays for every member from where it stands.
     after = [watchedControl(m.top, libraryStateStatus(m.d.state)), favoriteControl(m.top)]
     extra = togetherRow(row, x, top + 64, 1100, after, moreActions(m.d.state, resumes and not togetherMine()))
-    moved = neighborRow(x, top + 160 + extra)
-    y = overview(item, x, top + 180 + extra + moved, 1100)
+    y = overview(item, x, top + 180 + extra, 1100)
     rows = []
     if m.edition <> invalid then rows.Push(["Edition", libraryEditionLabel(m.edition)])
     rows.Append(mediaRows())
@@ -184,6 +170,7 @@ sub drawMovie(item as object)
     y = y + shelved
     castY = top + 548
     if y + 24 > castY then castY = y + 24
+    castY = castY + neighborCards(m.d.related, m.d.states, castY)
     related = relatedRows(castY)
     below = related > 0 or castY > top + 548
     cast = peopleRow("Cast", m.d.credits.cast, "character", "cast", castY + related, below)
@@ -191,26 +178,6 @@ sub drawMovie(item as object)
     headerLayout()
     if m.current = invalid then m.current = "play"
 end sub
-
-' Previous and Next, each only when that neighbor exists, on a line of
-' their own under the buttons; answers how far the content below moves down.
-function neighborRow(x as integer, y as integer) as integer
-    m.neighbors = {}
-    nodes = []
-    ids = []
-    for each n in libraryNeighbors(m.d.related)
-        b = uiButton(m.top, n.id, n.text, "s", 0, 0, true)
-        b.maxWidth = (1824 - x - 16) \ 2
-        m.controls[n.id] = b
-        m.neighbors[n.id] = n.navigate
-        nodes.Push(b)
-        ids.Push(n.id)
-    end for
-    if ids.Count() = 0 then return 0
-    uiRow(nodes, x, y, 16)
-    m.layout.Push(ids)
-    return 84
-end function
 
 ' Each of a movie's collections as a row of its other films' posters
 ' above the cast, titled with its name; nothing at all without them.
@@ -381,33 +348,14 @@ sub drawEpisode(item as object)
     m.layout[0] = ["play"]
     after = [watchedControl(m.top, libraryStateStatus(state)), favoriteControl(m.top)]
     extra = togetherRow(row, x, top + 66, 1000, after, moreActions(state, resumes))
-    moved = neighborRow(x, top + 162 + extra)
-    y = overview(item, x, top + 176 + extra + moved, 1000)
+    y = overview(item, x, top + 176 + extra, 1000)
     rows = libraryGuestLines(m.d.credits.cast)
     rows.Append(mediaRows())
     y = facts(rows, x, y, top + 520, extra > 0)
     if m.controls.audio <> invalid then m.layout.Push(["audio"])
     upY = top + 536
     if y + 16 > upY then upY = y + 16
-    if m.d.upNext.Count() > 0
-        uiLabel(m.top, "Next episode", 30, true, "text", 96, upY)
-        upRow = []
-        for i = 0 to m.d.upNext.Count() - 1
-            e = m.d.upNext[i]
-            id = "u" + i.ToStr()
-            p = uiPanel(m.top, id, 16, 96 + i * 878, upY + 56, 850, 163, "card")
-            uiArt(p, e, "poster", 14, 14, 240, 135)
-            uiProgress(p, 14, 143, 240, libraryResumeFraction({ item: e, state: m.d.states[e.id.ToStr()], video: false }))
-            uiLabel(p, itemTitle(e), 30, true, "text", 282, 22).width = 540
-            uiLabel(p, formatEpisodeIn(e), 24, false, "dim", 282, 64, 540).maxLines = 1
-            uiLabel(p, overviewOf(e), 24, false, "sub", 282, 100).width = 540
-            p.removeChild(m.rings[id])
-            p.appendChild(m.rings[id])
-            upRow.Push(id)
-        end for
-        m.layout.Push(upRow)
-        upY = upY + 250
-    end if
+    upY = upY + neighborCards(m.d.related, m.d.states, upY)
     peopleRow("Crew", libraryCrewPeople(m.d.credits.crew), "job", "crew", upY, true)
     headerLayout()
     if m.current = invalid then m.current = "play"
@@ -497,22 +445,20 @@ sub onSelect(id as string)
         m.top.navigate = { to: "details", view: "CollectionView", collection: item.collections[id.Mid(3).ToInt()] }
     else if Left(id, 1) = "s"
         m.top.navigate = { to: "details", item: m.d.seasons[id.Mid(1).ToInt()] }
-    else if Left(id, 1) = "u"
-        m.top.navigate = { to: "details", item: m.d.upNext[id.Mid(1).ToInt()] }
     end if
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.d = invalid then return false
     if itemMenuKey(key) then return true
-    ' A season's tile on its show, and an Up next episode, have menus.
+    ' A season's tile on its show, and a next or previous card, have menus.
     if key = "options" and m.current <> invalid and m.d.item.kind = "show" and m.current <> "shuffle" and Left(m.current, 1) = "s"
         s = m.d.seasons[m.current.Mid(1).ToInt()]
         itemMenu(itemMenuSeason(s, m.d.episodes[s.id.ToStr()], m.d.states))
         return true
     end if
-    if key = "options" and m.current <> invalid and m.d.item.kind = "episode" and Left(m.current, 1) = "u"
-        t = itemMenuTitle(m.d.upNext[m.current.Mid(1).ToInt()], m.d.states, {})
+    if key = "options" and m.current <> invalid and (m.current = "previous" or m.current = "next")
+        t = itemMenuTitle(m.neighbors[m.current].item, m.d.states, {})
         t.show = invalid
         itemMenu(t)
         return true

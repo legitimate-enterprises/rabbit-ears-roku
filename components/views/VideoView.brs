@@ -1,5 +1,5 @@
-' params.video is the YouTubeVideo; its file, this device's verdict and
-' more from its channel are loaded.
+' params.video is the YouTubeVideo; its file, this device's verdict, its
+' neighbors and more from its channel are loaded.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
@@ -72,14 +72,15 @@ sub redraw()
         y = y + Int(l.boundingRect().height) + 24
     end if
     facts(x, y, extra > 0)
-    more()
+    more(690 + neighborCards(m.d.related, {}, 690))
     if m.current = invalid or m.controls[m.current] = invalid then m.current = "play"
     if focused then uiFocus(m.current)
+    lift(m.liftFor)
 end sub
 
 ' Chapters, Subtitles and the video line with this device's verdict.
 ' Short, under Watch together's lobby or second line, is the video line
-' alone, and only while it ends above More from.
+' alone, and only while it ends above the rows below.
 sub facts(x as integer, y as integer, short as boolean)
     file = m.d.file
     if file = invalid then return
@@ -103,9 +104,9 @@ sub facts(x as integer, y as integer, short as boolean)
     end for
 end sub
 
-sub more()
+sub more(y as integer)
     if m.d.more.Count() = 0 then return
-    uiLabel(m.top, "More from " + m.d.video.channelTitle, 30, true, "text", 96, 690)
+    uiLabel(m.top, "More from " + m.d.video.channelTitle, 30, true, "text", 96, y)
     w = (1920 - 192 - 3 * 28) \ 4
     h = Int(w * 9 / 16)
     today = formatToday()
@@ -114,14 +115,14 @@ sub more()
         v = m.d.more[i]
         id = "m" + i.ToStr()
         px = 96 + i * (w + 28)
-        p = uiPanel(m.top, id, 16, px, 746, w, h, "card")
+        p = uiPanel(m.top, id, 16, px, y + 56, w, h, "card")
         uiArt(p, v, "poster", 0, 0, w, h, "", "video")
         uiProgress(p, 0, h - 6, w, libraryResumeFraction({ item: v, state: v, video: true }))
         uiWatchMark(p, libraryStateStatus(v), 0, 0, w)
         p.removeChild(m.rings[id])
         p.appendChild(m.rings[id])
-        uiLabel(m.top, v.title, 26, true, "text", px, 746 + h + 12).width = w
-        uiLabel(m.top, formatVideoSubline(v, today, false), 24, false, "dim", px, 746 + h + 46, w).maxLines = 1
+        uiLabel(m.top, v.title, 26, true, "text", px, y + 56 + h + 12).width = w
+        uiLabel(m.top, formatVideoSubline(v, today, false), 24, false, "dim", px, y + 56 + h + 46, w).maxLines = 1
         row.Push(id)
     end for
     m.layout.Push(row)
@@ -144,10 +145,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
         netCall("putWatchState", { profileId: m.global.profileId, itemId: v.id }, {}, { watched: libraryStateStatus(v) <> "WATCHED", positionMs: 0 }, "onMarked")
     else if key = "OK" and m.current = "channel"
         m.top.navigate = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
+    else if key = "OK" and (m.current = "previous" or m.current = "next")
+        m.top.navigate = m.neighbors[m.current]
     else if key = "OK" and Left(m.current, 1) = "m"
         m.top.navigate = { to: "details", view: "VideoView", video: m.d.more[m.current.Mid(1).ToInt()] }
     else
-        return uiArrow(key)
+        moved = uiArrow(key)
+        lift(m.current)
+        return moved
     end if
     return true
 end function

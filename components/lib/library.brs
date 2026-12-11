@@ -653,18 +653,56 @@ function libraryRelated(related as dynamic) as object
     return related.collections
 end function
 
-' Previous and Next of an ItemRelated, as { id, text, navigate } for each
-' neighbor it names. The text names the destination, since the audio guide
-' reads only a button's text; navigate replaces the page, so Back skips it.
-function libraryNeighbors(related as dynamic) as object
+' The neighbors of an ItemRelated, or of libraryVideoNeighbors, next first,
+' as the cards a details page draws; navigate replaces the page, so Back
+' skips it. A YouTube video is the item without a kind.
+function libraryNeighbors(related as dynamic, today as string) as object
     out = []
     if related = invalid then return out
-    for each n in [["previous", "Previous"], ["next", "Next"]]
-        item = related[n[0]]
+    for each side in [["next", "Next"], ["previous", "Previous"]]
+        item = related[side[0]]
         if item <> invalid
-            name = itemTitle(item)
-            if item.kind = "episode" then name = formatEpisodeCode(item)
-            out.Push({ id: n[0], text: n[1] + ": " + name, navigate: { to: "details", item: item, replace: true } })
+            n = { id: side[0], item: item, artWidth: 240, text: "", navigate: { to: "details", item: item, replace: true } }
+            if item.kind = invalid
+                n.heading = side[1] + " video"
+                n.title = item.title
+                n.line = formatVideoSubline(item, today, false)
+                if item.overview <> invalid then n.text = item.overview
+                n.navigate = { to: "details", view: "VideoView", video: item, replace: true }
+            else
+                n.title = itemTitle(item)
+                if item.metadata <> invalid and item.metadata.overview <> invalid then n.text = item.metadata.overview
+                if item.kind = "movie"
+                    n.heading = side[1] + " film"
+                    n.line = formatMovie(item)
+                    n.artWidth = 90
+                else
+                    n.heading = side[1] + " episode"
+                    n.line = formatEpisodeIn(item)
+                end if
+            end if
+            out.Push(n)
+        end if
+    end for
+    return out
+end function
+
+' The { previous, next } of videoId in videos, its channel oldest first as
+' getUpNext plays it; a video whose file is missing is no one's neighbor.
+function libraryVideoNeighbors(videos as object, videoId as string) as object
+    out = {}
+    before = invalid
+    found = false
+    for each v in videos
+        if v.id = videoId
+            found = true
+            if before <> invalid then out.previous = before
+        else if v.unavailable = invalid or not v.unavailable
+            if found
+                out["next"] = v
+                exit for
+            end if
+            before = v
         end if
     end for
     return out

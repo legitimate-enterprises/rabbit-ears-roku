@@ -474,29 +474,56 @@ sub testRelatedIsEmptyUntilAnAnswerAndWhenItIsEmpty()
     assertEqual(libraryRelated(apiResult(200, "{""collections"":[]}").data), [], "empty")
 end sub
 
-sub testNeighborsNameTheFilmTheyOpenInPlace()
-    n = libraryNeighbors(relatedAnswer())
+sub testNeighborsAreTheNextFilmThenThePreviousEachOpenedInPlace()
+    n = libraryNeighbors(relatedAnswer(), "2026-12-11")
     assertEqual(n.Count(), 2)
-    assertEqual(n[0].id, "previous")
-    assertEqual(n[0].text, "Previous: The Fellowship of the Ring")
-    assertEqual(n[0].navigate.item.id, 11)
-    assertEqual(n[1].id, "next")
-    assertEqual(n[1].text, "Next: The Return of the King")
-    assertEqual(n[1].navigate.to, "details")
+    assertEqual([n[0].id, n[0].heading, n[0].title, n[0].item.id], ["next", "Next film", "The Return of the King", 13])
+    assertEqual([n[1].id, n[1].heading, n[1].title, n[1].item.id], ["previous", "Previous film", "The Fellowship of the Ring", 11])
+    assertEqual(n[0].artWidth, 90, "a film's poster is upright")
+    assertEqual(n[0].navigate.to, "details")
     assertTrue(n[0].navigate.replace and n[1].navigate.replace, "replace the page rather than stack one")
 end sub
 
-sub testNeighborsOfAnEpisodeNameItsCode()
-    text = "{""collections"":[],""next"":{""id"":40,""kind"":""episode"",""parsedTitle"":""Pilot"",""seasonNumber"":2,""episodeNumber"":1}}"
-    n = libraryNeighbors(apiResult(200, text).data)
+sub testNeighborsOfAnEpisodeAreEpisodes()
+    text = "{""collections"":[],""next"":{""id"":40,""kind"":""episode"",""parsedTitle"":""Pilot"",""seasonNumber"":2,""episodeNumber"":1,""metadata"":{""overview"":""It starts."",""runtimeMinutes"":28}}}"
+    n = libraryNeighbors(apiResult(200, text).data, "2026-12-11")
     assertEqual(n.Count(), 1, "no previous at the first episode")
-    assertEqual(n[0].id, "next")
-    assertEqual(n[0].text, "Next: S2 E1")
+    assertEqual([n[0].id, n[0].heading, n[0].title, n[0].line, n[0].text], ["next", "Next episode", "Pilot", "28m", "It starts."])
+    assertEqual(n[0].artWidth, 240)
+end sub
+
+sub testNeighborsOfAVideoOpenVideoDetails()
+    video = { id: "v1", title: "Older", channelTitle: "Chan", durationMs: 1080000 }
+    n = libraryNeighbors({ previous: video }, "2026-12-11")
+    assertEqual([n[0].id, n[0].heading, n[0].title, n[0].line, n[0].text], ["previous", "Previous video", "Older", "18m", ""])
+    assertEqual(n[0].navigate, { to: "details", view: "VideoView", video: video, replace: true })
 end sub
 
 sub testNoNeighborsWithoutThem()
-    assertEqual(libraryNeighbors(invalid), [], "loading or failed")
-    assertEqual(libraryNeighbors(apiResult(200, "{""collections"":[]}").data), [], "neither")
+    assertEqual(libraryNeighbors(invalid, "2026-12-11"), [], "loading or failed")
+    assertEqual(libraryNeighbors(apiResult(200, "{""collections"":[]}").data, "2026-12-11"), [], "neither")
+end sub
+
+' A channel's videos as listYouTubeVideos sorts them oldest first.
+function channelVideos() as object
+    return [{ id: "a" }, { id: "b" }, { id: "gone", unavailable: true }, { id: "c" }, { id: "d", unavailable: false }]
+end function
+
+function neighborIds(videoId as string) as object
+    n = libraryVideoNeighbors(channelVideos(), videoId)
+    ids = ["", ""]
+    if n.previous <> invalid then ids[0] = n.previous.id
+    if n["next"] <> invalid then ids[1] = n["next"].id
+    return ids
+end function
+
+sub testAVideosNeighborsAreTheOlderAndNewerOfItsChannel()
+    assertEqual(neighborIds("b"), ["a", "c"], "next is newer, past a missing file")
+    assertEqual(neighborIds("c"), ["b", "d"])
+    assertEqual(neighborIds("a"), ["", "b"], "the oldest")
+    assertEqual(neighborIds("d"), ["c", ""], "the newest")
+    assertEqual(neighborIds("gone"), ["b", "c"], "a missing file still has neighbors")
+    assertEqual(neighborIds("elsewhere"), ["", ""], "not in the list")
 end sub
 
 sub testAnEntrysDetailsAreItsOwnTitlesNeverItsShows()
