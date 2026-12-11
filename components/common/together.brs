@@ -249,6 +249,7 @@ sub togetherOpen(positionMs as dynamic)
         if positionMs = invalid then positionMs = togetherExpected(m.tg, m.tgSince.TotalMilliseconds())
     end if
     if positionMs <> invalid then n.positionMs = positionMs
+    if m.audioTrackId <> invalid then n.audioTrackId = m.audioTrackId
     ' A Watch together plays the default edition.
     if m.edition <> invalid and not togetherMine() then n.editionId = m.edition.id
     m.top.navigate = n

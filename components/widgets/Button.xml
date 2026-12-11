@@ -5,7 +5,7 @@
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <interface>
-        <field id="text" type="string" onChange="draw" />
+        <field id="text" type="string" onChange="draw" alwaysNotify="true" />
         <field id="kind" type="string" value="s" />
         <field id="small" type="boolean" value="false" />
         <field id="icon" type="string" />

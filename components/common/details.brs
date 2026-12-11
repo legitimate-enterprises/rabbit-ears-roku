@@ -60,6 +60,7 @@ end function
 sub play(item as object, positionMs = invalid as dynamic)
     n = { to: "player", item: item }
     if positionMs <> invalid then n.positionMs = positionMs
+    if m.audioTrackId <> invalid then n.audioTrackId = m.audioTrackId
     m.top.navigate = n
 end sub
 

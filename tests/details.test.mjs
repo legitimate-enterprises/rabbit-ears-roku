@@ -1,0 +1,59 @@
+// Each detail page offers its controls, and every one of them draws.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = new URL("..", import.meta.url).pathname;
+const read = (file) => readFileSync(join(root, file), "utf8");
+const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
+
+const details = read("components/views/DetailsView.brs");
+const pages = {
+  movie: body(details, "drawMovie"),
+  episode: body(details, "drawEpisode"),
+  show: body(details, "drawShow"),
+  season: body(read("components/views/SeasonView.brs"), "draw"),
+  video: body(read("components/views/VideoView.brs"), "redraw"),
+};
+
+// A field notifies only when its value changes unless alwaysNotify is
+// set, so a button whose text stays "" would never draw.
+test("an icon-only button draws: Button's text notifies on every set", () => {
+  assert.match(read("components/widgets/Button.xml"), /<field id="text"[^>]*onChange="draw"[^>]*alwaysNotify="true"|<field id="text"[^>]*alwaysNotify="true"[^>]*onChange="draw"/);
+});
+
+test("every detail page has Play, Watched and Favorite", () => {
+  for (const [page, source] of Object.entries(pages)) {
+    assert.match(source, /uiButton\(m\.top, "play"/, page);
+    assert.match(source, /watchedControl\(/, page);
+    assert.match(source, /favoriteControl\(/, page);
+  }
+});
+
+test("a show and a season have Shuffle", () => {
+  for (const page of ["show", "season"]) assert.match(pages[page], /uiButton\(m\.top, "shuffle", "Shuffle"/, page);
+});
+
+test("a movie, an episode and a video have More, holding Start over, Dismiss and Watch together", () => {
+  for (const page of ["movie", "episode", "video"]) assert.match(pages[page], /togetherRow\([^\n]*moreActions\(/, page);
+});
+
+test("a movie offers its editions and audio tracks, an episode its audio tracks", () => {
+  assert.match(pages.movie, /"Edition"/);
+  for (const page of ["movie", "episode"]) assert.match(pages[page], /mediaRows\(\)/, page);
+  assert.match(body(details, "mediaRows"), /\["Audio", /);
+  assert.match(body(details, "facts"), /r\[0\] = "Audio" and m\.audio\.Count\(\) > 1/, "a menu while there is more than one track");
+  assert.match(body(details, "onSelect"), /id = "audio"\s+openAudio\(\)/);
+  assert.match(body(details, "onAudioChosen"), /m\.audioTrackId = m\.audio\[event\.getData\(\)\]\.id/);
+  assert.match(body(details, "onEditionChosen"), /m\.audioTrackId = invalid/, "another edition's file has its own tracks");
+});
+
+test("the chosen audio track is the one the player plays", () => {
+  assert.match(body(read("components/common/details.brs"), "play"), /n\.audioTrackId = m\.audioTrackId/);
+  assert.match(body(read("components/common/together.brs"), "togetherOpen"), /n\.audioTrackId = m\.audioTrackId/);
+});
+
+test("a video's channel opens its page", () => {
+  assert.match(pages.video, /uiPanel\(m\.top, "channel"/);
+});

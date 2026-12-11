@@ -2,6 +2,7 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("stateVersion", "reload")
+    m.audioTrackId = invalid
     m.editionId = invalid
 end sub
 
@@ -39,7 +40,7 @@ end sub
 ' Subtitles and Written by, and rows that would pass bottom.
 function facts(rows as object, x as integer, y as integer, bottom as integer, short as boolean) as integer
     for each r in rows
-        menu = r[0] = "Edition"
+        menu = (r[0] = "Audio" and m.audio.Count() > 1) or r[0] = "Edition"
         h = 46
         if menu then h = 64
         if short and y + h > bottom then exit for
@@ -81,11 +82,21 @@ function genreNames(item as object) as string
     return names.Join(", ")
 end function
 
-' Subtitles listed by language, and the video line with this device's
-' verdict.
+' Audio tracks of the file, Subtitles listed by language, and the video
+' line with this device's verdict.
 function mediaRows() as object
+    m.audio = []
     subs = ""
-    if m.file <> invalid then subs = formatSubtitles(m.file.tracks)
+    audioLabel = ""
+    if m.file <> invalid
+        for each t in m.file.tracks
+            if t.kind = "audio"
+                m.audio.Push(t)
+                if (m.audioTrackId = invalid and audioLabel = "") or t.id = m.audioTrackId then audioLabel = formatAudio(t)
+            end if
+        end for
+        subs = formatSubtitles(m.file.tracks)
+    end if
     verdict = invalid
     tone = "ok"
     if m.d.playability <> invalid
@@ -94,7 +105,7 @@ function mediaRows() as object
     end if
     video = formatVideo(m.file)
     if verdict <> invalid then video = video + " · "
-    return [["Subtitles", subs], ["Video", video, verdict, tone]]
+    return [["Audio", audioLabel], ["Subtitles", subs], ["Video", video, verdict, tone]]
 end function
 
 ' A row of people, label over their photos, names and field, which holds
@@ -168,6 +179,7 @@ sub drawMovie(item as object)
     rows.Append(mediaRows())
     y = facts(rows, x, y, top + 568, extra > 0)
     if m.controls.edition <> invalid then m.layout.Push(["edition"])
+    if m.controls.audio <> invalid then m.layout.Push(["audio"])
     shelved = collectionsRow(item, x, y)
     y = y + shelved
     castY = top + 548
@@ -374,6 +386,7 @@ sub drawEpisode(item as object)
     rows = libraryGuestLines(m.d.credits.cast)
     rows.Append(mediaRows())
     y = facts(rows, x, y, top + 520, extra > 0)
+    if m.controls.audio <> invalid then m.layout.Push(["audio"])
     upY = top + 536
     if y + 16 > upY then upY = y + 16
     if m.d.upNext.Count() > 0
@@ -400,8 +413,17 @@ sub drawEpisode(item as object)
     if m.current = invalid then m.current = "play"
 end sub
 
+sub onAudioChosen(event as object)
+    m.audioTrackId = m.audio[event.getData()].id
+    closeMenu()
+    m.current = "audio"
+    redraw()
+end sub
+
+' The tracks belong to the edition's file, so its audio choice goes.
 sub onEditionChosen(event as object)
     m.editionId = m.d.item.editions[event.getData()].id
+    m.audioTrackId = invalid
     closeMenu()
     m.current = "edition"
     redraw()
@@ -412,6 +434,20 @@ sub closeMenu()
     m.top.removeChild(m.menu)
     m.menu = invalid
     uiFocus(m.current)
+end sub
+
+sub openAudio()
+    options = []
+    for each t in m.audio
+        options.Push({ label: formatAudio(t), checked: t.id = m.audioTrackId or (m.audioTrackId = invalid and options.Count() = 0), disabled: false })
+    end for
+    m.menu = m.top.CreateChild("OptionMenu")
+    m.menu.heading = "Audio"
+    m.menu.options = options
+    m.menu.translation = [(1920 - 660) \ 2, 200]
+    m.menu.observeFieldScoped("chosen", "onAudioChosen")
+    m.menu.observeFieldScoped("cancelled", "closeMenu")
+    m.menu.setFocus(true)
 end sub
 
 sub openEdition()
@@ -446,6 +482,8 @@ sub onSelect(id as string)
         else
             markWatched(item, libraryStateStatus(m.d.state) <> "WATCHED")
         end if
+    else if id = "audio"
+        openAudio()
     else if id = "edition"
         openEdition()
     else if id = "previous" or id = "next"
