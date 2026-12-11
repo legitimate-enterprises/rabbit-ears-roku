@@ -6,6 +6,11 @@ sub init()
     m.editionId = invalid
 end sub
 
+' Leaves this TV's Watch together when the router drops or covers the view.
+function leaveTogether() as dynamic
+    return togetherHeld()
+end function
+
 sub draw()
     item = m.d.item
     m.file = m.d.file

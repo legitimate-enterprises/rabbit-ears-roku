@@ -131,3 +131,20 @@ test("no join window or countdown is left", () => {
     }
   }
 });
+
+test("a details view leaves its Watch together when the router drops it or pushes another details over it", () => {
+  const helper = body(details, "togetherHeld");
+  assert.match(helper, /if not togetherMine\(\) then return invalid/);
+  assert.match(helper, /n = \{ leaveTogether: m\.tg\.id, leaveScope: "self" \}/);
+  // An answer already in flight must not bring the Watch together back.
+  assert.match(helper, /m\.tg = invalid\s+m\.tgAsk = "left"/);
+  for (const view of ["DetailsView", "VideoView"]) {
+    assert.match(read(`../components/views/${view}.xml`), /<function name="leaveTogether" \/>/, view);
+    assert.match(body(read(`../components/views/${view}.brs`), "leaveTogether"), /return togetherHeld\(\)/, view);
+  }
+  assert.match(body(scene, "drop"), /leaveBehind\(v\)/);
+  assert.match(body(scene, "leaveBehind"), /held = v\.callFunc\("leaveTogether"\)\s+if held <> invalid then release\(held\)/);
+  // The player a details view opens follows the Watch together, so it stays.
+  assert.match(body(scene, "onNavigate"), /n\.to = "details"[\s\S]*leaveBehind\(m\.stack\.Peek\(\)\)[\s\S]*push\(n\.to, n\)/);
+  assert.doesNotMatch(body(scene, "onNavigate"), /n\.to = "player"[^\n]*leaveBehind/);
+});

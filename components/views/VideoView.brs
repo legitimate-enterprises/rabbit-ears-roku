@@ -14,6 +14,11 @@ sub onStateVersion()
     if uiDetached() then m.global.unobserveFieldScoped("stateVersion") else load()
 end sub
 
+' Leaves this TV's Watch together when the router drops or covers the view.
+function leaveTogether() as dynamic
+    return togetherHeld()
+end function
+
 sub load()
     netLoad("video", { videoId: m.top.params.video.id, profileId: m.global.profileId }, "onVideo")
 end sub

@@ -452,6 +452,8 @@ sub onNavigate(event as object)
     else if n.to = "details" or n.to = "player"
         ' A replacing view takes the asking one's place, so Back skips it.
         if n.replace <> invalid and n.replace then pop()
+        ' A details page covered by another one leaves its Watch together; a player follows it.
+        if n.to = "details" and m.stack.Count() > 0 then leaveBehind(m.stack.Peek())
         push(n.to, n)
     else if n.to = "WhoView"
         pick({})
@@ -523,7 +525,14 @@ sub drop(v as object)
     v.unobserveFieldScoped("navigate")
     held = v.callFunc("close")
     if held <> invalid then release(held)
+    leaveBehind(v)
     m.screens.removeChild(v)
+end sub
+
+' A view with a leaveTogether function names the Watch together it is in.
+sub leaveBehind(v as object)
+    held = v.callFunc("leaveTogether")
+    if held <> invalid then release(held)
 end sub
 
 sub root(name as string, params as object)

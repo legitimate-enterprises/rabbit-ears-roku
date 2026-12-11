@@ -38,6 +38,17 @@ sub togetherHeard()
     end if
 end sub
 
+' What the router leaves for a view it drops or covers: this TV's Watch
+' together, once. The view forgets it, and an answer already in flight is
+' ignored, so it does not reappear.
+function togetherHeld() as dynamic
+    if not togetherMine() then return invalid
+    n = { leaveTogether: m.tg.id, leaveScope: "self" }
+    m.tg = invalid
+    m.tgAsk = "left"
+    return n
+end function
+
 function togetherMine() as boolean
     return m.tg <> invalid and togetherMember(m.tg, m.global.profileId) <> invalid
 end function
