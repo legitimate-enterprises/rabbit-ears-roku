@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-11",
+    "changes": [
+      "Movie, episode and YouTube video pages show the next and the previous title as cards, in place of the Previous and Next buttons.",
+      "Details beside Resume on Home opens the episode's own page, not its show's."
+    ]
+  },
+  {
     "date": "2026-12-10",
     "changes": [
       "Artwork from a server on your network is kept between launches, so Home fills in faster.",
