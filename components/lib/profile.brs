@@ -1,9 +1,13 @@
 ' The profile menu on the browse bar and PreferencesView's settings.
 
-' The profile menu's entries; Preferences is an adult's only.
-function profileMenu(adult as boolean) as object
-    if adult then return ["Switch profile", "Preferences", "Sign out"]
-    return ["Switch profile", "Sign out"]
+' The profile menu's entries.
+function profileMenu() as object
+    return ["Switch profile", "Preferences", "Sign out"]
+end function
+
+' Whether the profile plays what's up next on its own: on unless it says off.
+function profileAutoplay(p as object) as boolean
+    return p.autoplay = invalid or p.autoplay
 end function
 
 ' The profile the browse bar and Preferences are for: the active one, else
@@ -17,8 +21,8 @@ end function
 
 ' Preferences' sections as OptionMenu rows, each saying what it is set to,
 ' then Household with its name while the device has one, then What's new
-' with the installed version. p is { hides, skips { forward, back } in
-' seconds, remember { remember, skipPin }, homeRows, version, household,
+' with the installed version; a kid's is Playback alone. p is { kid,
+' autoplay, hides, skips { forward, back } in seconds, remember { remember, skipPin }, homeRows, version, household,
 ' profiles }: the profile's settings, this device's, the app's, and
 ' Me.household with Me.profiles.
 function profileSections(p as object) as object
@@ -26,9 +30,11 @@ function profileSections(p as object) as object
     if p.hides then kids = "Kids' content hidden"
     remember = "Remember profile off"
     if p.remember.remember then remember = "Remember profile on"
+    playback = { label: "Playback", detail: p.skips.forward.ToStr() + " s ahead, " + p.skips.back.ToStr() + " s back", more: true, checked: false, disabled: false }
+    if p.kid then return [playback]
     rows = [
         { label: "Browsing", detail: kids, more: true, checked: false, disabled: false }
-        { label: "Playback", detail: p.skips.forward.ToStr() + " s ahead, " + p.skips.back.ToStr() + " s back", more: true, checked: false, disabled: false }
+        playback
         { label: "This Roku", detail: remember, more: true, checked: false, disabled: false }
     ]
     if p.household <> invalid then rows.Push({ label: "Household", detail: p.household.name, more: true, checked: false, disabled: false })
@@ -48,6 +54,7 @@ function profilePreferences(section as string, p as object, errors = {} as objec
         rows.Append(profileHomeRows(p.homeRows, errors))
     else if section = "Playback"
         rows = [
+            { key: "autoplay", label: "Autoplay", detail: "Plays what's up next 10 seconds after a title ends.", box: p.autoplay, checked: false, disabled: false }
             { key: "skipForwardSeconds", label: "Skip forward", detail: "How far a click right on the remote jumps.", verdict: p.skips.forward.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
             { key: "skipBackSeconds", label: "Skip back", detail: "How far a click left or Instant Replay jumps.", verdict: p.skips.back.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
         ]

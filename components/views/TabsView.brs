@@ -163,7 +163,7 @@ end sub
 ' The profile menu, focused on entry start, else the first.
 sub openProfile(start = -1 as integer)
     options = []
-    for each label in profileMenu(m.profile.kind = "adult")
+    for each label in profileMenu()
         options.Push({ label: label, checked: false, disabled: false })
     end for
     showMenu(m.profile.name, options, start)

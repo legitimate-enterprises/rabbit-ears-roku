@@ -48,7 +48,7 @@ sub draw()
     m.profile = profileActive(m.global.me, m.global.profileId)
     homeRows = m.profile.homeRows
     if homeRows = invalid then homeRows = []
-    m.p = { hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
+    m.p = { kid: m.profile.kind = "kid", autoplay: profileAutoplay(m.profile), hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
     sections = profileSections(m.p)
     crumbs = ["Preferences"]
     if m.level = 0
@@ -179,6 +179,11 @@ sub onLeftChosen(event as object)
         body = {}
         body.AddReplace("hideKidsContent", m.hide)
         netCall("setProfilePreferences", { profileId: m.profile.id }, {}, body, "onHideSaved")
+    else if row.key = "autoplay"
+        m.auto = not m.p.autoplay
+        body = {}
+        body.AddReplace("autoplay", m.auto)
+        netCall("setProfilePreferences", { profileId: m.profile.id }, {}, body, "onAutoplaySaved")
     else if row.key = "remember" or row.key = "skipPin"
         s = m.p.remember
         if row.key = "remember" then s.remember = not s.remember else s.skipPin = not s.skipPin
@@ -224,6 +229,23 @@ sub onHideSaved(event as object)
     end for
     m.global.me = who
     m.global.hideVersion = m.global.hideVersion + 1
+end sub
+
+' The profile keeps Autoplay, which the Up Next card reads; a failed save
+' leaves the box as it was and says why under it.
+sub onAutoplaySaved(event as object)
+    r = event.getData()
+    m.errors.Delete("Autoplay")
+    if r.ok
+        who = m.global.me
+        for each p in who.profiles
+            if p.id = m.profile.id then p.AddReplace("autoplay", m.auto)
+        end for
+        m.global.me = who
+    else
+        m.errors["Autoplay"] = r.message
+    end if
+    draw()
 end sub
 
 ' The profile keeps the amount, which the player reads, and the list checks

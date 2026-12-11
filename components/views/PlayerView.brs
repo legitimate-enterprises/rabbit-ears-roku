@@ -701,10 +701,7 @@ sub offerUpNext(n as dynamic)
         return
     end if
     m.upNext = n
-    m.autoplay = true
-    for each p in m.global.me.profiles
-        if p.id = m.global.profileId and p.autoplay <> invalid and p.autoplay = false then m.autoplay = false
-    end for
+    m.autoplay = profileAutoplay(profileActive(m.global.me, m.global.profileId))
     m.overlay.visible = false
     m.hide.control = "stop"
     m.countdown = timer(1, true, "onCountdown")
