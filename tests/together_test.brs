@@ -167,6 +167,26 @@ sub testAPausedStateSeeksThenHoldsUntilTheSeekPlays()
     assertEqual(togetherFollow(paused, 5000, 0, true, 50000), { "play": false, "pause": false, "seekMs": 60000, "waitMs": 0, "hold": true }, "paused here")
 end sub
 
+sub testATranscodeAllowsThreeSecondsOfDriftEitherWay()
+    w = together("joined", [helga(), joan()], true, 60000)
+    transcode = { entry: { verdict: "video_transcode" } }
+    assertEqual(togetherAllowance(transcode), 3000)
+    assertEqual(togetherAllowance({ entry: { verdict: "audio_transcode" } }), 3000)
+    assertEqual(togetherAllowance({ entry: { verdict: "remux" } }), 500)
+    assertEqual(togetherAllowance({ entry: { verdict: "direct_play" } }), 500)
+    assertEqual(togetherAllowance({}), 500, "unknown")
+    assertEqual(togetherAllowance(invalid), 500, "no stream")
+    allow = togetherAllowance(transcode)
+    assertEqual(togetherFollow(w, 0, 0, false, 58000, allow).seekMs, -1, "2 s behind stays")
+    assertEqual(togetherFollow(w, 0, 0, false, 62000, allow).seekMs, -1, "2 s ahead stays")
+    assertEqual(togetherFollow(w, 0, 0, false, 56000, allow).seekMs, 60000, "4 s behind seeks")
+    assertEqual(togetherFollow(w, 0, 0, false, 64000, allow).seekMs, 60000, "4 s ahead seeks")
+    assertEqual(togetherFollow(w, 0, 0, false, 58000, togetherAllowance({ entry: { verdict: "direct_play" } })).seekMs, 60000, "direct play past 0.5 s seeks")
+    assertTrue(not togetherLocal(w, 0, 0, false, 57500, allow), "a transcode 2.5 s behind is not a seek")
+    assertTrue(togetherLocal(w, 0, 0, false, 56000, allow), "4 s behind is a seek")
+    assertTrue(togetherLocal(w, 0, 0, false, 57500), "direct play keeps 2 s")
+end sub
+
 sub testOnlyALocalChangeIsSent()
     w = together("joined", [helga(), joan()], true, 60000)
     assertTrue(not togetherLocal(w, 0, 0, false, 61500), "following the shared state")

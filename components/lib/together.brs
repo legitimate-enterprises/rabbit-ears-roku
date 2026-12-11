@@ -158,12 +158,23 @@ function togetherExpected(w as object, sinceMs as integer, oneWayMs = 0 as dynam
     return w.effectivePositionMs
 end function
 
+' How far off the shared position a player may drift before it seeks:
+' every seek on a transcoded stream flushes its buffer and may restart
+' the server's encoder, so a transcode is left wider than a file read
+' as is.
+function togetherAllowance(stream as dynamic) as integer
+    if type(stream) = "roAssociativeArray" and type(stream.entry) = "roAssociativeArray"
+        if stream.entry.verdict = "video_transcode" or stream.entry.verdict = "audio_transcode" then return 3000
+    end if
+    return 500
+end function
+
 ' What a member's player does to follow the shared state: wait waitMs for
 ' a change still ahead, else play or pause to match it and seek to seekMs
-' (else -1) when more than half a second off. A seek plays even a paused
+' (else -1) when more than allowMs off. A seek plays even a paused
 ' Video node, so a seek into a paused state is a hold, a pause once the
 ' seek plays, in place of the pause.
-function togetherFollow(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer) as object
+function togetherFollow(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer, allowMs = 500 as integer) as object
     ' Quoted keys and AddReplace keep their case; unquoted or dot-assigned ones lowercase.
     r = { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false }
     if w.status = "ended" then return r
@@ -175,7 +186,7 @@ function togetherFollow(w as object, sinceMs as integer, oneWayMs as dynamic, pa
     r.play = w.playing and paused
     r.pause = not w.playing and not paused
     expected = togetherExpected(w, sinceMs, oneWayMs)
-    if Abs(atMs - expected) <= 500 then return r
+    if Abs(atMs - expected) <= allowMs then return r
     r.AddReplace("seekMs", expected)
     r.hold = not w.playing
     r.pause = false
@@ -184,10 +195,13 @@ end function
 
 ' Whether the viewer's own play, pause or seek is sent; a player that only
 ' follows the shared state, or meets a change still ahead, sends nothing.
-' Nearer than 2 seconds is the player catching up, not a seek.
-function togetherLocal(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer) as boolean
+' Nearer than 2 seconds, or than the drift allowance in force if wider, is
+' the player catching up, not a seek.
+function togetherLocal(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer, allowMs = 500 as integer) as boolean
     if w.status = "ended" or togetherDue(w, sinceMs, oneWayMs) > 0 then return false
-    return w.playing = paused or Abs(atMs - togetherExpected(w, sinceMs, oneWayMs)) > 2000
+    seekMs = 2000
+    if allowMs > seekMs then seekMs = allowMs
+    return w.playing = paused or Abs(atMs - togetherExpected(w, sinceMs, oneWayMs)) > seekMs
 end function
 
 ' Helga paused, while another member's pause holds.

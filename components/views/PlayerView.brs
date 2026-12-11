@@ -1292,7 +1292,7 @@ end sub
 ' nothing.
 sub syncLocal(playing as boolean, atMs as integer)
     if m.tg = invalid then return
-    if not togetherLocal(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, not playing, atMs) then return
+    if not togetherLocal(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, not playing, atMs, togetherAllowance(m.stream)) then return
     syncAsk("setWatchTogetherState", { "playing": playing, "positionMs": atMs })
 end sub
 
@@ -1330,7 +1330,7 @@ end sub
 sub syncFollow()
     state = m.video.state
     if m.scrub <> invalid then return
-    f = togetherFollow(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, playerPaused(state, m.hold), nowMs())
+    f = togetherFollow(m.tg, m.tgSince.TotalMilliseconds(), m.tgOneWay, playerPaused(state, m.hold), nowMs(), togetherAllowance(m.stream))
     if f.waitMs > 0
         m.tgDue.control = "stop"
         m.tgDue.duration = f.waitMs / 1000
