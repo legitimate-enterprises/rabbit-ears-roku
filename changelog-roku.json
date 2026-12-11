@@ -2,7 +2,9 @@
   {
     "date": "2026-12-10",
     "changes": [
-      "Artwork from a server on your network is kept between launches, so Home fills in faster."
+      "Artwork from a server on your network is kept between launches, so Home fills in faster.",
+      "Detail pages show their Watched, Favorite and More buttons again, and a movie or episode with several audio tracks has its Audio menu back.",
+      "Kids have Preferences, with Playback alone, and Playback has an Autoplay switch for what's up next."
     ]
   },
   {
