@@ -499,6 +499,15 @@ sub testNoNeighborsWithoutThem()
     assertEqual(libraryNeighbors(apiResult(200, "{""collections"":[]}").data), [], "neither")
 end sub
 
+sub testAnEntrysDetailsAreItsOwnTitlesNeverItsShows()
+    episode = { item: { id: 40, kind: "episode" }, state: invalid, show: { id: 4, kind: "show" }, video: false }
+    assertEqual(libraryDetailsRoute(episode), { to: "details", item: episode.item })
+    movie = { item: { id: 11, kind: "movie" }, state: invalid, show: invalid, video: false }
+    assertEqual(libraryDetailsRoute(movie), { to: "details", item: movie.item })
+    clip = { item: { id: "v1" }, state: invalid, show: invalid, video: true }
+    assertEqual(libraryDetailsRoute(clip), { to: "details", view: "VideoView", video: clip.item })
+end sub
+
 sub testAWashBrightensEachColorAndGlowsColorTwoLastFromTheBottomCenter()
     wash = libraryWash(["#1F6B45", "#B3263E", "#E0B252"], { strength: 200, brightness: 15, sharpness: 0, reach: 100 })
     assertEqual(washGlows(wash), [["0x418161FF", 480, 1536, 0, 0, "glow0.png"], ["0xE5BE6CFF", 480, 1536, 1920, 0, "glow0.png"], ["0xBE475BFF", 600, 1536, 960, 1080, "glow0.png"]])

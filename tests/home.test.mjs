@@ -11,6 +11,11 @@ test("Home is one getHome request with the device's date", () => {
   assert.doesNotMatch(read("../components/tasks/ApiTask.brs"), /loadHome/);
 });
 
+test("the hero's Details sits beside Resume and opens the entry's own page", () => {
+  assert.match(body(view, "onHome"), /m\.layout = \[\["resume", "details"\]\]/);
+  assert.match(body(view, "onKeyEvent"), /m\.current = "details"\s+m\.top\.navigate = libraryDetailsRoute\(m\.model\.hero\)/);
+});
+
 test("a failed getHome shows the load error, and Home with no row says so", () => {
   const drawn = body(view, "onHome");
   assert.match(drawn, /if not r\.ok\s+uiLabel\(m\.top, "Couldn't load Home: " \+ r\.message[\s\S]*?return\s+end if\s+m\.model = libraryHome\(r\.data\)\s+if libraryHomeEmpty\(m\.model\)\s+uiLabel\(m\.top, "Nothing here yet\."/);

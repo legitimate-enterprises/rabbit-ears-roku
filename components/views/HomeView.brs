@@ -118,8 +118,7 @@ sub onHome(event as object)
     if hero <> invalid
         m.heroItem = hero.item
         m.heroEditionId = hero.state.editionId
-        m.heroDetails = hero.item
-        m.heroVideo = hero.video
+        artItem = hero.item
         if hero.video
             title = hero.item.title
             artKind = "poster"
@@ -128,10 +127,10 @@ sub onHome(event as object)
             artKind = "backdrop"
         end if
         if hero.show <> invalid
-            m.heroDetails = hero.show
+            artItem = hero.show
             title = itemTitle(hero.show)
         end if
-        uiArtPoster(m.top, 1920, 600, uiArtUrl(m.heroDetails, artKind))
+        uiArtPoster(m.top, 1920, 600, uiArtUrl(artItem, artKind))
         uiImage(m.top, "fade.png", 0, 0, 1920, 600)
         uiLabel(m.top, "Continue watching", 24, true, "accent", 96, 190)
         uiLabel(m.top, title, 76, true, "text", 96, 220, 1500)
@@ -228,7 +227,7 @@ sub onPick(event as object)
     else if row.tiles = "video"
         m.top.navigate = { to: "details", view: "VideoView", video: e }
     else if row.tiles = "progress"
-        if e.video then m.top.navigate = { to: "details", view: "VideoView", video: e.item } else m.top.navigate = { to: "details", item: e.item }
+        m.top.navigate = libraryDetailsRoute(e)
     else
         m.top.navigate = { to: "details", item: e }
     end if
@@ -277,12 +276,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.top.navigate = { to: "player", item: m.heroItem, editionId: m.heroEditionId }
         return true
     end if
-    if key = "OK" and m.current = "details" and m.heroVideo
-        m.top.navigate = { to: "details", view: "VideoView", video: m.heroDetails }
-        return true
-    end if
     if key = "OK" and m.current = "details"
-        m.top.navigate = { to: "details", item: m.heroDetails }
+        m.top.navigate = libraryDetailsRoute(m.model.hero)
         return true
     end if
     return uiArrow(key)

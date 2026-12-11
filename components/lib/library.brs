@@ -732,6 +732,13 @@ function libraryNextUpRoute(e as object) as object
     return { to: "player", item: e.item, editionId: editionId }
 end function
 
+' The details page of a progress entry's own title: an episode's, never its
+' show's.
+function libraryDetailsRoute(e as object) as object
+    if e.video then return { to: "details", view: "VideoView", video: e.item }
+    return { to: "details", item: e.item }
+end function
+
 ' Whether Shuffle is offered for items: one of them has a file.
 function libraryShuffles(items as object) as boolean
     for each item in items
