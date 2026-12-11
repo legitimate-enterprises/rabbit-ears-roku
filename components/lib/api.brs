@@ -73,6 +73,7 @@ function apiOperations() as object
         leaveWatchTogether: ["DELETE", "/watch-together/{watchTogetherId}"]
         joinWatchTogether: ["POST", "/watch-together/{watchTogetherId}/join"]
         setWatchTogetherState: ["PUT", "/watch-together/{watchTogetherId}/state"]
+        reportWatchTogetherReadiness: ["PUT", "/watch-together/{watchTogetherId}/readiness"]
         listStations: ["GET", "/stations"]
         getStation: ["GET", "/stations/{stationId}"]
         startStationPlayback: ["POST", "/stations/{stationId}/playback"]
@@ -222,7 +223,7 @@ function apiNames() as object
         "setupFromHere", "shownAudience"
         "bitrateBps", "clientIp", "deviceAccountId", "deviceModel", "endMessage", "endReason", "endedById", "endedByName"
         "measuredBitrateBps", "pauseChangedAt", "rungBitrateBps", "serverId", "showTitle", "stationName", "telemetryAt"
-        "videoCodec", "videoHeight", "videoWidth"
+        "videoCodec", "videoHeight", "videoWidth", "driftMs", "holdId"
         "friendsSince", "serverKey", "spkiSha256"
     ]
     for each name in names
