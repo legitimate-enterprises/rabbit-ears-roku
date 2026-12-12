@@ -52,3 +52,12 @@ test("queueApiVersion() is the spec's info.version", () => {
   assert.ok(queued, "found no queueApiVersion()");
   assert.equal(queued[1], version[1]);
 });
+
+// The station reads that name an owner only to those who see them replace
+// the unversioned ones.
+test("stations and Home are read through the V3 operations", () => {
+  const client = read("../components/lib/api.brs");
+  for (const op of ["listStationsV3", "getStationV3", "getHomeV3"]) assert.match(client, new RegExp(`\\b${op}: \\["GET"`));
+  const used = ["components/tasks/ApiTask.brs", "components/views/GridView.brs", "components/views/HomeView.brs"].map((p) => read(`../${p}`)).join("\n");
+  assert.doesNotMatch(used, /"(listStations|getStation|getHome)"/);
+});

@@ -214,8 +214,8 @@ sub testTrackBodyKeepsTheAudioTrackTheViewerChose()
 end sub
 
 sub testStationRequests()
-    assertEqual(apiRequest("listStations", {}, { kind: "movies", limit: 200, offset: 0 }).path, "/api/v2/stations?kind=movies&limit=200&offset=0")
-    assertEqual(apiRequest("getStation", { stationId: 4 }).path, "/api/v2/stations/4")
+    assertEqual(apiRequest("listStationsV3", {}, { kind: "movies", limit: 200, offset: 0 }).path, "/api/v2/v3/stations?kind=movies&limit=200&offset=0")
+    assertEqual(apiRequest("getStationV3", { stationId: 4 }).path, "/api/v2/v3/stations/4")
     r = apiRequest("startStationPlayback", { stationId: 4 }, {}, apiStationBody({}, { decoder: {} }))
     assertEqual([r.method, r.path], ["POST", "/api/v2/stations/4/playback"])
 end sub

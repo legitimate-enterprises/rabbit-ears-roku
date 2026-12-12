@@ -184,7 +184,7 @@ sub testOnlyTheServersSuccessfulJsonReadsAreKept()
     assertEqual(cacheList(ctx), [20])
     assertEqual(cacheTimesAsked(), 3, "an error and another's page are not kept")
 
-    paths = { getMe: "/api/v2/me", listEvents: "/api/v2/events", getWatchState: "/api/v2/profiles/1/watch-state/20", getPlaybackSession: "/api/v2/playback/sessions/7", listStations: "/api/v2/stations", getHome: "/api/v2/profiles/1/home?date=2026-12-05", getHealth: "/api/v2/health" }
+    paths = { getMe: "/api/v2/me", listEvents: "/api/v2/events", getWatchState: "/api/v2/profiles/1/watch-state/20", getPlaybackSession: "/api/v2/playback/sessions/7", listStationsV3: "/api/v2/v3/stations", getStationV3: "/api/v2/v3/stations/4", getHomeV3: "/api/v2/v3/profiles/1/home?date=2026-12-05", getHealth: "/api/v2/health" }
     for each op in paths
         cacheServes(paths[op], "{}")
         cacheGet(ctx, op, { method: "GET", path: paths[op] })

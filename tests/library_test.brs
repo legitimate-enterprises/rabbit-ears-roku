@@ -160,7 +160,7 @@ sub testAnOccasionRowIsTitledByItsHeadlineElseItsNameAndOpensItsOccasion()
 end sub
 
 sub testGetHomeAsksForTheDeviceDate()
-    assertEqual(apiRequest("getHome", { profileId: uid(3) }, { date: "2026-12-05" }).path, "/api/v2/profiles/" + uid(3) + "/home?date=2026-12-05")
+    assertEqual(apiRequest("getHomeV3", { profileId: uid(3) }, { date: "2026-12-05" }).path, "/api/v2/v3/profiles/" + uid(3) + "/home?date=2026-12-05")
 end sub
 
 sub testSortByTitle()
