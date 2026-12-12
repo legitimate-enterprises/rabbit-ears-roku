@@ -16,7 +16,7 @@ sub onVersion(event as object)
 end sub
 
 sub load()
-    netCall("getHomeV3", { profileId: m.global.profileId }, { date: formatToday() }, invalid, "onHome")
+    netCall("getHome", { profileId: m.global.profileId }, { date: formatToday() }, invalid, "onHome")
 end sub
 
 ' One ContentNode per tile, as TileItem draws it.

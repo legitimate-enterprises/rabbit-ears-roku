@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Rabbit Ears API
-  version: 0.48.0
+  version: 0.49.0
   description: |
     REST API of the Rabbit Ears media server. This document's version is the
     server's. A breaking change takes a new path; additive changes bump the
@@ -1243,12 +1243,13 @@ paths:
     put:
       operationId: setProfilePreferences
       tags: [profiles]
-      summary: Sets a profile's color, autoplay, skip amounts and Home rows, and the active adult's own hideKidsContent.
+      summary: Sets a profile's color, autoplay, skip amounts, Home rows and languages, and the active adult's own hideKidsContent.
       description: >-
         The active adult sets their own color, autoplay, skip amounts, Home
-        rows and hideKidsContent, and the color, autoplay, skip amounts and
-        Home rows of any kid of the household. An active kid sets their own
-        autoplay, skip amounts and Home rows only. Another adult's profile, a kid's
+        rows, languages and hideKidsContent, and the color, autoplay, skip
+        amounts, Home rows and languages of any kid of the household. An
+        active kid sets their own autoplay, skip amounts, Home rows and
+        languages only. Another adult's profile, a kid's
         hideKidsContent, and anything else while a kid is active answer
         403.
       x-replayable: true
@@ -2364,6 +2365,19 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "501": { $ref: "#/components/responses/NotImplemented" }
 
+  /track-languages:
+    get:
+      operationId: listTrackLanguages
+      tags: [items]
+      summary: The languages of the library's audio and subtitle tracks, for a profile's language pickers.
+      responses:
+        "200":
+          description: Languages.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackLanguages" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
   /genres:
     get:
       operationId: listGenres
@@ -2633,8 +2647,6 @@ paths:
     get:
       operationId: getHome
       tags: [profiles]
-      deprecated: true
-      x-deprecated-reason: Use getHomeV3, which names a station's owner only to those who see them.
       summary: The profile's Home rows, in the order Home shows them.
       description: |
         Every row is one HomeRowKind. continue_watching is first; the rest
@@ -3052,7 +3064,9 @@ paths:
         the display shows, then HDR the display keeps, then the least
         picture beyond the display, then the higher bitrate. A copy holding
         audioTrackId or subtitleTrackId is taken outright. The session's
-        mediaFileId names the file picked. An editionId of another item
+        mediaFileId names the file picked. A track the request leaves out
+        is picked by the playing profile's audioLanguage and
+        subtitleLanguage, as Account describes. An editionId of another item
         answers 404; an edition without files answers 409.
 
         Only files on disk when the call is made are picked from, whatever
@@ -5915,8 +5929,6 @@ paths:
     get:
       operationId: listStations
       tags: [stations]
-      deprecated: true
-      x-deprecated-reason: Use listStationsV3, which names a station's owner only to those who see them.
       summary: The stations the active profile may see, by name, each with what is on.
       description: |
         A station is continuous programming, in the manner of a broadcast
@@ -5981,8 +5993,6 @@ paths:
     get:
       operationId: getStation
       tags: [stations]
-      deprecated: true
-      x-deprecated-reason: Use getStationV3, which names a station's owner only to those who see them.
       description: A station listStations would not list is not found.
       responses:
         "200":
@@ -6032,78 +6042,6 @@ paths:
       x-replayable: true
       responses:
         "204": { description: Deleted. A session tuned in plays on to the end of its program. }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
-  /v3/stations:
-    get:
-      operationId: listStationsV3
-      tags: [stations]
-      summary: The stations the active profile may see, by name, each with what is on.
-      description: |
-        As listStations, each a StationV3. A breaking change to an
-        operation takes its path under /v3; the operation it replaces
-        stays, deprecated.
-      parameters:
-        - name: kind
-          in: query
-          schema: { $ref: "#/components/schemas/PlaylistKind" }
-        - $ref: "#/components/parameters/Limit"
-        - $ref: "#/components/parameters/Offset"
-      responses:
-        "200":
-          description: Stations.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/StationPageV3" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
-  /v3/stations/{stationId}:
-    parameters:
-      - $ref: "#/components/parameters/StationId"
-    get:
-      operationId: getStationV3
-      tags: [stations]
-      description: As getStation, as a StationV3. A station listStationsV3 would not list is not found.
-      responses:
-        "200":
-          description: Station.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/StationV3" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
-  /v3/profiles/{profileId}/home:
-    parameters:
-      - $ref: "#/components/parameters/ProfileId"
-    get:
-      operationId: getHomeV3
-      tags: [profiles]
-      summary: The profile's Home rows, in the order Home shows them.
-      description: As getHome, each station a StationV3.
-      parameters:
-        - name: date
-          in: query
-          required: true
-          description: The calendar day where the client is, which decides the occasions.
-          schema: { type: string, format: date }
-        - name: rows
-          in: query
-          description: Only rows of these kinds, as getHome takes them.
-          schema:
-            type: array
-            maxItems: 16
-            items: { $ref: "#/components/schemas/HomeRowKind" }
-      responses:
-        "200":
-          description: Home.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/HomeV3" }
-        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -6498,7 +6436,8 @@ paths:
       description: |
         The item is a movie, episode, song or YouTube video the profile may
         see; its file is decided as resolveDownloads decides it, with
-        audioTrackId or else the default audio track. The file itself is
+        audioTrackId or else the profile's audioLanguage, as Account
+        describes. The file itself is
         ready at once. A conversion is queued: the client polls getDownload
         every few seconds until status is ready, then fetches url, or
         fetches the file with wait=1 at once, as Download describes. Asked
@@ -6543,10 +6482,13 @@ paths:
       tags: [downloads]
       summary: Claims many titles' files for the profile on this device, in order.
       description: |
-        Claims each title as createDownload claims it, at the one quality
-        and snapshot given, in request order, so the conversions they need
-        queue in that order for this device. A title already claimed
-        answers the same download, in its place in the queue.
+        Claims each title as createDownload claims it, at its own quality
+        and the one snapshot given, in request order, so the conversions
+        they need queue in that order for this device. A title already
+        claimed answers the same download, in its place in the queue.
+
+        Either every title carries a quality, or the deprecated batch
+        quality gives every title's; any other mix answers 400.
 
         Each title answers on its own, in request order: download, or error
         with the code and message createDownload would answer: not_found
@@ -6771,10 +6713,10 @@ paths:
         than the deletions the server keeps (90 days) or newer than the
         server's version, as after a restore; when a change after
         `since` altered which rows the household's replica holds, such as a
-        membership, friendship, share, profile offer, a profile made,
-        revoked, joining or changing kind, a station made,
-        deleted or changing visibility, owner or playlist, or a device moving
-        household, or when the server was upgraded; and, on a
+        membership (a profile joining or leaving a household, as by accepting
+        a profile offer), a share made or ended, an account's email changing,
+        a station made, deleted or changing visibility, owner or playlist, or
+        a device moving household, or when the server was upgraded; and, on a
         first page, when more rows changed since `since` than half the
         replica holds.
 
@@ -6845,15 +6787,12 @@ paths:
         other households' household rows hold only the household's own
         profiles and accounts some pair names, so a client that never reads
         account_visible holds no one a profile of its household may not see,
-        though it may show one profile another's friend. Only a snapshot
-        carries account_visible; getSyncChanges never sends its rows or
-        tombstones. Every change to who a profile may see (a friendship,
-        membership, request or offer made or ended, a profile made, revoked,
-        joining, changing kind, moving household or changing email) makes
-        getSyncChanges answer `snapshot`. Deleting an account does not: its
-        pairs stay until the next snapshot, naming an account the replica no
-        longer holds, which every read joining account_visible to account or
-        account_card leaves out.
+        though it may show one profile another's friend. getSyncChanges
+        carries account_visible's rows and tombstones as any other table's:
+        a pair made or ended by a friendship, request or offer made or ended,
+        or by a profile made, revoked, joining, changing kind or deleted,
+        reaches the household as a diff, with the cards, friend cards,
+        friendships and households the pair brings or takes away.
 
         A station's `owner_id` and `owner_household_id`, its owner and the
         owner's household, and a playlist's `owner_id`, its owner, are NULL
@@ -7709,6 +7648,33 @@ components:
             on, in getHome's default order; a new profile has every one on
             in that order. Set with setProfilePreferences.
           items: { $ref: "#/components/schemas/HomeRowSetting" }
+        audioLanguage:
+          $ref: "#/components/schemas/LanguageCode"
+          description: >-
+            The profile's default audio language; absent while blank, as for
+            a new profile. Set with setProfilePreferences. A client that
+            chooses the audio track itself, as for direct play, plays the
+            first audio track in this language, compared ignoring case, when
+            the file has one, else the file's default audio track; blank,
+            the file's default. startPlayback, startStationPlayback, createDownload
+            and resolveDownloads pick so when the request names no audio
+            track.
+        subtitleLanguage:
+          $ref: "#/components/schemas/LanguageCode"
+          description: >-
+            The profile's default subtitle language; absent while blank, as
+            for a new profile. Set with setProfilePreferences. A client that
+            chooses subtitles itself, with it set: when the audio played is
+            in another language, turns on the first subtitle track in this
+            language that is not forced; when the audio is in this language,
+            or its language is absent or und, turns on the first forced track
+            in this language; and otherwise, or when there is no such track,
+            leaves subtitles off. Languages compare ignoring case. Blank, it
+            turns on only a forced track, one in the audio's language first.
+            startPlayback and startStationPlayback pick so when the request names no
+            subtitle track, and createDownload and resolveDownloads so for a
+            bitmap track to burn in. selectPlaybackTracks does not: there, no
+            subtitleTrackId leaves only a forced track.
         revokedAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
         modifiedAt: { type: string, format: date-time }
@@ -7750,6 +7716,44 @@ components:
             bad_request. The active profile's own, or an adult's for a kid
             of the household.
           items: { $ref: "#/components/schemas/HomeRowSetting" }
+        audioLanguage:
+          type: string
+          pattern: "^([A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*)?$"
+          maxLength: 35
+          description: >-
+            Sets Account.audioLanguage; an empty string blanks it. The
+            active profile's own, or an adult's for a kid of the household.
+        subtitleLanguage:
+          type: string
+          pattern: "^([A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*)?$"
+          maxLength: 35
+          description: >-
+            Sets Account.subtitleLanguage; an empty string blanks it. The
+            active profile's own, or an adult's for a kid of the household.
+
+    LanguageCode:
+      type: string
+      description: >-
+        A language as Track.language holds it, an ISO 639 code such as eng,
+        or a tag such as pt-BR; listTrackLanguages lists those of the
+        library.
+      pattern: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+      maxLength: 35
+
+    TrackLanguages:
+      type: object
+      description: >-
+        Every language of the library's audio and of its subtitle tracks,
+        each once and sorted, leaving out tracks without one, with und, and
+        with any code a LanguageCode cannot hold.
+      required: [audio, subtitle]
+      properties:
+        audio:
+          type: array
+          items: { $ref: "#/components/schemas/LanguageCode" }
+        subtitle:
+          type: array
+          items: { $ref: "#/components/schemas/LanguageCode" }
 
     HomeRowSetting:
       type: object
@@ -7838,7 +7842,7 @@ components:
     FavoriteKind:
       type: string
       description: The kinds of item a profile favorites.
-      enum: [movie, show, season, episode, artist, album, song, video]
+      enum: [movie, show, season, episode, artist, album, song, video, channel]
 
     Favorite:
       type: object
@@ -8847,14 +8851,6 @@ components:
           type: array
           items: { $ref: "#/components/schemas/HomeRow" }
 
-    HomeV3:
-      type: object
-      required: [rows]
-      properties:
-        rows:
-          type: array
-          items: { $ref: "#/components/schemas/HomeRowV3" }
-
     HomeRowKind:
       type: string
       enum: [continue_watching, next_up, on_now, occasion, recently_added, new_videos]
@@ -8871,19 +8867,6 @@ components:
           type: array
           maxItems: 20
           items: { $ref: "#/components/schemas/HomeEntry" }
-
-    HomeRowV3:
-      type: object
-      required: [kind, entries]
-      properties:
-        kind: { $ref: "#/components/schemas/HomeRowKind" }
-        occasion:
-          $ref: "#/components/schemas/ActiveOccasion"
-          description: An occasion row's occasion, which titles it and links to its members.
-        entries:
-          type: array
-          maxItems: 20
-          items: { $ref: "#/components/schemas/HomeEntryV3" }
 
     HomeEntry:
       type: object
@@ -8908,31 +8891,6 @@ components:
           description: A video, with the profile's watch state.
         station:
           $ref: "#/components/schemas/Station"
-          description: A station, with what is on air.
-
-    HomeEntryV3:
-      type: object
-      description: >-
-        One tile: exactly one of item, video and station. Its ids are the
-        ones every other operation and the sync replica use.
-      properties:
-        item:
-          $ref: "#/components/schemas/Item"
-          description: A movie, show or episode.
-        show:
-          $ref: "#/components/schemas/Item"
-          description: An episode's show.
-        watchState:
-          $ref: "#/components/schemas/WatchState"
-          description: The profile's state of item; absent when it has none.
-        showProgress:
-          $ref: "#/components/schemas/ShowProgress"
-          description: A show's, as listShowProgress has it.
-        video:
-          $ref: "#/components/schemas/YouTubeVideo"
-          description: A video, with the profile's watch state.
-        station:
-          $ref: "#/components/schemas/StationV3"
           description: A station, with what is on air.
 
     Person:
@@ -9309,10 +9267,15 @@ components:
         nextEpisodeId:
           $ref: "#/components/schemas/Id"
           description: >-
-            Of the episodes watched or in progress, the latest played is next
-            if it is in progress, else the first unwatched episode after it,
-            else none and this is absent. With no episode watched or in
-            progress, the first episode.
+            The episode in progress, the latest played of several. Else the
+            first unwatched episode after the latest played watched one, or
+            none and this is absent. With no episode watched or in progress,
+            the first episode. putWatchState and putWatchStates count as
+            playing: marking an episode watched moves this to the first
+            unwatched one after it, unless another is in progress, and
+            marking one unwatched makes it this when it is the first
+            unwatched one after the latest played watched one and none is
+            in progress.
 
     UpNext:
       type: object
@@ -10954,6 +10917,7 @@ components:
     WatchTogetherRole:
       type: string
       deprecated: true
+      x-deprecated-reason: None; members have no roles.
       description: Members have no roles. host is the earliest member and guest every other, for clients written before lobbies.
       enum: [host, guest]
 
@@ -10999,12 +10963,14 @@ components:
           type: string
           format: date-time
           deprecated: true
+          x-deprecated-reason: None; nothing ends then.
           description: Five minutes after it opened. Nothing ends then; kept for clients written before lobbies.
         joinMsLeft:
           type: integer
           format: int64
           minimum: 0
           deprecated: true
+          x-deprecated-reason: None.
           description: Milliseconds to joinBy at serverTime while waiting, else 0.
         playing: { type: boolean }
         positionMs: { type: integer, format: int64, minimum: 0, description: The shared position at serverTime. }
@@ -11023,6 +10989,8 @@ components:
           description: When `playing` and `effectivePositionMs` take effect on every member, in Unix milliseconds on the server's clock. It may be ahead of serverTimeMs.
         effectivePositionMs: { type: integer, format: int64, minimum: 0, description: The shared position at effectiveAtMs. }
         hold: { $ref: "#/components/schemas/WatchTogetherHold" }
+        createdBy: { $ref: "#/components/schemas/Id", description: "The profile that opened it; absent when none did, when that profile is gone, or, outside an admin operation, when the active profile does not see it." }
+        modifiedBy: { $ref: "#/components/schemas/Id", description: "The profile whose join, play, pause, seek, leave or end last changed it; absent when none did, as when it ended for want of a poll, when that profile is gone, or, outside an admin operation, when the active profile does not see it." }
 
     WatchTogetherHold:
       type: object
@@ -11171,74 +11139,16 @@ components:
         kind: { $ref: "#/components/schemas/PlaylistKind" }
         smart: { type: boolean, description: "True while rules choose what its playlist plays (getPlaylistRules on playlistId). Always sent; optional so a copy a client stored before the field existed still reads." }
         mine: { type: boolean, description: "Whether the active profile owns it. Always sent; optional so a copy a client stored before the field existed still reads." }
-        ownerId: { $ref: "#/components/schemas/Id", description: The adult profile that owns it. }
-        householdId: { $ref: "#/components/schemas/Id", description: The owner's household. }
-        playlistId:
+        ownerId:
           $ref: "#/components/schemas/Id"
-          description: >-
-            The owner's playlist it plays. A station made without a
-            playlistId owns its own playlist, which no playlist listing
-            shows; the owner edits what the station plays through that
-            playlist's entries (addPlaylistEntry, replacePlaylistEntry,
-            removePlaylistEntry), and deleting the station deletes it.
-        order: { $ref: "#/components/schemas/StationOrder" }
-        visibility: { $ref: "#/components/schemas/StationVisibility" }
-        timing: { $ref: "#/components/schemas/StationTiming" }
-        days:
-          type: array
-          items: { $ref: "#/components/schemas/Weekday" }
-        times:
-          type: array
-          items: { $ref: "#/components/schemas/StationTimeRange" }
-        rating:
-          type: string
-          description: >-
-            For display: the highest rating of anything the playlist
-            contains, on the MPAA scale for movies and the TV Parental
-            Guidelines for tv. Absent for music, for an empty playlist, and
-            when anything it contains is unrated or rated off that scale.
-            Recalculated hourly and by rescheduleStation only. Which kids
-            see the station does not follow it; see listStations.
-        onAir: { $ref: "#/components/schemas/StationOnAir" }
-        imageUrl:
-          type: string
-          description: >-
-            Server-relative URL of the custom image the owner set, served by
-            getStationImage with the device token like artwork; it changes
-            whenever the image does. Absent while none is set, and while
-            getStationImage would not find it.
-        createdAt: { type: string, format: date-time }
-        modifiedAt: { type: string, format: date-time }
-        createdBy: { $ref: "#/components/schemas/Id", description: "The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it." }
-        modifiedBy: { $ref: "#/components/schemas/Id", description: "The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it." }
-
-    StationV3:
-      type: object
-      description: |
-        A station and what is on it, as Station but naming its owner and
-        household only to a profile that sees the owner: the owner, a
-        profile sharing one of the owner's households, and the owner's
-        friends. days and times are its schedule: both
-        empty is continuous; otherwise programs start only on those days
-        (any day when days is empty) within those times (all day when times
-        is empty), and one still running when its window closes plays to
-        its end. timing places each program after the one before ends.
-        Hours, half hours, days and times are the server's local time,
-        in Health.timeZone.
-
-        The identity image is imageUrl when present, else the client's
-        own, drawn from the name. A
-        client offers Edit station, Reschedule now and Delete only when
-        mine, and shows visibility server as a read-only Server.
-      required: [id, name, kind, mine, playlistId, order, visibility, timing, days, times, onAir, createdAt, modifiedAt]
-      properties:
-        id: { $ref: "#/components/schemas/Id" }
-        name: { type: string }
-        kind: { $ref: "#/components/schemas/PlaylistKind" }
-        smart: { type: boolean, description: "True while rules choose what its playlist plays (getPlaylistRules on playlistId). Always sent; optional so a copy a client stored before the field existed still reads." }
-        mine: { type: boolean, description: Whether the active profile owns it. }
-        ownerId: { $ref: "#/components/schemas/Id", description: "The adult profile that owns it; absent when the active profile does not see it." }
-        householdId: { $ref: "#/components/schemas/Id", description: "The owner's household; absent when ownerId is." }
+          deprecated: true
+          x-deprecated-reason: Use mine to tell whether the active profile owns it. A profile that does not see the owner gets 00000000-0000-7000-8000-000000000000.
+          description: "The adult profile that owns it; outside an admin operation, 00000000-0000-7000-8000-000000000000, which names no row, when the active profile does not see the owner."
+        householdId:
+          $ref: "#/components/schemas/Id"
+          deprecated: true
+          x-deprecated-reason: Use mine to tell whether the active profile owns it. A profile that does not see the owner gets 00000000-0000-7000-8000-000000000000.
+          description: "The owner's household; 00000000-0000-7000-8000-000000000000 whenever ownerId is."
         playlistId:
           $ref: "#/components/schemas/Id"
           description: >-
@@ -11400,16 +11310,6 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Station" }
-        nextOffset: { type: integer }
-        total: { type: integer, description: "Rows matching the request, ignoring limit and offset." }
-
-    StationPageV3:
-      type: object
-      required: [items, total]
-      properties:
-        items:
-          type: array
-          items: { $ref: "#/components/schemas/StationV3" }
         nextOffset: { type: integer }
         total: { type: integer, description: "Rows matching the request, ignoring limit and offset." }
 
@@ -11894,17 +11794,24 @@ components:
         audioTrackId:
           $ref: "#/components/schemas/Id"
           description: The audio a conversion keeps; absent is the default track.
+        quality:
+          $ref: "#/components/schemas/DownloadQuality"
+          description: Required unless the batch's deprecated quality is given, and absent when it is.
 
     DownloadBatchInput:
       type: object
-      required: [titles, quality, snapshot]
+      required: [titles, snapshot]
       properties:
         titles:
           type: array
           minItems: 1
           maxItems: 5000
           items: { $ref: "#/components/schemas/DownloadBatchTitle" }
-        quality: { $ref: "#/components/schemas/DownloadQuality" }
+        quality:
+          $ref: "#/components/schemas/DownloadQuality"
+          deprecated: true
+          x-deprecated-reason: Each title carries its own quality.
+          description: Every title's quality, when no title carries one.
         snapshot: { $ref: "#/components/schemas/CapabilitySnapshot" }
 
     DownloadBatchResult:

@@ -21,7 +21,7 @@ function apiOperations() as object
         putFavorite: ["PUT", "/profiles/{profileId}/favorites/{itemId}"]
         deleteFavorite: ["DELETE", "/profiles/{profileId}/favorites/{itemId}"]
         listWatchStates: ["GET", "/profiles/{profileId}/watch-state"]
-        getHomeV3: ["GET", "/v3/profiles/{profileId}/home"]
+        getHome: ["GET", "/profiles/{profileId}/home"]
         listShowProgress: ["GET", "/profiles/{profileId}/show-progress"]
         getWatchState: ["GET", "/profiles/{profileId}/watch-state/{itemId}"]
         putWatchState: ["PUT", "/profiles/{profileId}/watch-state/{itemId}"]
@@ -75,8 +75,8 @@ function apiOperations() as object
         joinWatchTogether: ["POST", "/watch-together/{watchTogetherId}/join"]
         setWatchTogetherState: ["PUT", "/watch-together/{watchTogetherId}/state"]
         reportWatchTogetherReadiness: ["PUT", "/watch-together/{watchTogetherId}/readiness"]
-        listStationsV3: ["GET", "/v3/stations"]
-        getStationV3: ["GET", "/v3/stations/{stationId}"]
+        listStations: ["GET", "/stations"]
+        getStation: ["GET", "/stations/{stationId}"]
         startStationPlayback: ["POST", "/stations/{stationId}/playback"]
         reportClientErrors: ["POST", "/client-errors"]
         replaySyncActions: ["POST", "/sync/actions"]
@@ -184,7 +184,7 @@ function apiNames() as object
     names = [
         "accountId", "activeProfileId", "activeTranscodes", "addedAt", "adultId", "albumArtistId"
         "albumCount", "albumId", "albumTitle", "artItemId", "artistId", "artistName", "audioAction"
-        "audioCodec", "audioCodecs", "audioRoute", "audioTrackId", "avatarUrl", "backdropPath", "backdropUrl"
+        "audioCodec", "audioCodecs", "audioLanguage", "audioRoute", "audioTrackId", "avatarUrl", "backdropPath", "backdropUrl"
         "badReason", "bifUrl", "bitDepth", "bufferGoalSeconds", "bufferMs", "channelId", "channelLayout", "channelPosterUrl", "channelTitle"
         "checkId", "clientId", "clientSecret", "clientSecretSet", "collectionId", "colorPrimaries"
         "colorTransfer", "contentRating", "conversionId", "cpuModel", "cpuPercent", "createdAt", "currentEntry"
@@ -212,7 +212,7 @@ function apiNames() as object
         "serverTime", "serverTimeMs", "serverWide", "sessionId", "setupRequired", "shareProfileId", "showId", "signIn", "sizeBytes"
         "songCount", "songId", "sortName", "sortTitle", "sourceUrl", "stallCount", "startMs", "startedAt"
         "startsAt", "stationId", "storageTotalBytes", "storageUsedBytes", "streamIndex", "streamKind"
-        "streamUrl", "subtitleAction", "subtitleFormats", "subtitleIsText", "subtitleTrackId"
+        "streamUrl", "subtitleAction", "subtitleFormats", "subtitleIsText", "subtitleLanguage", "subtitleTrackId"
         "taskId", "tasksPaused", "thisDevice", "tmdbConfigured", "tmdbId", "tmdbKey", "toName", "toProfileId", "trackId", "trackNumber"
         "transcodeCacheBytes", "transcodeCacheCapBytes", "transcodeReason", "tvCeiling", "uniqueItems"
         "unwatchedCount", "upNext", "usedAt", "videoAction", "videoCodecs", "videoCount"
