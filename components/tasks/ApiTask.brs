@@ -683,7 +683,7 @@ function loadStation(a as object) as object
         return done(p)
     end if
     if r.code <> "off_air" then return r
-    s = send("getStation", { stationId: a.stationId })
+    s = send("getStationV3", { stationId: a.stationId })
     if not s.ok then return s
     return done({ onAir: s.data.onAir, resumesAt: r.data.resumesAt })
 end function
@@ -778,7 +778,7 @@ function loadMedia(a as object) as object
         if a.chip = "playlists"
             r = sendAll("listPlaylists", { profileId: a.profileId }, { kind: "music" })
         else if a.chip = "stations"
-            r = sendAll("listStations", {}, { kind: "music" })
+            r = sendAll("listStationsV3", {}, { kind: "music" })
         else
             r = sendAll(ops[a.chip], {}, q, max)
             rest = apiNextBatch(ops[a.chip], {}, q, r.nextOffset)

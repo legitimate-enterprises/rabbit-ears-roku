@@ -19,7 +19,7 @@ end function
 ' the time (Home's On now), Me, which names the active profile, a link's
 ' token, and whether the server is up.
 function cacheAsked() as object
-    return { getme: true, listevents: true, getwatchstate: true, getupnext: true, listplaybacksessions: true, getplaybacksession: true, listwatchtogethers: true, getwatchtogether: true, liststations: true, getstation: true, gethome: true, polldevicelink: true, gethealth: true }
+    return { getme: true, listevents: true, getwatchstate: true, getupnext: true, listplaybacksessions: true, getplaybacksession: true, listwatchtogethers: true, getwatchtogether: true, liststationsv3: true, getstationv3: true, gethomev3: true, polldevicelink: true, gethealth: true }
 end function
 
 ' Whether a write's answer of code has the next read of everything kept ask

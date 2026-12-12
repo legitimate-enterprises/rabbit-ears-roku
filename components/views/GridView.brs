@@ -166,7 +166,7 @@ sub onShared(event as object)
 end sub
 
 sub loadStations()
-    netLoad("list", { op: "listStations", params: {}, query: { kind: { movie: "movies", show: "tv" }[m.top.params.kind] } }, "onStations")
+    netLoad("list", { op: "listStationsV3", params: {}, query: { kind: { movie: "movies", show: "tv" }[m.top.params.kind] } }, "onStations")
 end sub
 
 function isAdult() as boolean
