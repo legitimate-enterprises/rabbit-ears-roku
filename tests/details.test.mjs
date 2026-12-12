@@ -71,3 +71,17 @@ test("a movie, an episode and a video show neighbor cards, with no Previous or N
   assert.match(body(read("components/views/VideoView.brs"), "onKeyEvent"), /m\.current = "previous" or m\.current = "next"[\s\S]*?m\.top\.navigate = m\.neighbors\[m\.current\]/);
   assert.match(body(read("components/views/VideoView.brs"), "onKeyEvent"), /lift\(m\.current\)/, "a card or tile below the screen comes into view");
 });
+
+test("a movie, a show and a channel have For in More; an episode and a video, which follow theirs, have none", () => {
+  assert.match(pages.movie, /togetherRow\([^\n]*moreActions\([^\n]*forAudience\(item\)\)/);
+  assert.match(body(read("components/common/together.brs"), "togetherRow"), /libraryAudienceRow\(audience\)[\s\S]*m\.moreRows\.Peek\(\)\.rule = true[\s\S]*m\.moreRows\.Push\(forRow\)/, "after a rule, last");
+  assert.match(pages.show, /forAudience\(item\) <> invalid[\s\S]*uiButton\(m\.top, "more"/);
+  assert.match(body(details, "onSelect"), /id = "more" and item\.kind = "show"\s+itemMenu\(\{ item: item, kind: "show", bare: true/);
+  assert.match(body(read("components/views/ChannelView.brs"), "onChannel"), /channelAudience\(\) <> invalid[\s\S]*uiButton\(m\.page, "more"/);
+  assert.doesNotMatch(pages.episode, /forAudience|audience/i);
+  assert.doesNotMatch(pages.video, /forAudience|audience/i);
+});
+
+test("no More menu offers Audio; it is a row of the facts, for a file of several tracks", () => {
+  for (const file of ["components/common/together.brs", "components/common/menu.brs", "components/lib/favorite.brs"]) assert.doesNotMatch(read(file), /label: "Audio"/, file);
+});

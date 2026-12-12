@@ -1,12 +1,13 @@
 ' The options key's menu on a tile, its rows from libraryItemMenu. The
 ' view calls itemMenuKey first in its onKeyEvent and itemMenu with the
 ' focused tile's target, { item, kind, unwatched, inProgress, details,
-' play, open, favorite, show, channel, artist }: play and open are the
+' play, open, favorite, show, channel, artist, audience, bare }: play and open are the
 ' navigations Play and Go to details make, play invalid for an album, and
 ' favorite whether it is starred, invalid to ask the server. show is an
 ' episode's show, or { seasonId } to find it through its season; channel
 ' and artist are navigations. A view on the page Go to would open sets it
-' invalid.
+' invalid. audience is the shown audience For names, set for an adult's movie
+' or show; bare, for a menu of For alone.
 ' Whatever the menu changes, the views that show watch state read it again.
 
 sub itemMenu(target as object)
@@ -34,10 +35,12 @@ sub itemMenuShow(favorite as dynamic)
     m.menuRows = libraryItemMenu(t)
     options = []
     for each row in m.menuRows
-        options.Push({ label: row.label, checked: false, disabled: false })
+        o = { checked: false, disabled: false }
+        o.Append(row)
+        options.Push(o)
     end for
     title = t.item.title
-    if t.kind <> "video" and t.kind <> "album" then title = itemTitle(t.item)
+    if t.kind <> "video" and t.kind <> "album" and t.kind <> "channel" then title = itemTitle(t.item)
     m.menuNode = m.top.CreateChild("OptionMenu")
     m.menuNode.heading = title
     m.menuNode.options = options
@@ -65,6 +68,10 @@ end sub
 sub onItemMenuChosen(event as object)
     id = m.menuRows[event.getData()].id
     t = m.menuTarget
+    if id = "audience"
+        audienceOpen({ node: "menuNode", y: 300, heading: m.menuNode.heading, rows: m.menuRows, chosen: "onItemMenuChosen", cancelled: "itemMenuClose" }, t.item.id, t.audience)
+        return
+    end if
     itemMenuClose()
     profileId = m.global.profileId
     itemId = t.item.id
@@ -137,7 +144,9 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     inProgress = item.kind <> "show" and item.kind <> "season" and standing.inProgress
     toShow = invalid
     if item.kind = "episode" and item.parentId <> invalid then toShow = { seasonId: item.parentId }
-    return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: toPlayer, open: toDetails, favorite: favorite, show: toShow }
+    audience = invalid
+    if item.kind = "movie" or item.kind = "show" then audience = libraryAudienceFor(item, libraryAdult(m.global.me.profiles, m.global.profileId))
+    return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: toPlayer, open: toDetails, favorite: favorite, show: toShow, audience: audience }
 end function
 
 ' A YouTube video's target; it carries its own watch state.

@@ -495,6 +495,42 @@ function libraryAudiences() as object
     return [{ id: "adults", text: "Adults" }, { id: "everyone", text: "Everyone" }, { id: "kids", text: "Kids" }]
 end function
 
+' Whether profileId is an adult of profiles, Me.profiles; only an adult
+' marks an audience.
+function libraryAdult(profiles as object, profileId as string) as boolean
+    for each p in profiles
+        if p.id = profileId then return p.kind = "adult"
+    end for
+    return false
+end function
+
+' What a menu's For row names for item: its shownAudience, for an adult;
+' invalid for a kid, or an item the server shows none.
+function libraryAudienceFor(item as object, adult as boolean) as dynamic
+    if not adult then return invalid
+    return item.shownAudience
+end function
+
+' A menu's For row, naming shown, the audience in force; it opens
+' libraryAudienceChoices. invalid without one.
+function libraryAudienceRow(shown as dynamic) as dynamic
+    if shown = invalid then return invalid
+    row = { id: "audience", label: "For", verdict: "", tone: "dim", more: true }
+    for each a in libraryAudiences()
+        if a.id = shown then row.verdict = a.text
+    end for
+    return row
+end function
+
+' The rows of the list For opens, the one in force checked.
+function libraryAudienceChoices(shown as dynamic) as object
+    rows = []
+    for each a in libraryAudiences()
+        rows.Push({ label: a.text, audience: a.id, checked: a.id = shown, disabled: false })
+    end for
+    return rows
+end function
+
 ' The Filter button's label: the filters on, in the menu's order, then the
 ' For choice and the pick's name; "None" without any.
 function libraryFilterText(filters as object, on as object, pickName as dynamic) as string

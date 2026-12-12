@@ -66,3 +66,31 @@ sub testAnAlbumGoesToItsArtistAfterShuffle()
     assertEqual(menuLabels(rows), ["Play", "Shuffle", "Go to artist", "Add to Favorites"])
     assertEqual(rows[2].id, "artist")
 end sub
+
+sub testAnAdultsMovieOrShowMenuEndsWithForAfterARule()
+    rows = libraryItemMenu({ kind: "movie", unwatched: 1, inProgress: false, favorite: true, details: false, audience: "kids" })
+    assertEqual(menuLabels(rows), ["Play", "Mark watched", "Remove from Favorites", "For"])
+    assertEqual([rows[2].rule, rows[3].id, rows[3].verdict, rows[3].more], [true, "audience", "Kids", true], "a rule above For, which names the choice and opens a list")
+    assertEqual(menuLabels(libraryItemMenu({ kind: "show", unwatched: 0, inProgress: false, favorite: false, details: false, audience: "adults" })), ["Play", "Mark all unwatched", "Add to Favorites", "For"])
+    assertEqual(menuLabels(libraryItemMenu({ kind: "movie", unwatched: 1, inProgress: false, favorite: false, details: false })), ["Play", "Mark watched", "Add to Favorites"], "none for a kid or an episode")
+end sub
+
+sub testABareMenuHoldsOnlyFor()
+    rows = libraryItemMenu({ kind: "channel", bare: true, favorite: false, audience: "everyone" })
+    assertEqual(menuLabels(rows), ["For"])
+    assertEqual([rows[0].rule, rows[0].verdict], [invalid, "Everyone"], "no rule with nothing above")
+end sub
+
+sub testForsChoicesMarkTheCurrentOne()
+    assertEqual(libraryAudienceChoices("everyone"), [{ label: "Adults", audience: "adults", checked: false, disabled: false }, { label: "Everyone", audience: "everyone", checked: true, disabled: false }, { label: "Kids", audience: "kids", checked: false, disabled: false }])
+    assertEqual(libraryAudienceRow("adults").verdict, "Adults")
+    assertEqual(libraryAudienceRow(invalid), invalid)
+end sub
+
+sub testOnlyAnAdultMarksAnAudience()
+    profiles = [{ id: "a", kind: "adult" }, { id: "k", kind: "kid" }]
+    assertEqual([libraryAdult(profiles, "a"), libraryAdult(profiles, "k"), libraryAdult(profiles, "x")], [true, false, false])
+    assertEqual(libraryAudienceFor({ shownAudience: "kids" }, true), "kids")
+    assertEqual(libraryAudienceFor({ shownAudience: "kids" }, false), invalid)
+    assertEqual(libraryAudienceFor({}, true), invalid)
+end sub

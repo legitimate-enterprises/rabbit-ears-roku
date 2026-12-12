@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-12",
+    "changes": [
+      "A movie, show or YouTube channel has For at the bottom of its More menu, or its options menu on a tile: Adults, Everyone or Kids. Adults only.",
+      "A show and a YouTube channel have a More button beside Watched and Favorite.",
+      "Marking an episode watched or unwatched moves Play on its show to the right episode at once, even before the server has answered."
+    ]
+  },
+  {
     "date": "2026-12-11",
     "changes": [
       "Movie, episode and YouTube video pages show the next and the previous title as cards, in place of the Previous and Next buttons.",

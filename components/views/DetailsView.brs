@@ -163,7 +163,7 @@ sub drawMovie(item as object)
     m.layout = [["play"]]
     ' In a Watch together, Play plays for every member from where it stands.
     after = [watchedControl(m.top, libraryStateStatus(m.d.state)), favoriteControl(m.top)]
-    extra = togetherRow(row, x, top + 64, 1100, after, moreActions(m.d.state, resumes and not togetherMine()))
+    extra = togetherRow(row, x, top + 64, 1100, after, moreActions(m.d.state, resumes and not togetherMine()), forAudience(item))
     y = overview(item, x, top + 180 + extra, 1100)
     rows = []
     if m.edition <> invalid then rows.Push(["Edition", libraryEditionLabel(m.edition)])
@@ -266,6 +266,11 @@ function collectionsRow(item as object, x as integer, y as integer) as integer
     return 80
 end function
 
+' What For names for the movie or show, invalid to a kid.
+function forAudience(item as object) as dynamic
+    return libraryAudienceFor(item, libraryAdult(m.global.me.profiles, m.global.profileId))
+end function
+
 sub drawShow(item as object)
     uiArt(m.top, item, "poster", 96, 96, 400, 600)
     x = 552
@@ -300,6 +305,11 @@ sub drawShow(item as object)
     buttons.Append(["watched", "favorite"])
     row.Push(watchedControl(m.top, overall))
     row.Push(favoriteControl(m.top))
+    if forAudience(item) <> invalid
+        m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, false, "more")
+        row.Push(m.controls.more)
+        buttons.Push("more")
+    end if
     uiRow(row, x, top + 64, 24)
     y = overview(item, x, top + 180, 1100)
     uiLabel(m.top, "Seasons", 30, true, "text", x, y)
@@ -427,6 +437,8 @@ sub onSelect(id as string)
         togetherPlay(invalid)
     else if id = "favorite"
         favoriteToggle(item.kind, item.id)
+    else if id = "more" and item.kind = "show"
+        itemMenu({ item: item, kind: "show", bare: true, favorite: false, audience: forAudience(item) })
     else if togetherSelect(id)
         return
     else if id = "watched"

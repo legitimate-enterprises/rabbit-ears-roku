@@ -58,6 +58,11 @@ sub onChannel(event as object)
     m.allWatched = overall = "WATCHED"
     row.Push(watchedControl(m.page, overall))
     m.layout[0].Push("watched")
+    if channelAudience() <> invalid
+        m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "more")
+        row.Push(m.controls.more)
+        m.layout[0].Push("more")
+    end if
     uiRow(row, x, 250, 24)
     if overview <> invalid
         l = uiLabel(m.page, overview, 28, false, "sub", x, 360, 1100)
@@ -67,6 +72,11 @@ sub onChannel(event as object)
     if m.current = invalid or m.controls[m.current] = invalid then m.current = m.layout[0][0]
     if focused and m.current <> invalid then uiFocus(m.current)
 end sub
+
+' What For names for the channel, invalid to a kid.
+function channelAudience() as dynamic
+    return libraryAudienceFor(m.channel, libraryAdult(m.global.me.profiles, m.global.profileId))
+end function
 
 sub videoGrid(rest as dynamic)
     uiLabel(m.page, "Videos", 30, true, "text", 96, 470)
@@ -119,6 +129,11 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.page = invalid then return false
+    if itemMenuKey(key) then return true
+    if key = "OK" and m.current = "more"
+        itemMenu({ item: m.channel, kind: "channel", bare: true, favorite: false, audience: channelAudience() })
+        return true
+    end if
     if key = "OK" and m.current = "play"
         m.top.navigate = { to: "player", item: m.videos[0] }
         return true

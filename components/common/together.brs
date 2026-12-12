@@ -138,11 +138,12 @@ end function
 ' Lays out the view's button row, row[0] its Play, then the buttons of
 ' after and More, whose menu holds the rows of actions, { id, label } for
 ' Start over and Dismiss, then Watch together's: Watch together, Join or
-' Leave. The part after Play goes on a line of its own when the row would
+' Leave, then For after a rule when audience, the movie's shown audience,
+' is set. The part after Play goes on a line of its own when the row would
 ' pass the right margin, under the lobby while this TV waits in one.
 ' m.layout[0] holds the row's ids. Answers how far the content below moves
 ' down.
-function togetherRow(row as object, x as integer, y as integer, width as integer, after = [] as object, actions = [] as object) as integer
+function togetherRow(row as object, x as integer, y as integer, width as integer, after = [] as object, actions = [] as object, audience = invalid as dynamic) as integer
     me = m.global.profileId
     stage = togetherStage(m.tg, me)
     part = []
@@ -161,6 +162,12 @@ function togetherRow(row as object, x as integer, y as integer, width as integer
     else
         row[0].text = "Play together"
         m.moreRows.Push({ id: "leave", label: "Leave" })
+    end if
+    m.moreAudience = audience
+    forRow = libraryAudienceRow(audience)
+    if forRow <> invalid
+        m.moreRows.Peek().rule = true
+        m.moreRows.Push(forRow)
     end if
     part.Push(togetherButton("more", "", "s", "more"))
     ids.Push("more")
@@ -279,7 +286,9 @@ end function
 sub moreOpen()
     options = []
     for each r in m.moreRows
-        options.Push({ label: r.label, checked: false, disabled: false })
+        o = { checked: false, disabled: false }
+        o.Append(r)
+        options.Push(o)
     end for
     m.moreMenu = m.top.CreateChild("OptionMenu")
     m.moreMenu.heading = "More"
@@ -292,6 +301,10 @@ end sub
 
 sub onMoreChosen(event as object)
     id = m.moreRows[event.getData()].id
+    if id = "audience"
+        audienceOpen({ node: "moreMenu", y: 200, heading: "More", rows: m.moreRows, chosen: "onMoreChosen", cancelled: "moreClose" }, m.tgItem.id, m.moreAudience)
+        return
+    end if
     moreClose()
     if id = "start"
         togetherPlay(0)

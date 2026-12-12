@@ -16,6 +16,7 @@
     <script type="text/brightscript" uri="pkg:/components/common/details.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/header.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/menu.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/audience.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="load" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

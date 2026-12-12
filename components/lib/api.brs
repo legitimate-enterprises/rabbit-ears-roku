@@ -30,6 +30,7 @@ function apiOperations() as object
         search: ["GET", "/search"]
         listItems: ["GET", "/items"]
         getItem: ["GET", "/items/{itemId}"]
+        setAudience: ["PUT", "/items/{itemId}/audience"]
         listActiveOccasions: ["GET", "/profiles/{profileId}/occasions"]
         listGenres: ["GET", "/genres"]
         getItemCredits: ["GET", "/items/{itemId}/credits"]

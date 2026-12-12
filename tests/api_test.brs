@@ -295,3 +295,8 @@ sub testDismissedTitleIsNotInProgressButKeepsItsHistory()
     assertTrue(not libraryResumes(state, invalid), "Play, not Resume")
     assertTrue(not libraryInProgress(invalid), "no state")
 end sub
+
+sub testSetAudienceIsAPutToTheItemsAudience()
+    r = apiRequest("setAudience", { itemId: uid(2) }, {}, { audience: "kids" })
+    assertEqual([r.method, r.path], ["PUT", "/api/v2/items/" + uid(2) + "/audience"])
+end sub
