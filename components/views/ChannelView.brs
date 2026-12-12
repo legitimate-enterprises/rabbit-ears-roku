@@ -14,7 +14,7 @@ sub onStateVersion()
 end sub
 
 sub load()
-    netLoad("channel", { channelId: m.top.params.channel.id }, "onChannel")
+    netLoad("channel", { channelId: m.top.params.channel.id, profileId: m.global.profileId }, "onChannel")
 end sub
 
 sub onChannel(event as object)
@@ -33,6 +33,7 @@ sub onChannel(event as object)
     end if
     m.channel = r.data.channel
     m.videos = r.data.videos
+    m.favorite = r.data.favorite
     today = formatToday()
     m.page = m.top.CreateChild("Group")
     c = m.channel
@@ -58,6 +59,8 @@ sub onChannel(event as object)
     m.allWatched = overall = "WATCHED"
     row.Push(watchedControl(m.page, overall))
     m.layout[0].Push("watched")
+    row.Push(favoriteControl(m.page))
+    m.layout[0].Push("favorite")
     if channelAudience() <> invalid
         m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "more")
         row.Push(m.controls.more)
@@ -132,6 +135,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if itemMenuKey(key) then return true
     if key = "OK" and m.current = "more"
         itemMenu({ item: m.channel, kind: "channel", bare: true, favorite: false, audience: channelAudience() })
+        return true
+    end if
+    if key = "OK" and m.current = "favorite"
+        favoriteToggle("channel", m.channel.id)
         return true
     end if
     if key = "OK" and m.current = "play"

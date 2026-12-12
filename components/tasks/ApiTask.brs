@@ -816,6 +816,13 @@ function loadMedia(a as object) as object
             end for
             data.total = data.items.Count()
         end if
+        if on.DoesExist("favorites")
+            data.all = r.data.Count()
+            kept = favoritesOnly(data.items, a.profileId, "channel")
+            if not kept.ok then return kept
+            data.items = kept.data
+            data.total = kept.data.Count()
+        end if
         if reversed then data.items = libraryReversed(data.items, a.sort)
         return done(data)
     end if
@@ -875,7 +882,7 @@ function loadChannel(a as object) as object
     q = { channelId: a.channelId, sort: "newest" }
     videos = sendAll("listYouTubeVideos", {}, q, 2000)
     if not videos.ok then return videos
-    return done({ channel: r.data, videos: videos.data, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset) })
+    return done({ channel: r.data, videos: videos.data, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset), favorite: favoriteOf(a.profileId, "channel", a.channelId) })
 end function
 
 ' Video details: the video, its file and this device's verdict, its

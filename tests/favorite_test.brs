@@ -10,11 +10,11 @@ sub testFavoriteToggleCallsAndState()
     assertEqual(favoriteButton(false), { text: "", kind: "s", icon: "star" })
 end sub
 
-sub testOnlyTheEightKindsCanBeStarred()
-    for each k in ["movie", "show", "season", "episode", "artist", "album", "song", "video"]
+sub testOnlyTheNineKindsCanBeStarred()
+    for each k in ["movie", "show", "season", "episode", "artist", "album", "song", "video", "channel"]
         assertTrue(favoriteCall(k, uid(1), uid(2), true) <> invalid, k)
     end for
-    for each k in ["channel", "collection", "playlist", "person", "station"]
+    for each k in ["collection", "playlist", "person", "station"]
         assertEqual(favoriteCall(k, uid(1), uid(2), true), invalid, k)
     end for
 end sub

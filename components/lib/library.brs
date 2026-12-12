@@ -439,8 +439,7 @@ end function
 ' choice. For is an adult's, as a kid's library is already filtered; a
 ' kid's Playlists holds those shared with them, so a
 ' kid has it only once shared is true. Collections, playlists and
-' stations, whose order is their content, have none. YouTube channels
-' cannot be favorited.
+' stations, whose order is their content, have none.
 function libraryBar(screen as string, adult as boolean, view as string, shared = false as boolean) as object
     unwatched = { id: "unwatched", text: "Unwatched" }
     progress = { id: "progress", text: "In progress" }
@@ -462,7 +461,7 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
             filters = [unwatched, progress, favorites]
             pick = "channel"
         end if
-        if view = "channels" then filters = [unwatched]
+        if view = "channels" then filters = [unwatched, favorites]
     else
         views = [{ id: "library", text: { movie: "Movies", show: "Shows" }[screen] }]
         if screen = "movie" then views.Push({ id: "collections", text: "Collections" })

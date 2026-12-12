@@ -82,6 +82,15 @@ test("a movie, a show and a channel have For in More; an episode and a video, wh
   assert.doesNotMatch(pages.video, /forAudience|audience/i);
 });
 
+test("a channel's controls are Play newest, Watched, Favorite, then More; Favorite toggles the channel's star", () => {
+  const view = read("components/views/ChannelView.brs");
+  assert.match(body(view, "onChannel"), /watchedControl\(m\.page, overall\)\)[\s\S]*?favoriteControl\(m\.page\)[\s\S]*?m\.layout\[0\]\.Push\("favorite"\)[\s\S]*?uiButton\(m\.page, "more"/);
+  assert.match(body(view, "onChannel"), /m\.favorite = r\.data\.favorite/);
+  assert.match(body(view, "onKeyEvent"), /m\.current = "favorite"\s+favoriteToggle\("channel", m\.channel\.id\)/);
+  assert.match(body(read("components/tasks/ApiTask.brs"), "loadChannel"), /favorite: favoriteOf\(a\.profileId, "channel", a\.channelId\)/);
+  assert.match(read("components/views/ChannelView.xml"), /common\/favorite\.brs/);
+});
+
 test("no More menu offers Audio; it is a row of the facts, for a file of several tracks", () => {
   for (const file of ["components/common/together.brs", "components/common/menu.brs", "components/lib/favorite.brs"]) assert.doesNotMatch(read(file), /label: "Audio"/, file);
 });

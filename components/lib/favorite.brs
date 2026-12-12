@@ -1,8 +1,8 @@
 ' The call that stars or unstars itemId for profileId, as { op, params };
-' invalid for a kind that is no FavoriteKind, as a channel. params keeps
+' invalid for a kind that is no FavoriteKind. params keeps
 ' kind, which no path names, for the queue's local view.
 function favoriteCall(kind as string, profileId as string, itemId as string, on as boolean) as dynamic
-    if not { movie: true, show: true, season: true, episode: true, artist: true, album: true, song: true, video: true }.DoesExist(kind) then return invalid
+    if not { movie: true, show: true, season: true, episode: true, artist: true, album: true, song: true, video: true, channel: true }.DoesExist(kind) then return invalid
     op = "deleteFavorite"
     if on then op = "putFavorite"
     return { op: op, params: { profileId: profileId, itemId: itemId, kind: kind } }

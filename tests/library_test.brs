@@ -376,7 +376,7 @@ sub testMusicAndYouTubeListsHaveTheirOwnFilters()
     assertEqual([ids(videos.views), texts(videos.views)], [["videos", "channels"], ["Videos", "Channels"]])
     assertEqual([texts(videos.filters), videos.pick], [["Unwatched", "In progress", "Favorites"], "channel"])
     channels = libraryBar("youtube", false, "channels")
-    assertEqual([ids(channels.filters), channels.pick], [["unwatched"], ""], "a channel cannot be favorited")
+    assertEqual([ids(channels.filters), channels.pick], [["unwatched", "favorites"], ""])
 end sub
 
 sub testFilterLabelSaysWhatIsOn()
