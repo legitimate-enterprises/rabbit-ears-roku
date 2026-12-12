@@ -36,6 +36,14 @@ sub testATitlesMenuIsPlayMarkDismissFavorite()
     assertEqual(rows[2].id, "unwatched")
 end sub
 
+sub testAnEpisodeSeasonOrVideoEndsWithTheForOfItsShowOrChannel()
+    for each kind in ["episode", "season", "video"]
+        rows = libraryItemMenu({ kind: kind, unwatched: 1, inProgress: false, favorite: false, details: false, audience: "everyone" })
+        assertEqual([rows.Peek().id, rows.Peek().verdict, rows[rows.Count() - 2].rule], ["audience", "Everyone", true], kind)
+    end for
+    assertEqual(menuLabels(libraryItemMenu({ kind: "episode", unwatched: 1, inProgress: false, favorite: false, details: false })), ["Play", "Mark watched", "Add to Favorites"], "a kid's has no For")
+end sub
+
 sub testAShowOrSeasonMarksAllItsEpisodes()
     assertEqual(menuLabels(libraryItemMenu({ kind: "show", unwatched: 6, inProgress: false, favorite: false, details: false })), ["Play", "Mark all watched", "Add to Favorites"])
     assertEqual(menuLabels(libraryItemMenu({ kind: "season", unwatched: 0, inProgress: false, favorite: false, details: false })), ["Play", "Mark all unwatched", "Add to Favorites"])

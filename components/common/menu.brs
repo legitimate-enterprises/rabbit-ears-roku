@@ -69,7 +69,7 @@ sub onItemMenuChosen(event as object)
     id = m.menuRows[event.getData()].id
     t = m.menuTarget
     if id = "audience"
-        audienceOpen({ node: "menuNode", y: 300, heading: m.menuNode.heading, rows: m.menuRows, chosen: "onItemMenuChosen", cancelled: "itemMenuClose" }, t.item.id, t.audience)
+        audienceOpen({ node: "menuNode", y: 300, heading: m.menuNode.heading, rows: m.menuRows, chosen: "onItemMenuChosen", cancelled: "itemMenuClose" }, itemMenuHolderId(t), t.audience)
         return
     end if
     itemMenuClose()
@@ -103,6 +103,20 @@ sub onItemMenuChosen(event as object)
         c = favoriteCall(t.kind, profileId, itemId, t.favorite <> true)
         netCall(c.op, c.params, {}, invalid, "onItemMenuDone")
     end if
+end sub
+
+' The item For marks: the target's own unless it follows a show's or a
+' channel's audience.
+function itemMenuHolderId(t as object) as string
+    if t.audienceId <> invalid then return t.audienceId
+    return t.item.id
+end function
+
+' Has t, the menu of an episode, season or video, end with For naming the
+' audience of holder, its show or channel, and marking that.
+sub itemMenuFor(t as object, holder as object)
+    t.audience = libraryAudienceFor(holder, libraryAdult(m.global.me.profiles, m.global.profileId))
+    t.audienceId = holder.id
 end sub
 
 sub onItemMenuDone(event as object)

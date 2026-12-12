@@ -138,12 +138,13 @@ end function
 ' Lays out the view's button row, row[0] its Play, then the buttons of
 ' after and More, whose menu holds the rows of actions, { id, label } for
 ' Start over and Dismiss, then Watch together's: Watch together, Join or
-' Leave, then For after a rule when audience, the movie's shown audience,
-' is set. The part after Play goes on a line of its own when the row would
+' Leave, then For after a rule when audience, the shown audience of the
+' movie, or of the show or channel the title follows, is set; For marks
+' audienceId, which is the title's own unless it follows another. The part after Play goes on a line of its own when the row would
 ' pass the right margin, under the lobby while this TV waits in one.
 ' m.layout[0] holds the row's ids. Answers how far the content below moves
 ' down.
-function togetherRow(row as object, x as integer, y as integer, width as integer, after = [] as object, actions = [] as object, audience = invalid as dynamic) as integer
+function togetherRow(row as object, x as integer, y as integer, width as integer, after = [] as object, actions = [] as object, audience = invalid as dynamic, audienceId = invalid as dynamic) as integer
     me = m.global.profileId
     stage = togetherStage(m.tg, me)
     part = []
@@ -164,6 +165,8 @@ function togetherRow(row as object, x as integer, y as integer, width as integer
         m.moreRows.Push({ id: "leave", label: "Leave" })
     end if
     m.moreAudience = audience
+    m.moreAudienceId = audienceId
+    if audienceId = invalid then m.moreAudienceId = m.tgItem.id
     forRow = libraryAudienceRow(audience)
     if forRow <> invalid
         m.moreRows.Peek().rule = true
@@ -302,7 +305,7 @@ end sub
 sub onMoreChosen(event as object)
     id = m.moreRows[event.getData()].id
     if id = "audience"
-        audienceOpen({ node: "moreMenu", y: 200, heading: "More", rows: m.moreRows, chosen: "onMoreChosen", cancelled: "moreClose" }, m.tgItem.id, m.moreAudience)
+        audienceOpen({ node: "moreMenu", y: 200, heading: "More", rows: m.moreRows, chosen: "onMoreChosen", cancelled: "moreClose" }, m.moreAudienceId, m.moreAudience)
         return
     end if
     moreClose()

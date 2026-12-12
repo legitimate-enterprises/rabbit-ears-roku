@@ -891,7 +891,10 @@ end function
 function loadVideo(a as object) as object
     r = send("getYouTubeVideo", { videoId: a.videoId })
     if not r.ok then return r
-    d = { video: r.data, file: firstFile(a.videoId), playability: invalid, related: invalid, more: [], favorite: favoriteOf(a.profileId, "video", a.videoId) }
+    d = { video: r.data, file: firstFile(a.videoId), playability: invalid, related: invalid, more: [], channel: invalid, favorite: favoriteOf(a.profileId, "video", a.videoId) }
+    ' The channel's audience is what For names; without it More has none.
+    channel = send("getYouTubeChannel", { channelId: r.data.channelId })
+    if channel.ok then d.channel = channel.data
     verdict = send("checkPlayability", { itemId: a.videoId }, {}, checkedSnapshot({ auto: true }))
     if verdict.ok then d.playability = verdict.data
     ' shortcut: reads the whole channel to find two videos; when large channels

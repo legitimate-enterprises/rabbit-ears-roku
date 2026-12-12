@@ -271,7 +271,7 @@ function collectionsRow(item as object, x as integer, y as integer) as integer
     return 80
 end function
 
-' What For names for the movie or show, invalid to a kid.
+' What For names for the movie, show or episode's show, invalid to a kid.
 function forAudience(item as object) as dynamic
     return libraryAudienceFor(item, libraryAdult(m.global.me.profiles, m.global.profileId))
 end function
@@ -367,7 +367,7 @@ sub drawEpisode(item as object)
     row = [m.controls.play]
     m.layout[0] = ["play"]
     after = [watchedControl(m.top, libraryStateStatus(state)), favoriteControl(m.top)]
-    extra = togetherRow(row, x, top + 66, 1000, after, moreActions(state, resumes))
+    extra = togetherRow(row, x, top + 66, 1000, after, moreActions(state, resumes), forAudience(m.d.show), m.d.show.id)
     y = overview(item, x, top + 176 + extra, 1000)
     rows = libraryGuestLines(m.d.credits.cast)
     rows.Append(mediaRows())
@@ -477,12 +477,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' A season's tile on its show, and a next or previous card, have menus.
     if key = "options" and m.current <> invalid and m.d.item.kind = "show" and m.current <> "shuffle" and Left(m.current, 1) = "s"
         s = m.d.seasons[m.current.Mid(1).ToInt()]
-        itemMenu(itemMenuSeason(s, m.d.episodes[s.id.ToStr()], m.d.states))
+        t = itemMenuSeason(s, m.d.episodes[s.id.ToStr()], m.d.states)
+        itemMenuFor(t, m.d.item)
+        itemMenu(t)
         return true
     end if
     if key = "options" and m.current <> invalid and (m.current = "previous" or m.current = "next")
         t = itemMenuTitle(m.neighbors[m.current].item, m.d.states, {})
         t.show = invalid
+        if t.kind = "episode" then itemMenuFor(t, m.d.show)
         itemMenu(t)
         return true
     end if

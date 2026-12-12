@@ -85,6 +85,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "options" and m.current = "list" and m.episodes.Count() > 0
         t = itemMenuTitle(m.episodes[m.controls.list.itemFocused], m.d.states, {})
         t.show = invalid
+        itemMenuFor(t, m.d.show)
         itemMenu(t)
         return true
     end if
