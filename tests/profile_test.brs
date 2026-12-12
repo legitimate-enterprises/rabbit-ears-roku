@@ -12,7 +12,7 @@ end sub
 
 ' What Preferences shows from: the profile's settings and this device's.
 function prefs(hides as boolean, forward as integer, back as integer, remember as boolean, skipPin as boolean) as object
-    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, autoplay: true }
+    return { hides: hides, skips: { forward: forward, back: back }, remember: { remember: remember, skipPin: skipPin }, homeRows: homeRows(), version: "1.0.250", household: { id: uid(9), name: "Jo's household" }, profiles: [{ id: uid(1), kind: "adult", name: "Jo", pending: false }], kid: false, autoplay: true, audioLanguage: "", subtitleLanguage: "", languages: { audio: ["eng", "spa"], subtitle: ["eng", "fre"] } }
 end function
 
 sub testPreferencesAreBrowsingPlaybackAndThisRokuEachSayingItsSetting()
@@ -50,8 +50,8 @@ end sub
 
 sub testPlaybackIsAutoplayAndTheTwoSkipAmountsEachSayingItsOwn()
     rows = profilePreferences("Playback", prefs(false, 60, 20, false, false))
-    assertEqual(labels(rows), ["Autoplay", "Skip forward", "Skip back"])
-    assertEqual([rows[0].key, rows[1].key, rows[2].key], ["autoplay", "skipForwardSeconds", "skipBackSeconds"])
+    assertEqual(labels(rows), ["Autoplay", "Skip forward", "Skip back", "Audio language", "Subtitle language"])
+    assertEqual([rows[0].key, rows[1].key, rows[2].key, rows[3].key, rows[4].key], ["autoplay", "skipForwardSeconds", "skipBackSeconds", "audioLanguage", "subtitleLanguage"])
     assertEqual([rows[1].verdict, rows[2].verdict], ["60 seconds", "20 seconds"])
     assertEqual([rows[1].more, rows[2].more, rows[1].checked], [true, true, false])
     assertEqual(rows[0].detail, "Plays what's up next 10 seconds after a title ends.")
@@ -59,6 +59,51 @@ sub testPlaybackIsAutoplayAndTheTwoSkipAmountsEachSayingItsOwn()
     p = prefs(false, 60, 20, false, false)
     p.autoplay = false
     assertEqual(profilePreferences("Playback", p)[0].box, false, "off as the profile has it")
+end sub
+
+sub testEachLanguageRowSaysItsLanguageElseNone()
+    p = prefs(false, 10, 10, false, false)
+    rows = profilePreferences("Playback", p)
+    assertEqual([rows[3].verdict, rows[4].verdict, rows[3].more, rows[4].more], ["None", "None", true, true], "blank")
+    p.audioLanguage = "spa"
+    p.subtitleLanguage = "fre"
+    rows = profilePreferences("Playback", p)
+    assertEqual([rows[3].verdict, rows[4].verdict], ["Spanish", "French"])
+end sub
+
+sub testALanguageRowOpensNoneThenTheLibrarysLanguagesWithItsOwnChecked()
+    p = prefs(false, 10, 10, false, false)
+    p.audioLanguage = "SPA"
+    p.subtitleLanguage = ""
+    rows = profilePreferences("Playback", p)
+    audio = profileChoices(rows[3], p)
+    assertEqual([labels(audio), audio[0].checked, audio[1].checked, audio[2].checked], [["None", "English", "Spanish"], false, false, true], "case is ignored")
+    subtitle = profileChoices(rows[4], p)
+    assertEqual([labels(subtitle), subtitle[0].checked], [["None", "English", "French"], true], "blank checks None")
+end sub
+
+sub testALanguageTheLibraryLacksStaysListedAndChecked()
+    p = prefs(false, 10, 10, false, false)
+    p.subtitleLanguage = "jpn"
+    choices = profileChoices(profilePreferences("Playback", p)[4], p)
+    assertEqual([labels(choices), choices[3].checked, choices[3].code], [["None", "English", "French", "Japanese"], true, "jpn"])
+    p.languages = invalid
+    assertEqual(labels(profileChoices(profilePreferences("Playback", p)[3], p)), ["None"], "languages not loaded yet")
+end sub
+
+sub testAChosenLanguageSavesItsCodeAndNoneBlanksIt()
+    p = prefs(false, 10, 10, false, false)
+    rows = profilePreferences("Playback", p)
+    assertEqual(profileChoiceSave(rows[3], 2, p).body, { audioLanguage: "spa" })
+    assertEqual(profileChoiceSave(rows[4], 0, p).body, { subtitleLanguage: "" })
+    r = apiRequest("setProfilePreferences", { profileId: 3 }, {}, profileChoiceSave(rows[4], 2, p).body)
+    assertEqual(r.body, "{" + Chr(34) + "subtitleLanguage" + Chr(34) + ":" + Chr(34) + "fre" + Chr(34) + "}", "spelled as the spec spells it")
+    r = apiRequest("setProfilePreferences", { profileId: 3 }, {}, profileChoiceSave(rows[3], 0, p).body)
+    assertEqual(r.body, "{" + Chr(34) + "audioLanguage" + Chr(34) + ":" + Chr(34) + Chr(34) + "}", "blank is an empty string")
+end sub
+
+sub testAProfilesLanguageIsBlankUnlessItHasOne()
+    assertEqual([profileLanguage(invalid), profileLanguage(""), profileLanguage("eng")], ["", "", "eng"])
 end sub
 
 sub testAKidsPreferencesAreThePlaybackSectionAlone()

@@ -17,6 +17,7 @@ function apiOperations() as object
         getDeviceLinkQr: ["GET", "/device-links/{linkId}/qr"]
         unlockProfile: ["POST", "/profiles/{profileId}/unlock"]
         lockDevice: ["POST", "/me/lock"]
+        listTrackLanguages: ["GET", "/track-languages"]
         listFavorites: ["GET", "/profiles/{profileId}/favorites"]
         putFavorite: ["PUT", "/profiles/{profileId}/favorites/{itemId}"]
         deleteFavorite: ["DELETE", "/profiles/{profileId}/favorites/{itemId}"]

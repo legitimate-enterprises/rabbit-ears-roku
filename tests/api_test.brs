@@ -101,6 +101,11 @@ sub testHideKidsContentSavesOnTheProfilePreferences()
     assertEqual(r.body, "{" + Chr(34) + "hideKidsContent" + Chr(34) + ":true}", "spelled as the spec spells it")
 end sub
 
+sub testTrackLanguagesAreAGet()
+    r = apiRequest("listTrackLanguages")
+    assertEqual([r.method, r.path], ["GET", "/api/v2/track-languages"])
+end sub
+
 sub testListItemsAsksForKidsContentByTheSpecsName()
     r = apiRequest("listItems", {}, { kind: "movie", kidsContent: true })
     assertEqual(r.path, "/api/v2/items?kidsContent=true&kind=movie")

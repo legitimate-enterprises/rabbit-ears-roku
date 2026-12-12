@@ -662,6 +662,7 @@ sub describeFile(p as object, item as object, editionId as dynamic, playing as d
     p.container = file.container
     p.chapters = file.chapters
     for each t in file.tracks
+        if t.kind = "audio" then p.audio.Push(t)
         if t.kind = "video" and p.source.codec = invalid then p.source = { codec: t.codec, hdrFormat: t.hdrFormat }
         if t.kind = "subtitle" and t.subtitleIsText = true and not t.isForced then p.subtitles.Push(t)
     end for
@@ -673,7 +674,7 @@ end sub
 function loadStation(a as object) as object
     r = send("startStationPlayback", { stationId: a.stationId }, {}, apiStationBody(a, checkedSnapshot(a.quality)))
     if r.ok
-        p = { stream: r.data.stream, onAir: r.data.onAir, source: {}, subtitles: [], chapters: [] }
+        p = { stream: r.data.stream, onAir: r.data.onAir, source: {}, subtitles: [], chapters: [], audio: [] }
         now = r.data.onAir.now
         if now.item <> invalid
             ' Only getItem names the editions.

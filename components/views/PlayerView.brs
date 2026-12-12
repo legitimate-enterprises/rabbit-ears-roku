@@ -410,12 +410,13 @@ sub captions()
     if c.mode <> invalid then m.video.globalCaptionMode = c.mode
 end sub
 
-' Without a pick the subtitle follows the Roku's captions mode; a track
-' the stream lacks is asked of the server as a pick is.
+' Without a pick the subtitle follows the profile's subtitle language, else
+' the Roku's captions mode; a track the stream lacks is asked of the server
+' as a pick is.
 sub followCaptionMode()
     if m.info.subtitles = invalid or m.stream = invalid then return
     di = CreateObject("roDeviceInfo")
-    want = playerSubtitleDefault(di.GetCaptionsMode(), m.info.subtitles, di.GetPreferredCaptionLanguage())
+    want = playerSubtitleStart(profileActive(m.global.me, m.global.profileId), m.top.params.audioTrackId, m.info, m.stream.sidecars, di.GetCaptionsMode(), di.GetPreferredCaptionLanguage())
     if want = m.subtitle then return
     m.subtitle = want
     update([{ op: "selectPlaybackTracks", body: apiTrackBody(m.top.params.audioTrackId, want) }])

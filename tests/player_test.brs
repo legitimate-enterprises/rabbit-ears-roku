@@ -146,6 +146,63 @@ sub testCaptionsOnStartsWithThePreferredLanguageElseTheFirstFullTrack()
     assertEqual(playerSubtitleDefault("On", [], "eng"), "forced", "no tracks")
 end sub
 
+function audioTracks() as object
+    return [{ id: uid(1), language: "eng", isDefault: true }, { id: uid(2), language: "jpn", isDefault: false }, { id: uid(3), language: "JPN", isDefault: false }]
+end function
+
+sub testTheAudioPlayedIsTheFirstInTheProfilesLanguageElseTheFilesDefault()
+    assertEqual(playerAudioDefault(audioTracks(), "jpn").id, uid(2), "the first in the language")
+    assertEqual(playerAudioDefault(audioTracks(), "JPN").id, uid(2), "case is ignored")
+    assertEqual(playerAudioDefault(audioTracks(), "spa").id, uid(1), "none in it, the default")
+    assertEqual(playerAudioDefault(audioTracks(), "").id, uid(1), "blank, the default")
+    assertEqual(playerAudioDefault([audioTracks()[1], audioTracks()[2]], "").id, uid(2), "no default, the first")
+    assertEqual(playerAudioDefault([], "eng"), invalid, "no tracks")
+end sub
+
+sub testTheViewersAudioPickWinsOverTheProfilesLanguage()
+    assertEqual(playerAudioPlaying(audioTracks(), uid(1), "jpn").id, uid(1))
+    assertEqual(playerAudioPlaying(audioTracks(), invalid, "jpn").id, uid(2))
+    assertEqual(playerAudioPlaying(audioTracks(), uid(9), "jpn"), invalid, "a track the file lacks")
+end sub
+
+function languageSubtitles() as object
+    return [{ id: uid(1), language: "eng", isForced: false }, { id: uid(2), language: "FRE", isForced: false }, { id: uid(3), language: "fre", isForced: false }]
+end function
+
+sub testAudioInAnotherLanguageTurnsOnTheFirstFullTrackInTheSubtitleLanguage()
+    japanese = audioTracks()[1]
+    assertEqual(playerSubtitleByLanguage("fre", japanese, languageSubtitles(), []), uid(2), "the first, case ignored")
+    assertEqual(playerSubtitleByLanguage("eng", japanese, languageSubtitles(), [{ language: "eng" }]), uid(1), "a forced track does not stand in")
+    assertEqual(playerSubtitleByLanguage("spa", japanese, languageSubtitles(), [{ language: "spa" }]), "off", "no full track in it")
+    assertEqual(playerSubtitleByLanguage("eng", japanese, [{ id: uid(5), language: "eng", isForced: true }], []), "off", "only a forced one")
+end sub
+
+sub testAudioInTheSubtitleLanguageTurnsOnItsForcedTrackElseOff()
+    english = audioTracks()[0]
+    assertEqual(playerSubtitleByLanguage("eng", english, languageSubtitles(), [{ language: "ENG" }]), "forced")
+    assertEqual(playerSubtitleByLanguage("eng", english, languageSubtitles(), [{ language: "fre" }]), "off", "a forced track in another language")
+    assertEqual(playerSubtitleByLanguage("eng", english, languageSubtitles(), []), "off", "no forced track")
+end sub
+
+sub testAudioWithNoLanguageIsTakenToBeInTheSubtitleLanguage()
+    for each audio in [invalid, { id: uid(1) }, { id: uid(1), language: "und" }]
+        assertEqual(playerSubtitleByLanguage("eng", audio, languageSubtitles(), [{ language: "eng" }]), "forced")
+        assertEqual(playerSubtitleByLanguage("eng", audio, languageSubtitles(), []), "off")
+    end for
+end sub
+
+sub testASubtitleLanguageOverridesTheRokusCaptionsModeAndBlankLeavesItBe()
+    info = { audio: audioTracks(), subtitles: languageSubtitles() }
+    forced = [{ language: "eng" }]
+    assertEqual(playerSubtitleStart({ subtitleLanguage: "fre", audioLanguage: "" }, invalid, info, forced, "On", "eng"), uid(2), "the default audio is English, so a French full track")
+    assertEqual(playerSubtitleStart({ subtitleLanguage: "eng", audioLanguage: "" }, invalid, info, forced, "On", "fre"), "forced", "English audio, English subtitles, over the Roku's French")
+    assertEqual(playerSubtitleStart({ subtitleLanguage: "eng", audioLanguage: "jpn" }, invalid, info, forced, "Off", "eng"), uid(1), "Japanese audio by the profile's language, over a Roku with captions off")
+    assertEqual(playerSubtitleStart({ subtitleLanguage: "fre", audioLanguage: "jpn" }, uid(1), info, forced, "On", "eng"), uid(2), "the English track the viewer chose")
+    assertEqual(playerSubtitleStart({ subtitleLanguage: "eng", audioLanguage: "jpn" }, uid(1), info, forced, "On", "fre"), "forced", "the viewer's English track, in the subtitle language")
+    assertEqual(playerSubtitleStart({}, invalid, info, forced, "On", "fre"), uid(3), "blank, the Roku's mode and language")
+    assertEqual(playerSubtitleStart({ subtitleLanguage: "" }, invalid, info, forced, "Off", "fre"), "forced", "blank, the Roku's mode")
+end sub
+
 function sidecars() as object
     return [{ trackId: uid(1), forced: true, url: "/s/1.vtt" }, { trackId: uid(3), forced: false, url: "/s/3.vtt" }]
 end function

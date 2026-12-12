@@ -10,6 +10,12 @@ function profileAutoplay(p as object) as boolean
     return p.autoplay = invalid or p.autoplay
 end function
 
+' A profile's default language code, blank while it has none.
+function profileLanguage(code as dynamic) as string
+    if code = invalid then return ""
+    return code
+end function
+
 ' The profile the browse bar and Preferences are for: the active one, else
 ' the account standing in for one.
 function profileActive(who as object, profileId as string) as object
@@ -22,7 +28,8 @@ end function
 ' Preferences' sections as OptionMenu rows, each saying what it is set to,
 ' then Household with its name while the device has one, then What's new
 ' with the installed version; a kid's is Playback alone. p is { kid,
-' autoplay, hides, skips { forward, back } in seconds, remember { remember, skipPin }, homeRows, version, household,
+' autoplay, audioLanguage, subtitleLanguage, languages { audio, subtitle } of the library, hides,
+' skips { forward, back } in seconds, remember { remember, skipPin }, homeRows, version, household,
 ' profiles }: the profile's settings, this device's, the app's, and
 ' Me.household with Me.profiles.
 function profileSections(p as object) as object
@@ -57,6 +64,8 @@ function profilePreferences(section as string, p as object, errors = {} as objec
             { key: "autoplay", label: "Autoplay", detail: "Plays what's up next 10 seconds after a title ends.", box: p.autoplay, checked: false, disabled: false }
             { key: "skipForwardSeconds", label: "Skip forward", detail: "How far a click right on the remote jumps.", verdict: p.skips.forward.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
             { key: "skipBackSeconds", label: "Skip back", detail: "How far a click left or Instant Replay jumps.", verdict: p.skips.back.ToStr() + " seconds", tone: "sub", more: true, checked: false, disabled: false }
+            { key: "audioLanguage", label: "Audio language", detail: "Plays this language's audio when a title has it.", verdict: profileLanguageName(p.audioLanguage), tone: "sub", more: true, checked: false, disabled: false }
+            { key: "subtitleLanguage", label: "Subtitle language", detail: "Shows this language's subtitles when the audio is in another.", verdict: profileLanguageName(p.subtitleLanguage), tone: "sub", more: true, checked: false, disabled: false }
         ]
     else if section = "Household"
         return profileHousehold(p.household, p.profiles)
@@ -92,9 +101,33 @@ function profileHousehold(household as object, profiles as object) as object
     return rows
 end function
 
-' The list a settings row opens: a skip amount's four or a Home row's
-' actions; a box opens none.
+' What a language row says: the language's name, or None while blank.
+function profileLanguageName(code as dynamic) as string
+    if profileLanguage(code) = "" then return "None"
+    return formatLanguage(code)
+end function
+
+' A language row's list: None, then the library's languages, each with its
+' code and checked while it is the profile's, compared ignoring case. The
+' profile's own is listed even where the library has no track in it.
+function profileLanguageOptions(current as dynamic, codes as dynamic) as object
+    current = profileLanguage(current)
+    if codes = invalid then codes = []
+    rows = [{ label: "None", code: "", checked: current = "", disabled: false }]
+    found = current = ""
+    for each code in codes
+        if LCase(code) = LCase(current) then found = true
+        rows.Push({ label: formatLanguage(code), code: code, checked: LCase(code) = LCase(current), disabled: false })
+    end for
+    if not found then rows.Push({ label: formatLanguage(current), code: current, checked: true, disabled: false })
+    return rows
+end function
+
+' The list a settings row opens: a skip amount's four, a language's, or a
+' Home row's actions; a box opens none.
 function profileChoices(row as object, p as object) as object
+    if row.key = "audioLanguage" then return profileLanguageOptions(p.audioLanguage, profileLanguages(p, "audio"))
+    if row.key = "subtitleLanguage" then return profileLanguageOptions(p.subtitleLanguage, profileLanguages(p, "subtitle"))
     if row.key = "skipForwardSeconds" then return profileSkipOptions(p.skips.forward)
     if row.key = "skipBackSeconds" then return profileSkipOptions(p.skips.back)
     if row.key = "homeRows" then return profileHomeActions(p.homeRows, row.home)
@@ -110,8 +143,18 @@ function profileChoiceSave(row as object, i as integer, p as object) as object
         return { body: { homeRows: change.rows }, rows: change.rows, index: change.index }
     end if
     body = {}
-    body.AddReplace(row.key, profileSkipOptions(0)[i].seconds)
+    if row.key = "audioLanguage" or row.key = "subtitleLanguage"
+        body.AddReplace(row.key, profileChoices(row, p)[i].code)
+    else
+        body.AddReplace(row.key, profileSkipOptions(0)[i].seconds)
+    end if
     return { body: body }
+end function
+
+' The library's languages of kind, audio or subtitle; none until loaded.
+function profileLanguages(p as object, kind as string) as object
+    if p.languages = invalid then return []
+    return p.languages[kind]
 end function
 
 ' A skip amount's menu: the four the server takes, seconds checked.

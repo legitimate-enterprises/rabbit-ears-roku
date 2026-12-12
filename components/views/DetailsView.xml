@@ -19,6 +19,8 @@
     <script type="text/brightscript" uri="pkg:/components/common/neighbors.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/menu.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/audience.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/player.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/profile.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/quality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/together.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />

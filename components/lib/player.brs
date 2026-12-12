@@ -138,6 +138,63 @@ function playerSubtitleDefault(system as string, tracks as object, language as s
     return first
 end function
 
+' The audio track a title plays while the viewer picked none, as the
+' server picks it: the first in the profile's language, compared ignoring
+' case, else the file's default, else the first; invalid with no tracks.
+function playerAudioDefault(tracks as object, language as string) as dynamic
+    if language <> ""
+        for each t in tracks
+            if t.language <> invalid and LCase(t.language) = LCase(language) then return t
+        end for
+    end if
+    for each t in tracks
+        if t.isDefault = true then return t
+    end for
+    if tracks.Count() > 0 then return tracks[0]
+    return invalid
+end function
+
+' The audio track playing: the one audioTrackId names, invalid when the
+' file lacks it, else playerAudioDefault.
+function playerAudioPlaying(tracks as object, audioTrackId as dynamic, language as string) as dynamic
+    if audioTrackId = invalid then return playerAudioDefault(tracks, language)
+    for each t in tracks
+        if t.id = audioTrackId then return t
+    end for
+    return invalid
+end function
+
+' The subtitle a title starts with by the profile's subtitle language, for
+' the audio playing, which is invalid or without a language when unknown:
+' audio in another language, the first full track in it; audio in it, or
+' of no known language, the forced track in it when forced, the stream's
+' sidecars, has one; else "off". subtitles are the item's full text tracks.
+function playerSubtitleByLanguage(language as string, audio as dynamic, subtitles as object, forced as object) as string
+    want = LCase(language)
+    spoken = ""
+    if audio <> invalid and audio.language <> invalid then spoken = LCase(audio.language)
+    if spoken <> "" and spoken <> "und" and spoken <> want
+        for each t in subtitles
+            if not t.isForced and t.language <> invalid and LCase(t.language) = want then return t.id
+        end for
+        return "off"
+    end if
+    for each s in forced
+        if s.language <> invalid and LCase(s.language) = want then return "forced"
+    end for
+    return "off"
+end function
+
+' The subtitle a title starts with while the viewer has picked none: by the
+' profile's subtitle language when it has one, else by the Roku's captions
+' mode and preferred language. info holds the file's audio and subtitles.
+function playerSubtitleStart(profile as object, audioTrackId as dynamic, info as object, sidecars as object, system as string, preferred as string) as string
+    language = profileLanguage(profile.subtitleLanguage)
+    if language = "" then return playerSubtitleDefault(system, info.subtitles, preferred)
+    audio = playerAudioPlaying(info.audio, audioTrackId, profileLanguage(profile.audioLanguage))
+    return playerSubtitleByLanguage(language, audio, info.subtitles, sidecars)
+end function
+
 ' { url, mode }: the sidecar to load for subtitle, "off", "forced" or a
 ' track id, and the captions mode to set. A pick in the player, picked,
 ' sets On or Off as Roku's own captions menu does; without one mode is

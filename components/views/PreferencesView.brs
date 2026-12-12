@@ -9,6 +9,7 @@ sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("hideVersion", "onHideVersion")
     m.errors = {}
+    m.languages = invalid
     m.level = 0
     m.sectionAt = 0
     m.rowAt = 0
@@ -17,6 +18,15 @@ sub init()
     m.left = column("onLeftChosen")
     m.left.observeFieldScoped("focused", "onLeftFocused")
     m.right = column("onRightChosen")
+    draw()
+    netCall("listTrackLanguages", {}, {}, invalid, "onLanguages")
+end sub
+
+' The pickers list the library's languages; until they arrive, or if they
+' cannot, a picker lists None and the profile's own.
+sub onLanguages(event as object)
+    r = event.getData()
+    if r.ok then m.languages = r.data
     draw()
 end sub
 
@@ -48,7 +58,7 @@ sub draw()
     m.profile = profileActive(m.global.me, m.global.profileId)
     homeRows = m.profile.homeRows
     if homeRows = invalid then homeRows = []
-    m.p = { kid: m.profile.kind = "kid", autoplay: profileAutoplay(m.profile), hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
+    m.p = { kid: m.profile.kind = "kid", autoplay: profileAutoplay(m.profile), audioLanguage: profileLanguage(m.profile.audioLanguage), subtitleLanguage: profileLanguage(m.profile.subtitleLanguage), languages: m.languages, hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
     sections = profileSections(m.p)
     crumbs = ["Preferences"]
     if m.level = 0

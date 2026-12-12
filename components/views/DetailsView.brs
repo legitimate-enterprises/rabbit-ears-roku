@@ -74,6 +74,12 @@ function genreNames(item as object) as string
     return names.Join(", ")
 end function
 
+' The audio track that plays: the viewer's pick, else the profile's
+' language as the server picks it.
+function audioPlaying() as dynamic
+    return playerAudioPlaying(m.audio, m.audioTrackId, profileLanguage(profileActive(m.global.me, m.global.profileId).audioLanguage))
+end function
+
 ' Audio tracks of the file, Subtitles listed by language, and the video
 ' line with this device's verdict.
 function mediaRows() as object
@@ -82,11 +88,10 @@ function mediaRows() as object
     audioLabel = ""
     if m.file <> invalid
         for each t in m.file.tracks
-            if t.kind = "audio"
-                m.audio.Push(t)
-                if (m.audioTrackId = invalid and audioLabel = "") or t.id = m.audioTrackId then audioLabel = formatAudio(t)
-            end if
+            if t.kind = "audio" then m.audio.Push(t)
         end for
+        playing = audioPlaying()
+        if playing <> invalid then audioLabel = formatAudio(playing)
         subs = formatSubtitles(m.file.tracks)
     end if
     verdict = invalid
@@ -401,8 +406,9 @@ end sub
 
 sub openAudio()
     options = []
+    playing = audioPlaying()
     for each t in m.audio
-        options.Push({ label: formatAudio(t), checked: t.id = m.audioTrackId or (m.audioTrackId = invalid and options.Count() = 0), disabled: false })
+        options.Push({ label: formatAudio(t), checked: playing <> invalid and t.id = playing.id, disabled: false })
     end for
     m.menu = m.top.CreateChild("OptionMenu")
     m.menu.heading = "Audio"
