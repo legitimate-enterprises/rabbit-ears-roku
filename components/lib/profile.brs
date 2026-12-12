@@ -46,14 +46,15 @@ function profileSections(p as object) as object
     ]
     if p.household <> invalid then rows.Push({ label: "Household", detail: p.household.name, more: true, checked: false, disabled: false })
     rows.Push({ label: "What's new", verdict: p.version, tone: "dim", more: true, checked: false, disabled: false })
+    rows.Push({ label: "Troubleshooting", more: true, checked: false, disabled: false })
     return rows
 end function
 
 ' A section's settings as OptionMenu rows, each with the key it saves by:
 ' Browsing's Hide kids' content over Home's rows, Playback's skip amounts,
 ' This Roku's Remember profile with Skip PIN under it while it is on, and
-' Household's name and members, which save nothing; What's new has none,
-' opening a view of its own. errors, why a row last failed to save by its
+' Household's name and members, which save nothing; What's new and
+' Troubleshooting have none, each opening a view of its own. errors, why a row last failed to save by its
 ' label or a Home row's by its kind, takes the place of that row's detail.
 function profilePreferences(section as string, p as object, errors = {} as object) as object
     if section = "Browsing"

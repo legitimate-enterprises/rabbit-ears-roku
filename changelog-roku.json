@@ -2,6 +2,7 @@
   {
     "date": "2026-12-12",
     "changes": [
+      "Preferences ends with Troubleshooting: this Roku's app, server, device, network and playback details, Send to server log, Clear cached data and Reset, which signs out and removes everything the app keeps here.",
       "An episode's and a YouTube video's More menu, a season's options menu and the options menu of an episode on its season page end with For, which names and sets the audience of their show or channel.",
       "Preferences, under Playback, has Audio language and Subtitle language: None, or a language in your library.",
       "A title plays in your audio language when it has one, and its Audio row says which track plays. With a subtitle language, subtitles turn on when the audio is in another language, and a forced track when it is in yours.",

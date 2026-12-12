@@ -50,3 +50,14 @@ sub testTraceNamesWhereItFailed()
     assertEqual(reportTrace(e), "error 236 at loaddetails (pkg:/components/tasks/ApiTask.brs:523) < work (pkg:/components/tasks/ApiTask.brs:20)")
     assertEqual(reportTrace({ number: 1, message: "x" }), "error 1")
 end sub
+
+sub testATroubleshootingReportCarriesItsLevelAndAnErrorCarriesNone()
+    os = { major: "14", minor: "1", revision: "4", build: "4129" }
+    sent = reportBody("1.2.3", os, troubleReport(string(5000, "d")), "2026-12-12T15:04:05Z")
+    e = sent.entries[0]
+    assertEqual([e.level, e.context, e.message, Len(e.detail)], ["troubleshooting", "troubleshooting", "Troubleshooting details", 4000])
+    req = apiRequest("reportClientErrors", {}, {}, sent)
+    assertTrue(Instr(1, req.body, Chr(34) + "level" + Chr(34) + ":" + Chr(34) + "troubleshooting" + Chr(34)) > 0, "level in the body")
+    plain = reportBody("1.2.3", os, { context: "c", message: "m", detail: "d" }, "2026-12-12T15:04:05Z")
+    assertEqual(plain.entries[0].DoesExist("level"), false, "an error sends no level")
+end sub

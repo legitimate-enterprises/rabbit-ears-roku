@@ -100,6 +100,23 @@ sub sessionClear()
     cacheClear(artDir())
 end sub
 
+' Signs out and forgets everything the app keeps on this device, as at
+' its first launch: the registry's every key, the server's certificate and
+' what the screens hold of the session.
+sub sessionReset()
+    sessionClear()
+    registry = CreateObject("roRegistry")
+    registry.Delete("RabbitEars")
+    registry.Flush()
+    DeleteFile(trustFile())
+    sessionUse("", "")
+    m.global.hint = ""
+    m.global.me = {}
+    m.global.profileId = ""
+    m.global.locked = false
+    m.global.recentErrors = []
+end sub
+
 ' The signOut call's answer, in a view: whatever it was, this device signs in
 ' anew.
 sub onSignedOut()
@@ -151,6 +168,13 @@ sub sectionsSave(kinds as object)
         joined = joined + k
     end for
     r.Write("sections." + trustIdentity(m.global.server, m.global.serverId), joined)
+    r.Flush()
+end sub
+
+' Forgets the kinds of library kept for the server in use.
+sub sectionsForget()
+    r = CreateObject("roRegistrySection", "RabbitEars")
+    r.Delete("sections." + trustIdentity(m.global.server, m.global.serverId))
     r.Flush()
 end sub
 

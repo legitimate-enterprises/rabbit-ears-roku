@@ -9,6 +9,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/deeplink.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/discovery.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/launch.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/troubleshoot.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/remember.brs" />

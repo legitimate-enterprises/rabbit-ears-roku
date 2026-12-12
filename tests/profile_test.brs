@@ -17,7 +17,7 @@ end function
 
 sub testPreferencesAreBrowsingPlaybackAndThisRokuEachSayingItsSetting()
     rows = profileSections(prefs(true, 30, 10, false, false))
-    assertEqual(labels(rows), ["Browsing", "Playback", "This Roku", "Household", "What's new"])
+    assertEqual(labels(rows), ["Browsing", "Playback", "This Roku", "Household", "What's new", "Troubleshooting"])
     assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content hidden", "30 s ahead, 10 s back", "Remember profile off"])
     assertEqual([rows[0].more, rows[1].more, rows[2].more], [true, true, true], "each opens its settings")
     rows = profileSections(prefs(false, 10, 60, true, false))
@@ -31,13 +31,20 @@ sub testWhatsNewIsLastWithTheInstalledVersionAndNoSettings()
     assertEqual(profilePreferences("What's new", p), [])
 end sub
 
+sub testTroubleshootingIsLastAndOpensAViewOfItsOwn()
+    p = prefs(false, 10, 10, false, false)
+    row = profileSections(p).Peek()
+    assertEqual([row.label, row.more], ["Troubleshooting", true])
+    assertEqual(profilePreferences("Troubleshooting", p), [])
+end sub
+
 sub testHouseholdSaysItsNameAndListsItsMembers()
     p = prefs(false, 10, 10, false, false)
     row = profileSections(p)[3]
     assertEqual([row.label, row.detail, row.more], ["Household", "Jo's household", true])
     assertEqual(labels(profilePreferences("Household", p)), ["Jo's household", "Jo"])
     p.household = invalid
-    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "This Roku", "What's new"], "none without a household")
+    assertEqual(labels(profileSections(p)), ["Browsing", "Playback", "This Roku", "What's new", "Troubleshooting"], "none without a household")
 end sub
 
 sub testBrowsingIsHideKidsContentOverHomesRows()

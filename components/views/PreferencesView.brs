@@ -2,9 +2,9 @@
 ' dimmed on the right, what the focused row opens. Right or OK moves a
 ' level in, sliding the panels left: the sections, a section's settings,
 ' then a skip amount's choices or a Home row's actions; Household only
-' lists, and What's new opens a view of its own. Left or Back moves a
-' level out, and Back from the sections leaves. OK on a box toggles it; a
-' choice saves and its list stays open.
+' lists, and What's new and Troubleshooting open a view of their own. Left
+' or Back moves a level out, and Back from the sections leaves. OK on a box
+' toggles it; a choice saves and its list stays open.
 sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("hideVersion", "onHideVersion")
@@ -148,11 +148,15 @@ sub onLeftFocused(event as object)
     drawRight()
 end sub
 
-' A section opens its settings, What's new its own view, and a setting its
-' list, the list focused on its checked choice, else its first.
+' A section opens its settings, What's new and Troubleshooting a view of
+' their own, and a setting its list, the list focused on its checked
+' choice, else its first.
 sub enter()
     if m.level = 0 and m.rows[m.sectionAt].label = "What's new"
         m.top.navigate = { to: "details", view: "WhatsNewView" }
+        return
+    else if m.level = 0 and m.rows[m.sectionAt].label = "Troubleshooting"
+        m.top.navigate = { to: "details", view: "TroubleshootingView" }
         return
     else if m.level = 0
         m.level = 1

@@ -20,9 +20,12 @@ end function
 ' reportClientErrors' body for e, { context, message, detail }, at the RFC
 ' 3339 time at. app is roAppInfo's major.minor.build and os is
 ' roDeviceInfo's GetOSVersion(). The server cleans, bounds and dedupes the
-' text, so it goes as written.
+' text, so it goes as written. An e with a level, troubleshooting, sends it;
+' an error sends none, which the server reads as error.
 function reportBody(app as string, os as object, e as object, at as string) as object
-    return { appVersion: app, osVersion: "Roku OS " + os.major + "." + os.minor + "." + os.revision, entries: [{ at: at, message: e.message, context: e.context, detail: e.detail }] }
+    entry = { at: at, message: e.message, context: e.context, detail: e.detail }
+    if e.level <> invalid then entry.level = e.level
+    return { appVersion: app, osVersion: "Roku OS " + os.major + "." + os.minor + "." + os.revision, entries: [entry] }
 end function
 
 ' A caught runtime error's number and where it was raised, innermost first.
