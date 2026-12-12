@@ -193,3 +193,14 @@ sub testLeavingAProfileOrSigningOutSendsTheQueueFirst()
     assertTrue(not queueSettles("getMe"), "a read")
     assertTrue(not queueSettles("replaySyncActions"), "the queue's own")
 end sub
+
+sub testAPendingMarkStampsWhenItWasPlayedSoNextUpMovesBeforeTheServerAnswers()
+    entries = [entry("putWatchState", { profileId: uid(1), itemId: uid(5) }, {}, { watched: true, positionMs: 0 }, 1)]
+    s = { itemId: uid(5), watched: false, positionMs: 0, lastPlayedAt: "2026-11-01T00:00:00Z" }
+    queueMark(s, uid(5), invalid, uid(1), entries)
+    assertEqual(s.lastPlayedAt, "2026-12-01T12:00:01Z")
+    entries = [entry("putWatchStates", { profileId: uid(1) }, {}, { itemIds: [uid(5)], watched: false }, 2)]
+    s = { itemId: uid(5), watched: true, positionMs: 0, lastPlayedAt: "2026-11-01T00:00:00Z" }
+    queueMark(s, uid(5), invalid, uid(1), entries)
+    assertEqual(s.lastPlayedAt, "2026-12-01T12:00:02Z", "the server stamps an unmark too")
+end sub

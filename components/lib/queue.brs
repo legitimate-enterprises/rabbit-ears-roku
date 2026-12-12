@@ -188,7 +188,8 @@ function queueOverlay(op as string, params as object, query as object, r as obje
 end function
 
 ' Applies to state, the watch state of itemId, a video's of channelId, the
-' marks profileId's entries make; whether any did.
+' marks profileId's entries make; whether any did. The server stamps every
+' mark as the latest play, which libraryNextEpisode reads.
 function queueMark(state as object, itemId as string, channelId as dynamic, profileId as string, entries as object) as boolean
     applied = false
     for each e in entries
@@ -198,10 +199,12 @@ function queueMark(state as object, itemId as string, channelId as dynamic, prof
             state.watched = e.body.watched
             state.positionMs = 0
             if e.body.positionMs <> invalid then state.positionMs = e.body.positionMs
+            state.lastPlayedAt = e.at
             applied = true
         else if mine and op = "putwatchstates" and queueHas(e.body.itemIds, itemId)
             state.watched = e.body.watched
             state.positionMs = 0
+            state.lastPlayedAt = e.at
             applied = true
         else if mine and op = "dismisswatchstate" and e.params.itemId = itemId
             state.positionMs = 0
