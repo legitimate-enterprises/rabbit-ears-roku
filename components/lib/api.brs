@@ -203,7 +203,7 @@ function apiNames() as object
         "discNumber", "discoveredLocally", "dismissedAt", "diskFreeBytes", "diskTotalBytes", "downloadId", "durationMs"
         "editionId", "editionName", "effectiveAtMs", "effectivePositionMs", "endMs", "endedAt", "endsAt", "entryId", "episodeNumber"
         "expiresAt", "expiresInDays", "externalId", "fetchedAt", "ffmpegCommand", "filterMode"
-        "finishedAt", "floorMs", "folderId", "forKids", "fromColor", "frameRate", "frameUrl", "fromName", "fromProfileId", "fromSessionId", "genreId", "hasPin"
+        "finishedAt", "floorMs", "folderId", "forKids", "fromAvatarUrl", "fromColor", "frameRate", "frameUrl", "fromName", "fromProfileId", "fromSessionId", "genreId", "hasPin"
         "hdrFormat", "hdrFormats", "headshotUrl", "hideKidsContent", "householdId", "householdIds", "householdName", "identityId", "identityReviewId", "imageUrl", "inProgress"
         "intervalMs", "intervalSeconds", "inviteExpiresAt", "invitedBy", "isAdmin", "isDefault"
         "isForced", "itemCount", "itemId", "itemIds", "itemKind", "joinBy", "joinCode", "joinCodeId", "joinMsLeft"
