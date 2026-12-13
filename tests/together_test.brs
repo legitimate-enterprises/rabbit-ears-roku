@@ -60,12 +60,27 @@ sub testTheSyncChipNamesTheOtherMembers()
     assertEqual(togetherOthers(together("joined", [helga(), joan(), jason()]), uid(1)), ["Helga", "Jason"])
 end sub
 
+' Opened by Helga, as createdBy names her.
+function byHelga(w as object) as object
+    w.createdBy = uid(2)
+    return w
+end function
+
 sub testTheBannerNamesWhoStartedItAndWhoJoined()
-    assertEqual(togetherBanner(together("waiting", [helga()])), "Helga started a Watch Together for Dune.")
-    assertEqual(togetherBanner(together("joined", [helga(), jason()])), "Helga started a Watch Together for Dune. Jason joined.")
-    assertEqual(togetherBanner(together("joined", [helga(), jason(), wren()])), "Helga started a Watch Together for Dune. Jason and Wren joined.")
-    four = together("joined", [helga(), jason(), wren(), { accountId: uid(5), name: "Sam", deviceName: "TV", platform: "roku", present: true, thisDevice: false }])
+    assertEqual(togetherBanner(byHelga(together("waiting", [helga()]))), "Helga started a Watch Together for Dune.")
+    assertEqual(togetherBanner(byHelga(together("joined", [helga(), jason()]))), "Helga started a Watch Together for Dune. Jason joined.")
+    assertEqual(togetherBanner(byHelga(together("joined", [helga(), jason(), wren()]))), "Helga started a Watch Together for Dune. Jason and Wren joined.")
+    four = byHelga(together("joined", [helga(), jason(), wren(), { accountId: uid(5), name: "Sam", deviceName: "TV", platform: "roku", present: true, thisDevice: false }]))
     assertEqual(togetherBanner(four), "Helga started a Watch Together for Dune. Jason, Wren and Sam joined.")
+end sub
+
+sub testTheBannerNamesTheOpenerOnlyWhileTheyAreInIt()
+    assertEqual(togetherBanner(byHelga(together("joined", [jason(), helga()]))), "Helga started a Watch Together for Dune. Jason joined.", "the opener, not the first member")
+    assertEqual(togetherBanner(byHelga(together("joined", [jason()]))), "Jason is in a Watch Together for Dune.", "the opener left")
+    assertEqual(togetherBanner(together("joined", [jason(), helga()])), "Jason and Helga are in a Watch Together for Dune.", "no opener named")
+    helgaTv = helga()
+    helgaTv.deviceName = "TV"
+    assertEqual(togetherBanner(together("joined", [jason(), helga(), helgaTv])), "Jason and Helga are in a Watch Together for Dune.", "a name once")
 end sub
 
 sub testTheBannerOffersTheNewestThisDeviceIsNotInAndHasNotDismissed()
