@@ -134,7 +134,7 @@ function troubleActions(d as object) as object
     rows = [
         { key: "send", label: "Send to server log", detail: "Sends this page to your server's log for an admin to read.", checked: false, disabled: false, under: "Danger" }
         clear
-        { key: "reset", label: "Reset", detail: kept + " and every preference, then signs out", checked: false, disabled: false }
+        { key: "reset", label: "Reset", callout: "Nuke everything; the factory reset button.", detail: kept + " and every preference, then signs out", checked: false, disabled: false }
     ]
     for each row in rows
         note = d.notes[row.key]

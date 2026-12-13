@@ -43,7 +43,9 @@ sub draw()
                 y = y + 8
             end if
         else
-            row = uiPanel(m.rows, i.ToStr(), 12, 12, y, w - 24, 76, "raised")
+            h = 76
+            if o.callout <> invalid then h = 108
+            row = uiPanel(m.rows, i.ToStr(), 12, 12, y, w - 24, h, "raised")
             ' Rows sit closer than a ring reaches, so a row drawn later would
             ' cover the ring of the one above: only the checked row has a fill,
             ' and that one translucent.
@@ -78,12 +80,17 @@ sub draw()
                 uiLabel(row, o.label, 26, true, labelTone, 62 + indent, 8)
                 tone = "sub"
                 if o.detailTone <> invalid then tone = o.detailTone
-                uiLabel(row, o.detail, 24, false, tone, 62, 40)
+                detailY = 40
+                if o.callout <> invalid
+                    uiLabel(row, o.callout, 24, true, "warn", 62, 40)
+                    detailY = 72
+                end if
+                uiLabel(row, o.detail, 24, false, tone, 62, detailY)
             end if
             if o.verdict <> invalid
                 v = uiLabel(row, o.verdict, 24, true, o.tone, 0, 0, 0)
                 v.width = w - 24 - right
-                v.height = 76
+                v.height = h
                 v.horizAlign = "right"
                 v.vertAlign = "center"
             end if
@@ -93,7 +100,7 @@ sub draw()
                 m.layout.Push([i.ToStr()])
                 if m.current = invalid or (o.checked and m.top.start < 0) or i = m.top.start then m.current = i.ToStr()
             end if
-            y = y + 80
+            y = y + h + 4
             ' Auto stands apart from the rungs, as a rule's row from the next.
             if o.label = "Auto" or o.rule = true
                 uiRect(m.rows, 22, y + 2, w - 44, 1, "0xFFFFFF1A")

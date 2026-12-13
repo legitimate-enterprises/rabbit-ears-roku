@@ -12,6 +12,7 @@ function uiColor(name as string) as string
         dim: "0x98989DFF"
         ok: "0x5BD47AFF"
         bad: "0xFF6B6BFF"
+        warn: "0xFF9F0AFF"
         glass: "0xFFFFFF1F"
         tag: "0xFFFFFF29"
     }[name]

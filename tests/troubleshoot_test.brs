@@ -87,6 +87,12 @@ sub testCachedDataCanBeClearedOnlyWithTheServerReachable()
     assertEqual(troubleActions(d)[1].disabled, true, "not before the server answers")
 end sub
 
+sub testResetIsCalledOutAsTheFactoryReset()
+    rows = troubleActions({ online: true, library: 0, art: 0, notes: { reset: { text: "Failed.", error: true } } })
+    assertEqual([rows[2].callout, rows[2].detail], ["Nuke everything; the factory reset button.", "Failed."])
+    assertEqual(rows[1].callout, invalid, "only Reset")
+end sub
+
 sub testAnActionsNoteTakesThePlaceOfItsDetail()
     d = { online: true, library: 0, art: 0, notes: { send: { text: "Sent to your server", error: false } } }
     row = troubleActions(d)[0]
