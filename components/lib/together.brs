@@ -24,31 +24,20 @@ function togetherOffer(items as object, me as string, dismissed as object) as dy
     return invalid
 end function
 
-' Helga started a Watch Together for Dune. Jason and Wren joined., while
-' Helga, its opener, is in it; else Jason and Wren are in a Watch Together
-' for Dune. Each name once, for a profile on several devices; the opener's
-' other devices joined nothing.
+' Helga and Jason are in a Watch Together for Dune: each person in it once,
+' whatever devices they are on.
 function togetherBanner(w as object) as string
-    opener = invalid
-    for each x in w.members
-        if opener = invalid and w.createdBy <> invalid and x.accountId = w.createdBy then opener = x
-    end for
-    rest = []
+    names = []
     seen = {}
     for each x in w.members
-        if not (opener <> invalid and x.accountId = opener.accountId) and not seen.DoesExist(x.name)
-            seen.AddReplace(x.name, true)
-            rest.Push(x.name)
+        if not seen.DoesExist(x.accountId)
+            seen.AddReplace(x.accountId, true)
+            names.Push(x.name)
         end if
     end for
-    if opener = invalid
-        verb = " are"
-        if rest.Count() = 1 then verb = " is"
-        return togetherList(rest) + verb + " in a Watch Together for " + w.title + "."
-    end if
-    text = opener.name + " started a Watch Together for " + w.title + "."
-    if rest.Count() > 0 then text = text + " " + togetherList(rest) + " joined."
-    return text
+    verb = " are"
+    if names.Count() = 1 then verb = " is"
+    return togetherList(names) + verb + " in a Watch Together for " + w.title + "."
 end function
 
 ' Where Join goes: the title's details.

@@ -60,28 +60,15 @@ sub testTheSyncChipNamesTheOtherMembers()
     assertEqual(togetherOthers(together("joined", [helga(), joan(), jason()]), uid(1)), ["Helga", "Jason"])
 end sub
 
-' Opened by Helga, as createdBy names her.
-function byHelga(w as object) as object
+sub testTheBannerNamesEachOneInItOnce()
+    assertEqual(togetherBanner(together("waiting", [helga()])), "Helga is in a Watch Together for Dune.")
+    assertEqual(togetherBanner(together("joined", [helga(), jason()])), "Helga and Jason are in a Watch Together for Dune.")
+    w = together("joined", [jason(), helga(), wren()])
     w.createdBy = uid(2)
-    return w
-end function
-
-sub testTheBannerNamesWhoStartedItAndWhoJoined()
-    assertEqual(togetherBanner(byHelga(together("waiting", [helga()]))), "Helga started a Watch Together for Dune.")
-    assertEqual(togetherBanner(byHelga(together("joined", [helga(), jason()]))), "Helga started a Watch Together for Dune. Jason joined.")
-    assertEqual(togetherBanner(byHelga(together("joined", [helga(), jason(), wren()]))), "Helga started a Watch Together for Dune. Jason and Wren joined.")
-    four = byHelga(together("joined", [helga(), jason(), wren(), { accountId: uid(5), name: "Sam", deviceName: "TV", platform: "roku", present: true, thisDevice: false }]))
-    assertEqual(togetherBanner(four), "Helga started a Watch Together for Dune. Jason, Wren and Sam joined.")
-end sub
-
-sub testTheBannerNamesTheOpenerOnlyWhileTheyAreInIt()
-    assertEqual(togetherBanner(byHelga(together("joined", [jason(), helga()]))), "Helga started a Watch Together for Dune. Jason joined.", "the opener, not the first member")
-    assertEqual(togetherBanner(byHelga(together("joined", [jason()]))), "Jason is in a Watch Together for Dune.", "the opener left")
-    assertEqual(togetherBanner(together("joined", [jason(), helga()])), "Jason and Helga are in a Watch Together for Dune.", "no opener named")
+    assertEqual(togetherBanner(w), "Jason, Helga and Wren are in a Watch Together for Dune.", "the opener is not singled out")
     helgaTv = helga()
     helgaTv.deviceName = "TV"
-    assertEqual(togetherBanner(byHelga(together("joined", [jason(), helga(), helgaTv, wren()]))), "Helga started a Watch Together for Dune. Jason and Wren joined.", "the opener on two devices joined none")
-    assertEqual(togetherBanner(together("joined", [jason(), helga(), helgaTv])), "Jason and Helga are in a Watch Together for Dune.", "a name once")
+    assertEqual(togetherBanner(together("joined", [helga(), jason(), helgaTv])), "Helga and Jason are in a Watch Together for Dune.", "a person on two devices, once")
 end sub
 
 sub testTheBannerOffersTheNewestThisDeviceIsNotInAndHasNotDismissed()
