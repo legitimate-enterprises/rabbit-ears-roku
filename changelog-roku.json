@@ -2,66 +2,64 @@
   {
     "date": "2026-12-12",
     "changes": [
-      "Details pages, tile menus and More menus follow one layout: Play or Resume, an icon-only Shuffle, Watched, Favorite and More in one row, and More's sections in one order, ending with For, which is now always open as Adults, Everyone, Kids and By rating.",
-      "A playlist of movies, TV or YouTube, and a collection, keep your place: Play becomes Resume with \"4 of 27 · title\" beside it, a row marks where you are, and More starts over, skips to the next or clears the progress.",
-      "Home's Continue watching shows \"4 of 27 in <name>\" above its buttons and plays on inside the playlist or collection; a container in Next up carries that line in place of its show, and the Up next card in the player continues the container.",
-      "YouTube has Playlists and Stations. A video or channel's More menu adds it to a playlist or station, and offers a new YouTube playlist.",
-      "A playlist and a collection have a Favorite star; a collection and a playlist of movies, TV or YouTube have Watched, which marks everything in them.",
-      "Every tile's options menu, on Home, in grids, in search and on person and occasion pages, has Play, Mark watched, Favorite, Go to, Add to and For; albums, artists, channels, playlists and collections have one too.",
-      "A song shows its star after its length, and its options menu has Favorite, Go to artist, Go to album, Add to playlist and Add to station.",
-      "Preferences ends with Troubleshooting: this Roku's app, server, device, network and playback details, Send to server log, Clear cached data and Reset, which signs out and removes everything the app keeps here.",
-      "An episode's and a YouTube video's More menu, a season's options menu and the options menu of an episode on its season page end with For, which names and sets the audience of their show or channel.",
-      "Preferences, under Playback, has Audio language and Subtitle language: None, or a language in your library.",
-      "A title plays in your audio language when it has one, and its Audio row says which track plays. With a subtitle language, subtitles turn on when the audio is in another language, and a forced track when it is in yours.",
-      "A YouTube channel has a Favorite star beside Watched, and its Favorites filter in Channels.",
-      "A movie, show or YouTube channel has For at the bottom of its More menu, or its options menu on a tile: Adults, Everyone or Kids. Adults only.",
-      "A show and a YouTube channel have a More button beside Watched and Favorite.",
-      "Marking an episode watched or unwatched moves Play on its show to the right episode at once, even before the server has answered."
+      "Details pages, tile menus and More menus share one layout, ending with For.",
+      "Playlists and collections remember where you left off.",
+      "Home's Continue watching plays on inside the playlist or collection.",
+      "YouTube has Playlists and Stations.",
+      "Playlists and collections have a Favorite star and Watched.",
+      "Every tile has an options menu.",
+      "Songs have a star and an options menu.",
+      "Preferences has a Troubleshooting page.",
+      "For sets the audience of an episode, season, show or channel.",
+      "Preferences has Audio language and Subtitle language.",
+      "Titles play in your audio language, with subtitles in your subtitle language.",
+      "YouTube channels have a Favorite star.",
+      "Marking an episode watched moves Play to the right episode at once."
     ]
   },
   {
     "date": "2026-12-11",
     "changes": [
-      "Movie, episode and YouTube video pages show the next and the previous title as cards, in place of the Previous and Next buttons.",
-      "In Watch together, closing a details page or the player leaves it, as Leave does; Join on the banner brings you back and catches you up.",
-      "Details beside Resume on Home opens the episode's own page, not its show's.",
-      "In Watch together, a transcoded stream seeks back into sync only when more than 3 seconds off, so a slow link is not sent into a stall by each small correction.",
-      "In Watch together, a play, a seek or a resume waits for everyone to be ready, and shows who is not, so everyone starts on the same frame."
+      "Movie, episode and video pages show the next and previous titles as cards.",
+      "Closing a details page or the player leaves Watch together.",
+      "Details beside Resume on Home opens the episode's own page.",
+      "Watch together stays in sync on slow links.",
+      "Watch together waits for everyone to be ready before playing."
     ]
   },
   {
     "date": "2026-12-10",
     "changes": [
-      "Artwork from a server on your network is kept between launches, so Home fills in faster.",
-      "Detail pages show their Watched, Favorite and More buttons again, and a movie or episode with several audio tracks has its Audio menu back.",
-      "Kids have Preferences, with Playback alone, and Playback has an Autoplay switch for what's up next."
+      "Artwork from a server on your network is kept between launches.",
+      "Detail pages show their Watched, Favorite and More buttons again, and the Audio menu is back.",
+      "Kids have Preferences, with Playback and Autoplay."
     ]
   },
   {
     "date": "2026-12-09",
     "changes": [
-      "Tile captions follow one format: movies \"1h 54m · 2026\", shows \"45m · 3 seasons\", seasons \"45m · 10 episodes · 2019\", episodes \"28m · Oct 31, 1999\" or, away from their show, \"28m · Show\", videos \"18m · yesterday · Channel\".",
-      "Episode tiles are named by the episode, not the show; a collection tile carries the watch dot.",
-      "Detail pages share one header with a format line, and a Crew row replaces the text crew lines.",
+      "Tile captions follow one format.",
+      "Episode tiles are named by the episode, and collection tiles show the watch dot.",
+      "Detail pages share one header, with a Crew row.",
       "Show and season pages have a Play button.",
-      "Movies and Shows have a For choice in Filter: Anyone, Adults, Everyone or Kids, replacing the Kids filter."
+      "Movies and Shows have a For choice in Filter."
     ]
   },
   {
     "date": "2026-12-07",
     "changes": [
-      "Preferences has a Household page that lists its adults and kids.",
+      "Preferences has a Household page.",
       "Subtitles follow the Roku's captions mode.",
-      "Connections to a server on your network are encrypted, with no setup.",
-      "The app finds your server again when its address changes or the internet is down."
+      "Connections to a server on your network are encrypted.",
+      "The app finds your server again when its address changes."
     ]
   },
   {
     "date": "2026-12-06",
     "changes": [
-      "Watch Together is now a lobby for any number of people: anyone can join at any time, and it starts when someone presses play.",
-      "A banner at the top of every screen shows a Watch Together you can join; press Up to reach Join or Dismiss.",
-      "Backing out of the player while others are still watching asks whether to keep watching, leave, or end it for all.",
+      "Watch Together is a lobby anyone can join at any time.",
+      "A banner on every screen shows a Watch Together you can join.",
+      "Backing out of the player asks whether to keep watching, leave, or end it for all.",
       "The player's controls fade again after the other viewer resumes."
     ]
   },
