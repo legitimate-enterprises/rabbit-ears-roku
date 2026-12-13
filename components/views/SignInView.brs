@@ -269,9 +269,8 @@ sub homes()
     uiImage(m.top, "brand.png", 96, 72, 40, 40)
     brandLabel(m.top, m.global.server, 150, 74, 1674)
     uiLabel(m.top, "Which household is this Roku in?", 64, true, "text", 192, 200)
-    uiLabel(m.top, "You are in more than one. Who's watching shows the profiles of the household you pick.", 28, false, "dim", 192, 300)
     m.layout = []
-    y = 380
+    y = 300
     for i = 0 to m.homes.Count() - 1
         id = "h" + i.ToStr()
         p = uiPanel(m.top, id, 16, 192, y, 900, 120)
@@ -281,7 +280,7 @@ sub homes()
         y = y + 148
     end for
     if m.message <> "" then uiLabel(m.top, m.message, 26, false, "bad", 192, y, 820)
-    uiLabel(m.top, "Asked once, after signing in. Sign out to change it.", 26, false, "dim", 192, y + 60)
+    uiLabel(m.top, "Your choice will be remembered on this Roku.", 26, false, "dim", 192, y + 60)
     keep = m.current
     if keep = invalid or m.controls[keep] = invalid then keep = "h0"
     m.current = invalid
