@@ -7,7 +7,7 @@
 ' hint, is reached with that certificate (pinned).
 
 function sessionRead() as object
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     return { server: r.Read("server"), serverName: r.Read("serverName"), token: r.Read("token"), discovered: r.Read("discovered") = "1", serverId: r.Read("serverId"), serverCert: r.Read("serverCert"), pinned: r.Read("pinned") = "1" }
 end function
 
@@ -19,7 +19,7 @@ end sub
 ' Keeps the server in use as the hint, with all that goes with it.
 sub sessionStore()
     m.global.hint = m.global.server
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     r.Write("server", m.global.server)
     r.Write("serverName", m.global.serverName)
     r.Write("token", m.global.token)
@@ -32,7 +32,7 @@ end sub
 
 sub sessionDiscovered()
     m.global.discovered = true
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     r.Write("discovered", "1")
     r.Flush()
 end sub
@@ -92,7 +92,7 @@ end function
 ' The writes still queued are the signed-out device's, and go with it.
 sub sessionClear()
     m.global.queue.command = { op: "drop" }
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     r.Delete("token")
     r.Flush()
     sessionUse(m.global.server, "")
@@ -106,7 +106,7 @@ end sub
 sub sessionReset()
     sessionClear()
     registry = CreateObject("roRegistry")
-    registry.Delete("RabbitEars")
+    registry.Delete(registrySection())
     registry.Flush()
     DeleteFile(trustFile())
     sessionUse("", "")
@@ -150,7 +150,7 @@ end sub
 ' The kinds of library this server last said it has, or invalid before it has
 ' said; kept so a launch does not show tabs it then removes.
 function sectionsRead() as dynamic
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     key = "sections." + trustIdentity(m.global.server, m.global.serverId)
     if not r.Exists(key) then return invalid
     kinds = []
@@ -161,7 +161,7 @@ function sectionsRead() as dynamic
 end function
 
 sub sectionsSave(kinds as object)
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     joined = ""
     for each k in kinds
         if joined <> "" then joined = joined + ","
@@ -173,7 +173,7 @@ end sub
 
 ' Forgets the kinds of library kept for the server in use.
 sub sectionsForget()
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     r.Delete("sections." + trustIdentity(m.global.server, m.global.serverId))
     r.Flush()
 end sub
@@ -181,13 +181,13 @@ end sub
 ' Remember profile and Skip PIN for the adult signed in on this device, off
 ' until set.
 function rememberRead(me as object) as object
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     id = me.account.id.ToStr()
     return { remember: r.Read("remember." + id) = "1", skipPin: r.Read("skipPin." + id) = "1" }
 end function
 
 sub rememberSave(me as object, settings as object)
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     id = me.account.id.ToStr()
     for each k in ["remember", "skipPin"]
         if settings[k] then r.Write(k + "." + id, "1") else r.Delete(k + "." + id)

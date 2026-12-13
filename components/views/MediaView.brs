@@ -29,7 +29,7 @@ sub onParams()
     m.music = m.top.params.kind = "music"
     ' The view is this device's and each list's sort the profile's, kept
     ' across launches.
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     stored = r.Read(storeKey("chip"))
     ' A kid's remembered Playlists stays until the server says none is shared.
     m.shared = stored = "playlists"
@@ -165,7 +165,7 @@ function sortKey(chip as string) as string
 end function
 
 sub store(key as string, value as string)
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     r.Write(key, value)
     r.Flush()
 end sub

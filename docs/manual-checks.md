@@ -1,0 +1,21 @@
+# Manual checks
+Checks that need a person, judged on the images `make screenshots` writes,
+plus anything a device must show.
+
+------------------------------------------------------------------------
+## Roku
+- The Search tab reads clearly over Home's hero art.
+  `screenshots/tv/01-home.png`
+- Each avatar on Who's watching is its profile's own color.
+  `screenshots/tv/05-whos-watching.png`
+- Now Playing shows the whole title when there is room for it, and its time
+  readouts and controls sit fully on screen. `screenshots/tv/04-now-playing.png`
+- The player shows the paused picture under its controls on the TV itself;
+  the screenshot tool captures video as black, so `make screenshots` lays the
+  stream's frame in. Pause Sprite Fright at 2:48 on the Roku.
+- When someone else in the household opens Watch Together, the banner on the
+  Roku names that person. Open one as Theo on another client.
+
+
+------------------------------------------------------------------------
+*End of Manual checks*

@@ -2,6 +2,7 @@
 <!-- The router: a stack of full-screen views under the Join banner, deep links, and leaving the app. -->
 <component name="MainScene" extends="Scene">
     <script type="text/brightscript" uri="MainScene.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/brand.brs" />

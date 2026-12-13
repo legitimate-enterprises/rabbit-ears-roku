@@ -29,7 +29,7 @@ end sub
 
 sub onParams()
     m.sortKey = librarySortKey(m.top.params.kind, m.global.profileId, "library")
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     stored = r.Read(m.sortKey)
     m.sort = libraryStoredSort(stored)
     ' A sort no longer offered falls back in its default direction.
@@ -200,7 +200,7 @@ end function
 sub barSort(sort as string, reversed as boolean)
     m.sort = sort
     m.reversed = reversed
-    r = CreateObject("roRegistrySection", "RabbitEars")
+    r = CreateObject("roRegistrySection", registrySection())
     r.Write(m.sortKey, m.sort)
     r.Write(m.sortKey + ".reversed", uiPick(reversed, "true", "false"))
     r.Flush()

@@ -2,6 +2,7 @@
 <!-- Troubleshooting, from Preferences: what this Roku can say of itself, Send to server log, and the two ways to start over, each confirmed. -->
 <component name="TroubleshootingView" extends="Group">
     <script type="text/brightscript" uri="TroubleshootingView.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />

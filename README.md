@@ -15,6 +15,11 @@ Ears server or is invited to one.
   against, and a test fails when the app calls an operation the spec lacks.
   `make spec VERSION=<server version>` replaces it with another release's.
 - `make run` sideloads the package to a Roku in developer mode.
+- `make screenshots` refreshes the store screenshots in `screenshots/tv/`
+  on that Roku, signed in to a demo server through a build that keeps its
+  own registry section, so a store install's sign-in stays untouched. The run
+  fails on a screen it does not expect, so it doubles as an end-to-end check;
+  `docs/manual-checks.md` lists what a person still judges.
 - The version is `M.m.N`: `major_version` and `minor_version` from
   `manifest`, which only the owner raises, and the commit count on `main`.
 - `make deploy` tags `origin/main` `v<version>` once CI is green there.
@@ -31,6 +36,8 @@ by hand, and the release job needs a runner on that Roku's network.
 - `make run`: a Roku in developer mode, as `ROKU_HOST` and `ROKU_PASSWORD`.
   In `.env.roku.local`, `IP` is `ROKU_HOST` and `PW` is the developer
   password for `ROKU_PASSWORD`; `PASSWORD` is not the developer password.
+- `make screenshots`: that Roku, `ffmpeg`, `jq` and `xmllint`, and
+  `.envrc.local` from `.envrc.local.sample`, loaded by direnv.
 - `make deps` installs the rest.
 
 ------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 <!-- Preferences, an adult's only: the sections on the left and the focused one's settings on the right, a level deeper sliding the panels left. -->
 <component name="PreferencesView" extends="Group">
     <script type="text/brightscript" uri="PreferencesView.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />

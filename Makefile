@@ -1,6 +1,6 @@
 # Node comes from the PATH; with nvm, select an LTS first.
 .DEFAULT_GOAL := help
-.PHONY: help deps generate build/manifest build run release deploy spec test test-unit style lint format clean
+.PHONY: help deps generate build/manifest build run screenshots screenshots-tv release deploy spec test test-unit style lint format clean
 
 BRS := source/*.brs components/*.brs components/*/*.brs tests/*.brs
 
@@ -34,6 +34,11 @@ run: ## Sideload the package to ROKU_HOST with ROKU_PASSWORD
 	curl -sS --fail --digest -u "rokudev:$$ROKU_PASSWORD" -F mysubmit=Install \
 		-F "archive=@build/rabbit-ears.zip" "http://$$ROKU_HOST/plugin_install" >/dev/null
 
+screenshots: screenshots-tv ## Refresh the store screenshots on every device available
+
+screenshots-tv: ## Refresh screenshots/tv on the Roku at .env.roku.local's IP, signed in to SCREENSHOTS_SERVER
+	scripts/screenshots.sh
+
 spec: ## Replace openapi.yaml with the one from server release VERSION (make spec VERSION=0.20.0)
 	@[ -n "$(VERSION)" ] || { echo "usage: make spec VERSION=<server version>" >&2; exit 64; }
 	curl --fail --silent --show-error --location --output openapi.yaml.new \
@@ -57,8 +62,9 @@ style: ## bsfmt in checking mode
 format: ## bsfmt in place
 	npx bsfmt --write $(BRS)
 
-lint: ## bslint over the project
+lint: ## bslint over the project, shellcheck over the scripts
 	npx bslint --project bsconfig.json
+	shellcheck scripts/*.sh
 
 clean: ## Remove build products and node_modules
 	rm -rf build node_modules

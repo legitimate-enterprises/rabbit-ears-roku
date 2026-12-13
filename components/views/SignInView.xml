@@ -2,6 +2,7 @@
 <!-- Sign in on the device: the server chooser, then a code in LinkView or Server, Email, Password; and which household the Roku is in. -->
 <component name="SignInView" extends="Group">
     <script type="text/brightscript" uri="SignInView.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/brand.brs" />

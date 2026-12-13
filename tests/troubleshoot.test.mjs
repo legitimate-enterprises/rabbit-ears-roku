@@ -31,7 +31,7 @@ test("Reset tells the server only while it answers, and forgets the device eithe
   assert.match(body(view, "reset"), /if m\.online = true[\s\S]*netCall\("signOut"[\s\S]*else[\s\S]*onResetSignedOut\(\)/);
   assert.match(body(view, "onResetSignedOut"), /sessionReset\(\)[\s\S]*navigate = \{ to: "SignInView" \}/);
   const reset = body(read("../components/common/session.brs"), "sessionReset");
-  assert.match(reset, /registry\.Delete\("RabbitEars"\)/);
+  assert.match(reset, /registry\.Delete\(registrySection\(\)\)/);
   assert.match(reset, /DeleteFile\(trustFile\(\)\)/);
 });
 

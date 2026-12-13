@@ -10,3 +10,6 @@ notes.md
 plan.md
 memory.md
 release-setup.md
+
+# Local settings for make screenshots.
+.envrc.local

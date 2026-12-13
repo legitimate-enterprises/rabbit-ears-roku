@@ -2,6 +2,7 @@
 <!-- The Music and YouTube tabs: a grid of the chosen view's listing. -->
 <component name="MediaView" extends="Group">
     <script type="text/brightscript" uri="MediaView.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/focus.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />

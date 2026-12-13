@@ -2,6 +2,7 @@
 <!-- A Movies or Shows library grid. -->
 <component name="GridView" extends="Group">
     <script type="text/brightscript" uri="GridView.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/focus.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />

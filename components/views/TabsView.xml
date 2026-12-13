@@ -2,6 +2,7 @@
 <!-- The browse chrome: brand, the tabs, the active profile, and the tab's screen. -->
 <component name="TabsView" extends="Group">
     <script type="text/brightscript" uri="TabsView.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />

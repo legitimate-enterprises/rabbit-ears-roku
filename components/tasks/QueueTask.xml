@@ -2,6 +2,7 @@
 <!-- The writes that wait for the server, kept across launches and sent in order. -->
 <component name="QueueTask" extends="Task">
     <script type="text/brightscript" uri="QueueTask.brs" />
+    <script type="text/brightscript" uri="pkg:/source/registry.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/queue.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
