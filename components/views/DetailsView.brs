@@ -168,7 +168,10 @@ sub drawMovie(item as object)
     m.layout = [["play"]]
     ' In a Watch together, Play plays for every member from where it stands.
     after = [watchedControl(m.top, libraryStateStatus(m.d.state)), favoriteControl(m.top)]
-    extra = togetherRow(row, x, top + 64, 1100, after, moreActions(m.d.state, resumes and not togetherMine()), forAudience(item))
+    more = itemMenuPage(item, "movie", resumes and not togetherMine(), item)
+    more.dismiss = libraryInProgress(m.d.state)
+    more.play = { to: "player", item: item }
+    extra = togetherRow(row, x, top + 64, 1100, after, more)
     y = overview(item, x, top + 180 + extra, 1100)
     rows = []
     if m.edition <> invalid then rows.Push(["Edition", libraryEditionLabel(m.edition)])
@@ -271,11 +274,6 @@ function collectionsRow(item as object, x as integer, y as integer) as integer
     return 80
 end function
 
-' What For names for the movie, show or episode's show, invalid to a kid.
-function forAudience(item as object) as dynamic
-    return libraryAudienceFor(item, libraryAdult(m.global.me.profiles, m.global.profileId))
-end function
-
 sub drawShow(item as object)
     uiArt(m.top, item, "poster", 96, 96, 400, 600)
     x = 552
@@ -292,30 +290,29 @@ sub drawShow(item as object)
     end for
     overall = libraryChildrenStatus(ids, m.d.states)
     m.allWatched = overall = "WATCHED"
-    target = libraryPlayTarget(all, m.d.states)
+    target = controlsPlayTarget(all, m.d.states)
     m.playEpisode = invalid
     row = []
+    span = ""
     if target <> invalid
         m.playEpisode = all[target.index]
+        span = target.span
         m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, false, "play")
         row.Push(m.controls.play)
     end if
     buttons = []
     if target <> invalid then buttons.Push("play")
     if libraryShuffles(all)
-        m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 0, 0, false, "shuffle")
+        m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, false, "shuffle")
         row.Push(m.controls.shuffle)
         buttons.Push("shuffle")
     end if
-    buttons.Append(["watched", "favorite"])
     row.Push(watchedControl(m.top, overall))
     row.Push(favoriteControl(m.top))
-    if forAudience(item) <> invalid
-        m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, false, "more")
-        row.Push(m.controls.more)
-        buttons.Push("more")
-    end if
-    uiRow(row, x, top + 64, 24)
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, false, "more")
+    row.Push(m.controls.more)
+    buttons.Append(["watched", "favorite", "more"])
+    if target <> invalid then containerRow(m.top, row, span, x, top + 64, 24, 400) else uiRow(row, x, top + 64, 24)
     y = overview(item, x, top + 180, 1100)
     uiLabel(m.top, "Seasons", 30, true, "text", x, y)
     seasonRow = []
@@ -367,7 +364,12 @@ sub drawEpisode(item as object)
     row = [m.controls.play]
     m.layout[0] = ["play"]
     after = [watchedControl(m.top, libraryStateStatus(state)), favoriteControl(m.top)]
-    extra = togetherRow(row, x, top + 66, 1000, after, moreActions(state, resumes), forAudience(m.d.show), m.d.show.id)
+    more = itemMenuPage(item, "episode", resumes, m.d.show)
+    more.dismiss = libraryInProgress(state)
+    more.show = { id: m.d.show.id, kind: "show" }
+    more.season = { to: "details", item: m.d.season }
+    more.play = { to: "player", item: item }
+    extra = togetherRow(row, x, top + 66, 1000, after, more)
     y = overview(item, x, top + 176 + extra, 1000)
     rows = libraryGuestLines(m.d.credits.cast)
     rows.Append(mediaRows())
@@ -444,7 +446,10 @@ sub onSelect(id as string)
     else if id = "favorite"
         favoriteToggle(item.kind, item.id)
     else if id = "more" and item.kind = "show"
-        itemMenu({ item: item, kind: "show", bare: true, favorite: false, audience: forAudience(item) })
+        t = itemMenuPage(item, "show", false, item)
+        t.together = true
+        t.togetherItem = m.playEpisode
+        itemMenu(t)
     else if togetherSelect(id)
         return
     else if id = "watched"
@@ -478,6 +483,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "options" and m.current <> invalid and m.d.item.kind = "show" and m.current <> "shuffle" and Left(m.current, 1) = "s"
         s = m.d.seasons[m.current.Mid(1).ToInt()]
         t = itemMenuSeason(s, m.d.episodes[s.id.ToStr()], m.d.states)
+        t.show = invalid
         itemMenuFor(t, m.d.item)
         itemMenu(t)
         return true

@@ -17,6 +17,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/profile.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/device.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/capabilities.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
     <interface>
         <field id="params" type="assocarray" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

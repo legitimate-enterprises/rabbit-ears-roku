@@ -33,63 +33,76 @@ sub draw()
     options = m.top.options
     for i = 0 to options.Count() - 1
         o = options[i]
-        row = uiPanel(m.rows, i.ToStr(), 12, 12, y, w - 24, 76, "raised")
-        ' Rows sit closer than a ring reaches, so a row drawn later would
-        ' cover the ring of the one above: only the checked row has a fill,
-        ' and that one translucent.
-        row.GetChild(0).visible = o.checked
-        if o.checked
-            row.GetChild(0).blendColor = "0xFFFFFF14"
-            uiImage(row, "check.png", 18, 25, 26, 26, uiColor("accent"))
-        end if
-        if o.box = true then uiImage(row, "box-on.png", 14, 20, 36, 36, uiColor("accent"))
-        if o.box = false then uiImage(row, "box.png", 14, 20, 36, 36, uiColor("dim"))
-        if o.avatar <> invalid
-            uiImage(row, "disc.png", 14, 18, 40, 40, formatProfileColor(o.avatar.color))
-            initial = uiLabel(row, UCase(Left(o.avatar.name, 1)), 18, true, "text", 14, 18)
-            initial.width = 40
-            initial.height = 40
-            initial.horizAlign = "center"
-            initial.vertAlign = "center"
-            uiAvatar(row, o.avatar, 14, 18, 40)
-        end if
-        right = 18
-        if o.more = true
-            uiImage(row, "chevron-right.png", w - 24 - 18 - 26, 25, 26, 26, uiColor("dim"))
-            right = 18 + 34
-        end if
-        labelTone = "text"
-        if o.labelTone <> invalid then labelTone = o.labelTone
-        if o.detail = invalid or o.detail = ""
-            uiLabel(row, o.label, 26, true, labelTone, 62, 22)
+        if o.heading = true
+            ' A heading is no row: it is never focused, and its options sit under it.
+            if o.icon <> invalid then uiImage(m.rows, o.icon, 30, y + 12, 28, 28, uiColor("dim"))
+            uiLabel(m.rows, o.label, 24, true, "dim", 70, y + 10)
+            y = y + 52
+            if o.rule = true
+                uiRect(m.rows, 22, y + 2, w - 44, 1, "0xFFFFFF1A")
+                y = y + 8
+            end if
         else
-            uiLabel(row, o.label, 26, true, labelTone, 62, 8)
-            tone = "sub"
-            if o.detailTone <> invalid then tone = o.detailTone
-            uiLabel(row, o.detail, 24, false, tone, 62, 40)
-        end if
-        if o.verdict <> invalid
-            v = uiLabel(row, o.verdict, 24, true, o.tone, 0, 0, 0)
-            v.width = w - 24 - right
-            v.height = 76
-            v.horizAlign = "right"
-            v.vertAlign = "center"
-        end if
-        if o.disabled
-            row.opacity = 0.45
-        else
-            m.layout.Push([i.ToStr()])
-            if m.current = invalid or (o.checked and m.top.start < 0) or i = m.top.start then m.current = i.ToStr()
-        end if
-        y = y + 80
-        ' Auto stands apart from the rungs, as a rule's row from the next.
-        if o.label = "Auto" or o.rule = true
-            uiRect(m.rows, 22, y + 2, w - 44, 1, "0xFFFFFF1A")
-            y = y + 8
-        end if
-        if o.under <> invalid
-            uiLabel(m.rows, o.under, 24, false, "dim", 30, y + 4)
-            y = y + 44
+            row = uiPanel(m.rows, i.ToStr(), 12, 12, y, w - 24, 76, "raised")
+            ' Rows sit closer than a ring reaches, so a row drawn later would
+            ' cover the ring of the one above: only the checked row has a fill,
+            ' and that one translucent.
+            row.GetChild(0).visible = o.checked
+            indent = 0
+            if o.indent = true then indent = 40
+            if o.checked
+                row.GetChild(0).blendColor = "0xFFFFFF14"
+                uiImage(row, "check.png", 18 + indent, 25, 26, 26, uiColor("accent"))
+            end if
+            if o.box = true then uiImage(row, "box-on.png", 14, 20, 36, 36, uiColor("accent"))
+            if o.box = false then uiImage(row, "box.png", 14, 20, 36, 36, uiColor("dim"))
+            if o.avatar <> invalid
+                uiImage(row, "disc.png", 14, 18, 40, 40, formatProfileColor(o.avatar.color))
+                initial = uiLabel(row, UCase(Left(o.avatar.name, 1)), 18, true, "text", 14, 18)
+                initial.width = 40
+                initial.height = 40
+                initial.horizAlign = "center"
+                initial.vertAlign = "center"
+                uiAvatar(row, o.avatar, 14, 18, 40)
+            end if
+            right = 18
+            if o.more = true
+                uiImage(row, "chevron-right.png", w - 24 - 18 - 26, 25, 26, 26, uiColor("dim"))
+                right = 18 + 34
+            end if
+            labelTone = "text"
+            if o.labelTone <> invalid then labelTone = o.labelTone
+            if o.detail = invalid or o.detail = ""
+                uiLabel(row, o.label, 26, true, labelTone, 62 + indent, 22)
+            else
+                uiLabel(row, o.label, 26, true, labelTone, 62 + indent, 8)
+                tone = "sub"
+                if o.detailTone <> invalid then tone = o.detailTone
+                uiLabel(row, o.detail, 24, false, tone, 62, 40)
+            end if
+            if o.verdict <> invalid
+                v = uiLabel(row, o.verdict, 24, true, o.tone, 0, 0, 0)
+                v.width = w - 24 - right
+                v.height = 76
+                v.horizAlign = "right"
+                v.vertAlign = "center"
+            end if
+            if o.disabled
+                row.opacity = 0.45
+            else
+                m.layout.Push([i.ToStr()])
+                if m.current = invalid or (o.checked and m.top.start < 0) or i = m.top.start then m.current = i.ToStr()
+            end if
+            y = y + 80
+            ' Auto stands apart from the rungs, as a rule's row from the next.
+            if o.label = "Auto" or o.rule = true
+                uiRect(m.rows, 22, y + 2, w - 44, 1, "0xFFFFFF1A")
+                y = y + 8
+            end if
+            if o.under <> invalid
+                uiLabel(m.rows, o.under, 24, false, "dim", 30, y + 4)
+                y = y + 44
+            end if
         end if
     end for
     if m.current <> invalid then m.top.focused = m.current.ToInt()

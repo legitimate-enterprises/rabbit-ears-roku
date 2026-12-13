@@ -1,51 +1,77 @@
-' The options key's menu on a tile, its rows from libraryItemMenu. The
-' view calls itemMenuKey first in its onKeyEvent and itemMenu with the
-' focused tile's target, { item, kind, unwatched, inProgress, details,
-' play, open, favorite, show, channel, artist, audience, bare }: play and open are the
-' navigations Play and Go to details make, play invalid for an album, and
-' favorite whether it is starred, invalid to ask the server. show is an
-' episode's show, or { seasonId } to find it through its season; channel
-' and artist are navigations. A view on the page Go to would open sets it
-' invalid. audience is the shown audience For names, set for an adult's movie
-' or show; bare, for a menu of For alone.
-' Whatever the menu changes, the views that show watch state read it again.
+' The menu of a tile, on the options key, and of a More button: rows from
+' controlsMenu over a target. A view calls itemMenuKey first in its
+' onKeyEvent and itemMenu with a target from itemMenuTitle, itemMenuVideo,
+' itemMenuAlbum or itemMenuSeason, which carry what controlsMenu reads
+' beside item, kind, play and open, navigations; favorite is whether the
+' item is starred, invalid to ask the server, and top is true for a tile's
+' menu, which leads with Play, Mark and Favorite, and absent for More's.
+' show, season, artist, album and channel are navigations, set where the
+' view is not already on that page. Whatever the menu changes, the views that
+' show watch state read it again.
 
 sub itemMenu(target as object)
     itemMenuClose()
     m.menuTarget = target
-    starrable = favoriteCall(target.kind, m.global.profileId, target.item.id, true) <> invalid
-    if not starrable or target.favorite <> invalid
-        itemMenuShow(target.favorite)
+    itemMenuStep()
+end sub
+
+' What the menu needs from the server before it draws, one request at a
+' time: the show or channel a For marks, then the star.
+sub itemMenuStep()
+    t = m.menuTarget
+    if t.holderLoad <> invalid
+        h = t.holderLoad
+        t.holderLoad = invalid
+        netCall(h.op, h.params, {}, invalid, "onItemMenuHolder")
         return
     end if
-    netLoad("favorite", { profileId: m.global.profileId, kind: target.kind, itemId: target.item.id }, "onItemMenuFavorite")
+    if t.top = true and t.favorite = invalid and favoriteCall(t.kind, m.global.profileId, t.item.id, true) <> invalid
+        netLoad("favorite", { profileId: m.global.profileId, kind: t.kind, itemId: t.item.id }, "onItemMenuFavorite")
+        return
+    end if
+    itemMenuShow()
+end sub
+
+' A failed answer leaves For out rather than guess it.
+sub onItemMenuHolder(event as object)
+    r = event.getData()
+    if r.ok
+        itemMenuFor(m.menuTarget, r.data)
+    else
+        m.menuTarget.forKind = invalid
+    end if
+    itemMenuStep()
 end sub
 
 ' A failed answer leaves the star out rather than guess it.
 sub onItemMenuFavorite(event as object)
     r = event.getData()
-    on = invalid
-    if r.ok then on = r.data.on
-    itemMenuShow(on)
+    if r.ok then m.menuTarget.favorite = r.data.on
+    itemMenuShow()
 end sub
 
-sub itemMenuShow(favorite as dynamic)
+sub itemMenuShow()
     t = m.menuTarget
-    t.favorite = favorite
-    m.menuRows = libraryItemMenu(t)
+    m.menuRows = controlsMenu(t)
+    if m.menuRows.Count() = 0 then return
     options = []
     for each row in m.menuRows
         o = { checked: false, disabled: false }
         o.Append(row)
         options.Push(o)
     end for
-    title = t.item.title
-    if t.kind <> "video" and t.kind <> "album" and t.kind <> "channel" then title = itemTitle(t.item)
+    title = "More"
+    if t.top = true
+        title = t.item.title
+        if t.kind <> "video" and t.kind <> "album" and t.kind <> "channel" and t.kind <> "playlist" and t.kind <> "collection" and t.kind <> "artist" then title = itemTitle(t.item)
+        if t.kind = "playlist" or t.kind = "collection" or t.kind = "artist" then title = t.item.name
+    end if
     m.menuNode = m.top.CreateChild("OptionMenu")
     m.menuNode.heading = title
+    m.menuNode.maxHeight = 880
     m.menuNode.options = options
     ' A details page may have risen; the menu stays where the screen shows it.
-    m.menuNode.translation = [(1920 - 660) \ 2, 300 - m.top.translation[1]]
+    m.menuNode.translation = [(1920 - 660) \ 2, 100 - m.top.translation[1]]
     m.menuNode.observeFieldScoped("chosen", "onItemMenuChosen")
     m.menuNode.observeFieldScoped("cancelled", "itemMenuClose")
     m.menuNode.setFocus(true)
@@ -68,14 +94,26 @@ end sub
 sub onItemMenuChosen(event as object)
     id = m.menuRows[event.getData()].id
     t = m.menuTarget
-    if id = "audience"
-        audienceOpen({ node: "menuNode", y: 300, heading: m.menuNode.heading, rows: m.menuRows, chosen: "onItemMenuChosen", cancelled: "itemMenuClose" }, itemMenuHolderId(t), t.audience)
-        return
-    end if
     itemMenuClose()
+    if t.act <> invalid and t.act(id) then return
+    menuAct(id, t)
+end sub
+
+' Does what a menu row says for target t; false for a row it does not know,
+' which the view that added it handles.
+function menuAct(id as string, t as object) as boolean
     profileId = m.global.profileId
     itemId = t.item.id
-    if id = "play" and t.kind = "album"
+    audience = controlsAudienceOf(id)
+    if audience = "rating"
+        netCall("clearAudience", { itemId: t.markId }, {}, invalid, "onItemMenuDone")
+    else if audience <> invalid
+        netCall("setAudience", { itemId: t.markId }, {}, { audience: audience }, "onItemMenuDone")
+    else if id = "play" and t.container <> invalid
+        containerPlay(t.container, false)
+    else if id = "play" and t.kind = "song"
+        m.global.music.command = { op: "play", songs: [t.item], index: 0, from: t.item.albumTitle, shuffle: false, playlistId: invalid, more: invalid }
+    else if id = "play" and t.kind = "album"
         netLoad("album", { albumId: itemId, profileId: profileId }, "onItemMenuAlbum")
         m.menuShuffle = false
     else if id = "shuffle"
@@ -83,17 +121,28 @@ sub onItemMenuChosen(event as object)
         m.menuShuffle = true
     else if id = "play"
         m.top.navigate = t.play
+    else if id = "start"
+        n = {}
+        n.Append(t.play)
+        n.positionMs = 0
+        m.top.navigate = n
     else if id = "details"
         m.top.navigate = t.open
     else if id = "show" and t.show.id <> invalid
         m.top.navigate = { to: "details", item: t.show }
     else if id = "show"
         netCall("getItem", { itemId: t.show.seasonId }, {}, invalid, "onItemMenuSeason")
-    else if id = "channel"
-        m.top.navigate = t.channel
-    else if id = "artist"
-        m.top.navigate = t.artist
-    else if (id = "watched" or id = "unwatched") and (t.kind = "show" or t.kind = "season")
+    else if id = "season" or id = "artist" or id = "album" or id = "channel"
+        m.top.navigate = t[id]
+    else if id = "together"
+        menuTogether(t)
+    else if id = "playlist" or id = "station"
+        addOpen(t, id)
+    else if Left(id, 9) = "progress-"
+        containerProgress(t.container, id.Mid(9))
+    else if (id = "watched" or id = "unwatched") and t.kind = "channel"
+        netCall("putYouTubeChannelWatchState", { profileId: profileId, channelId: itemId }, {}, { watched: id = "watched" }, "onItemMenuDone")
+    else if (id = "watched" or id = "unwatched") and (t.kind = "show" or t.kind = "season" or t.kind = "collection" or t.kind = "playlist")
         netLoad("markAll", { profileId: profileId, itemIds: [itemId], watched: id = "watched" }, "onItemMenuDone")
     else if id = "watched" or id = "unwatched"
         netCall("putWatchState", { profileId: profileId, itemId: itemId }, {}, { watched: id = "watched", positionMs: 0 }, "onItemMenuDone")
@@ -102,21 +151,42 @@ sub onItemMenuChosen(event as object)
     else if id = "favorite"
         c = favoriteCall(t.kind, profileId, itemId, t.favorite <> true)
         netCall(c.op, c.params, {}, invalid, "onItemMenuDone")
+    else
+        return false
+    end if
+    return true
+end function
+
+' Opens a Watch together on the item the container, show or season plays
+' now, and shows its page, which lists the lobby.
+sub menuTogether(t as object)
+    m.togetherTarget = t.togetherItem
+    if m.togetherTarget = invalid then m.togetherTarget = t.item
+    netCall("openWatchTogether", {}, {}, { itemId: m.togetherTarget.id }, "onMenuTogether")
+end sub
+
+sub onMenuTogether(event as object)
+    r = event.getData()
+    if not r.ok
+        menuNotice("Watch together", r.message)
+        return
+    end if
+    ti = m.togetherTarget
+    if ti.channelId <> invalid
+        m.top.navigate = { to: "details", view: "VideoView", video: ti }
+    else
+        m.top.navigate = { to: "details", item: ti }
     end if
 end sub
 
-' The item For marks: the target's own unless it follows a show's or a
-' channel's audience.
-function itemMenuHolderId(t as object) as string
-    if t.audienceId <> invalid then return t.audienceId
-    return t.item.id
-end function
-
-' Has t, the menu of an episode, season or video, end with For naming the
-' audience of holder, its show or channel, and marking that.
+' A For the adult has names the audience of holder, the movie or show a title
+' follows, or the channel; choosing marks that, and By rating clears it.
 sub itemMenuFor(t as object, holder as object)
-    t.audience = libraryAudienceFor(holder, libraryAdult(m.global.me.profiles, m.global.profileId))
-    t.audienceId = holder.id
+    t.forKind = controlsForKind(t.kind)
+    if not libraryAdult(m.global.me.profiles, m.global.profileId) then t.forKind = invalid
+    t.mark = holder.audience
+    t.markId = holder.id
+    t.holderLoad = invalid
 end sub
 
 sub onItemMenuDone(event as object)
@@ -138,6 +208,25 @@ sub onItemMenuAlbum(event as object)
     m.global.music.command = { op: "play", songs: songs, index: index, from: r.data.album.title, shuffle: m.menuShuffle, playlistId: invalid, more: invalid }
 end sub
 
+' What a title's For marks: itself for a movie or show, the show it belongs
+' to for a season or episode, which the menu asks for unless the view gives
+' it with itemMenuFor; a video's is its channel's.
+sub itemMenuHolderOf(t as object)
+    kind = controlsForKind(t.kind)
+    if kind = invalid or not libraryAdult(m.global.me.profiles, m.global.profileId) then return
+    if t.kind = "movie" or t.kind = "show"
+        itemMenuFor(t, t.item)
+    else if t.kind = "season" or t.kind = "episode"
+        t.forKind = kind
+        if t.item.showId <> invalid then t.holderLoad = { op: "getItem", params: { itemId: t.item.showId } }
+    else if t.kind = "video"
+        t.forKind = kind
+        t.holderLoad = { op: "getYouTubeChannel", params: { channelId: t.item.channelId } }
+    else if t.kind = "channel"
+        itemMenuFor(t, t.item)
+    end if
+end sub
+
 ' A movie, show, season or episode's target, from states keyed by item id
 ' and progress keyed by show id. A show plays its next episode, and opens
 ' its details when the server names none; a season always opens them.
@@ -145,10 +234,14 @@ end sub
 function itemMenuTitle(item as object, states as object, progress as object, favorite = invalid as dynamic, plays = false as boolean) as object
     toDetails = { to: "details", item: item }
     toPlayer = { to: "player", item: item }
+    togetherItem = invalid
     if item.kind = "show"
         p = progress[item.id.ToStr()]
         toPlayer = toDetails
-        if p <> invalid and p.nextEpisodeId <> invalid then toPlayer = { to: "player", item: { id: p.nextEpisodeId } }
+        if p <> invalid and p.nextEpisodeId <> invalid
+            toPlayer = { to: "player", item: { id: p.nextEpisodeId } }
+            togetherItem = { id: p.nextEpisodeId, kind: "episode" }
+        end if
     else if item.kind = "season"
         toPlayer = toDetails
     end if
@@ -156,11 +249,21 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     ' A show the progress lacks has had nothing played: all of it is unwatched.
     if item.kind = "show" and progress[item.id.ToStr()] = invalid then standing.unwatched = 1
     inProgress = item.kind <> "show" and item.kind <> "season" and standing.inProgress
+    resuming = inProgress
+    p = progress[item.id.ToStr()]
+    if item.kind = "show" and p <> invalid then resuming = p.inProgress or (p.unwatched > 0 and p.unwatched < p.episodes)
     toShow = invalid
-    if item.kind = "episode" and item.parentId <> invalid then toShow = { seasonId: item.parentId }
-    audience = invalid
-    if item.kind = "movie" or item.kind = "show" then audience = libraryAudienceFor(item, libraryAdult(m.global.me.profiles, m.global.profileId))
-    return { item: item, kind: item.kind, unwatched: standing.unwatched, inProgress: inProgress, details: plays, play: toPlayer, open: toDetails, favorite: favorite, show: toShow, audience: audience }
+    toSeason = invalid
+    if item.kind = "episode"
+        if item.showId <> invalid then toShow = { id: item.showId, kind: "show" }
+        if toShow = invalid and item.parentId <> invalid then toShow = { seasonId: item.parentId }
+        if item.parentId <> invalid then toSeason = { to: "details", item: { id: item.parentId, kind: "season" } }
+    else if item.kind = "season" and item.showId <> invalid
+        toShow = { id: item.showId, kind: "show" }
+    end if
+    t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), details: plays, play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason }
+    itemMenuHolderOf(t)
+    return t
 end function
 
 ' A YouTube video's target; it carries its own watch state.
@@ -168,12 +271,52 @@ function itemMenuVideo(v as object, favorite = invalid as dynamic) as object
     unwatched = 1
     if v.watched then unwatched = 0
     channel = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
-    return { item: v, kind: "video", unwatched: unwatched, inProgress: v.positionMs > 0, details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite, channel: channel }
+    started = v.positionMs > 0
+    t = { item: v, kind: "video", top: true, unwatched: unwatched, resuming: started, startOver: started, dismiss: started, together: true, addable: itemMenuAdds(), details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite, channel: channel }
+    itemMenuHolderOf(t)
+    return t
+end function
+
+' A playlist, collection, artist or channel tile's target. A playlist of
+' movies, tv or YouTube and a collection play from the profile's place; the
+' rest have nothing to play here and open their page.
+function itemMenuContainer(x as object, kind as string, favorite = invalid as dynamic) as object
+    t = { item: x, kind: kind, top: true, noPlay: true, details: true, favorite: favorite, addable: false }
+    if kind = "playlist"
+        t.open = { to: "details", view: "PlaylistView", list: x }
+        if x.kind <> "music"
+            t.noPlay = false
+            t.container = { kind: "playlist", id: x.id, name: x.name, progress: invalid }
+            t.unwatched = x.unwatchedCount
+        end if
+    else if kind = "collection"
+        t.open = { to: "details", view: "CollectionView", collection: x }
+        t.addable = itemMenuAdds()
+        t.noPlay = false
+        t.container = { kind: "collection", id: x.id, name: x.name, progress: invalid }
+        t.unwatched = x.unwatchedCount
+    else if kind = "artist"
+        t.open = { to: "details", view: "ArtistView", artist: x }
+        t.addable = itemMenuAdds()
+    else
+        t.open = { to: "details", view: "ChannelView", channel: x }
+        t.addable = itemMenuAdds()
+        t.unwatched = x.unwatchedCount
+        itemMenuHolderOf(t)
+    end if
+    return t
 end function
 
 function itemMenuAlbum(album as object, favorite = invalid as dynamic) as object
     artist = { to: "details", view: "ArtistView", artist: { id: album.artistId, name: album.artistName } }
-    return { item: album, kind: "album", details: false, favorite: favorite, artist: artist }
+    return { item: album, kind: "album", top: true, shuffle: true, addable: itemMenuAdds(), details: false, favorite: favorite, artist: artist }
+end function
+
+' A song's target; its page names the one it is on by clearing artist or album.
+function itemMenuSong(s as object, favorite as dynamic) as object
+    artist = { to: "details", view: "ArtistView", artist: { id: s.artistId, name: s.artistName } }
+    album = { to: "details", view: "AlbumView", album: { id: s.albumId, title: s.albumTitle, artistId: s.albumArtistId, artistName: s.artistName } }
+    return { item: s, kind: "song", top: true, favorite: favorite, addable: itemMenuAdds(), artist: artist, album: album }
 end function
 
 ' A season's target on its show's page, from its episodes: Play resumes
@@ -187,6 +330,26 @@ function itemMenuSeason(season as object, episodes as object, states as object) 
     t.unwatched = libraryUnwatched(ids, states)
     i = libraryNextEpisode(episodes, states)
     if i < 0 then i = 0
-    if episodes.Count() > 0 then t.play = { to: "player", item: episodes[i] }
+    if episodes.Count() > 0
+        t.play = { to: "player", item: episodes[i] }
+        t.togetherItem = episodes[i]
+        target = controlsPlayTarget(episodes, states)
+        t.resuming = target.resuming
+    end if
+    return t
+end function
+
+' Only an adult adds to a playlist or a station; a kid's playlists are the
+' ones shared with them.
+function itemMenuAdds() as boolean
+    return libraryAdult(m.global.me.profiles, m.global.profileId)
+end function
+
+' The target of a title's More button on its own page: item of kind,
+' started, dismissable while it is in progress, whose Go to rows are the
+' navigations set on it. For is the show's or channel's, holder.
+function itemMenuPage(item as object, kind as string, started as boolean, holder as dynamic) as object
+    t = { item: item, kind: kind, startOver: started, dismiss: started, together: invalid, addable: itemMenuAdds() }
+    if holder <> invalid then itemMenuFor(t, holder)
     return t
 end function

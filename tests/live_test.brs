@@ -45,11 +45,12 @@ sub testSignedOutLockedOrAServerWithoutTheStreamStops()
     end for
 end sub
 
-sub testAPollAlsoAsksForFinishedScansAndHouseholdChanges()
-    assertEqual(liveQuery(""), { kinds: ["library", "household"] })
-    assertEqual(liveQuery("3.2"), { kinds: ["library", "household"], after: "3.2" })
-    assertEqual(apiRequest("listEvents", {}, liveQuery("3.2")).path, "/api/v2/events?after=3.2&kinds=library&kinds=household")
+sub testAPollAlsoAsksForFinishedScansHouseholdChangesAndContainerProgress()
+    assertEqual(liveQuery(""), { kinds: ["library", "household", "progress"] })
+    assertEqual(liveQuery("3.2"), { kinds: ["library", "household", "progress"], after: "3.2" })
+    assertEqual(apiRequest("listEvents", {}, liveQuery("3.2")).path, "/api/v2/events?after=3.2&kinds=library&kinds=household&kinds=progress")
     assertTrue(liveMoves([{ kind: "library", libraryId: 2 }], 4), "a scan reloads the views")
+    assertTrue(liveMoves([{ kind: "progress", playlistId: 5 }], 4), "a move of a playlist's place reloads Home and its page")
 end sub
 
 sub testABatchReloadsTheViewsUnlessItIsThisDevicesOwnPlayback()

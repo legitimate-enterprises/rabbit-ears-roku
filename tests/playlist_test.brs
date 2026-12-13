@@ -112,3 +112,19 @@ sub testPlayOrderRowsCarryTheirEdition()
     assertEqual(r.playables[0].editionId, 32, "the row's edition plays")
     assertEqual(r.playables[1].editionId, invalid, "none named: the server's default")
 end sub
+
+sub testAYouTubePlaylistCountsVideosAndNamesItsRows()
+    assertEqual(playlistCaption({ kind: "youtube", itemCount: 3 }), "3 videos")
+    assertEqual(playlistEntryTitle({ kind: "video", video: { title: "A talk" } }), "A talk")
+    assertEqual(playlistEntryTitle({ kind: "channel", channel: { title: "Quiet Channel" } }), "Quiet Channel")
+    assertEqual(playlistEntryCaption({ kind: "video", video: { channelTitle: "Quiet Channel", durationMs: 600000 }, itemCount: 1, durationMs: 600000 }), "10m · Quiet Channel")
+    assertEqual(playlistEntryCaption({ kind: "channel", itemCount: 12, durationMs: 3600000 }), "12 videos · 1h")
+    assertEqual(playlistEntryArtPath({ kind: "video", video: { posterUrl: "/api/v2/artwork/yt/v.jpg" } }), "/api/v2/artwork/yt/v.jpg")
+    assertEqual(playlistEntryArtPath({ kind: "channel", channel: { posterUrl: "/api/v2/artwork/yt/c.jpg" } }), "/api/v2/artwork/yt/c.jpg")
+end sub
+
+sub testAYouTubeRowPlaysItsVideo()
+    rows = [{ entryId: "a", kind: "video", itemId: "v1", video: { id: "v1", title: "One" } }, { entryId: "b", kind: "video", itemId: "v2", video: { id: "v2", title: "Two" } }]
+    r = playOrderFrom(rows, "b")
+    assertEqual([r.playables.Count(), r.playables[0].id, r.index], [2, "v1", 1])
+end sub

@@ -20,21 +20,24 @@ function playerPositionMs(startMs as dynamic, seconds as double) as integer
 end function
 
 ' What the router plays from a getUpNext answer: { item, editionId, queue,
-' index }. From a playlist, queue holds the rows after the one at index, so
-' the answered row is taken from it with the rows after; otherwise it is the
-' answered item, or the video, whose channelId plays it as one.
+' index, collectionId }. From a playlist, index is the answered row, and
+' queue holds the rows after the one at index when the answered row is among
+' them, so that the answered row is taken from it with the rows after;
+' otherwise the answered item, or the video, whose channelId plays it as one.
+' collectionId is the collection the answer came from.
 function playerUpNext(answer as object, queue as object, index as dynamic) as object
-    n = { item: answer.item, editionId: answer.editionId, queue: [], index: invalid }
+    n = { item: answer.item, editionId: answer.editionId, queue: [], index: invalid, collectionId: answer.collectionId }
     if answer.video <> invalid then n.item = answer.video
     if n.item = invalid then n.item = { id: answer.itemId }
-    if answer.index = invalid or index = invalid then return n
+    if answer.index = invalid then return n
+    n.index = answer.index
+    if index = invalid then return n
     skip = answer.index - index
     if skip < 1 or skip > queue.Count() then return n
     n.item = queue[skip - 1]
     for i = skip to queue.Count() - 1
         n.queue.Push(queue[i])
     end for
-    n.index = answer.index
     return n
 end function
 

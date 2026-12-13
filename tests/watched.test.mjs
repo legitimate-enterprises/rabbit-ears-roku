@@ -47,10 +47,9 @@ test("a details row is Play, Watched, Favorite, More, with the rest in More's me
   const row = body(together, "togetherRow");
   assert.match(row, /for each b in after[\s\S]*togetherButton\("more", "", "s", "more"\)/, "More follows the buttons of after");
   assert.doesNotMatch(row, /togetherButton\("(together|join|leave)"/, "Watch together has no button of its own");
-  assert.match(row, /m\.moreRows\.Append\(actions\)[\s\S]*"Watch together"[\s\S]*"Join "[\s\S]*"Leave"/, "Start over and Dismiss lead Watch together's rows");
-  assert.match(body(together, "moreActions"), /"start", label: "Start over"[\s\S]*"dismiss", label: "Dismiss"/, "Start over first");
-  assert.match(body(together, "onMoreChosen"), /togetherPlay\(0\)[\s\S]*dismiss\(m\.tgItem\)[\s\S]*togetherSelect\(id\)/);
-  const after = /after = \[watchedControl\([^\n]*, favoriteControl\(m\.top\)\]\n\s+extra = togetherRow\(row, [^\n]*after, moreActions\(/g;
+  assert.match(body(together, "togetherRows"), /"Watch together"[\s\S]*"Join "[\s\S]*"Leave"/);
+  assert.match(body(together, "togetherMore"), /togetherPlay\(0\)[\s\S]*dismiss\(m\.tgItem\)[\s\S]*togetherSelect\(id\)/);
+  const after = /after = \[watchedControl\([^\n]*, favoriteControl\(m\.top\)\]\n\s+(?:more|target) = itemMenuPage\([^\n]*\)[\s\S]*?extra = togetherRow\(row, [^\n]*after, (?:more|target)\)/g;
   const views = ["DetailsView", "VideoView"].map((v) => readFileSync(join(root, `components/views/${v}.brs`), "utf8"));
   assert.equal((views[0].match(after) ?? []).length, 2, "a movie's and an episode's row");
   assert.equal((views[1].match(after) ?? []).length, 1, "a video's row");

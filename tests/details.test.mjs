@@ -31,12 +31,19 @@ test("every detail page has Play, Watched and Favorite", () => {
   }
 });
 
-test("a show and a season have Shuffle", () => {
-  for (const page of ["show", "season"]) assert.match(pages[page], /uiButton\(m\.top, "shuffle", "Shuffle"/, page);
+test("a show, a season and a channel have an icon-only Shuffle", () => {
+  for (const page of ["show", "season"]) assert.match(pages[page], /uiButton\(m\.top, "shuffle", "", "s"/, page);
+  assert.match(body(read("components/views/ChannelView.brs"), "onChannel"), /uiButton\(m\.page, "shuffle", "", "s"/);
 });
 
-test("a movie, an episode and a video have More, holding Start over, Dismiss and Watch together", () => {
-  for (const page of ["movie", "episode", "video"]) assert.match(pages[page], /togetherRow\([^\n]*moreActions\(/, page);
+test("a movie, an episode and a video have More, whose menu the page composes from its target", () => {
+  for (const page of ["movie", "episode", "video"]) assert.match(pages[page], /togetherRow\([^\n]*, (more|target)\)/, page);
+  assert.match(pages.movie, /itemMenuPage\(item, "movie"/);
+  assert.match(pages.episode, /itemMenuPage\(item, "episode"/);
+  assert.match(pages.video, /itemMenuPage\(v, "video"/);
+  const together = read("components/common/together.brs");
+  assert.match(body(together, "togetherRow"), /m\.moreTarget\.act = togetherMore/, "the page keeps Start over, Dismiss and Watch together");
+  assert.match(body(together, "togetherMore"), /togetherPlay\(0\)[\s\S]*dismiss\(m\.tgItem\)[\s\S]*togetherSelect\(id\)/);
 });
 
 test("a movie offers its editions and audio tracks, an episode its audio tracks", () => {
@@ -72,37 +79,26 @@ test("a movie, an episode and a video show neighbor cards, with no Previous or N
   assert.match(body(read("components/views/VideoView.brs"), "onKeyEvent"), /lift\(m\.current\)/, "a card or tile below the screen comes into view");
 });
 
-test("a movie, a show and a channel have For in More; an episode and a video, which follow theirs, have none", () => {
-  assert.match(pages.movie, /togetherRow\([^\n]*moreActions\([^\n]*forAudience\(item\)\)/);
-  assert.match(body(read("components/common/together.brs"), "togetherRow"), /libraryAudienceRow\(audience\)[\s\S]*m\.moreRows\.Peek\(\)\.rule = true[\s\S]*m\.moreRows\.Push\(forRow\)/, "after a rule, last");
-  assert.match(pages.show, /forAudience\(item\) <> invalid[\s\S]*uiButton\(m\.top, "more"/);
-  assert.match(body(details, "onSelect"), /id = "more" and item\.kind = "show"\s+itemMenu\(\{ item: item, kind: "show", bare: true/);
-  assert.match(body(read("components/views/ChannelView.brs"), "onChannel"), /channelAudience\(\) <> invalid[\s\S]*uiButton\(m\.page, "more"/);
-});
-
-test("an episode and a video have For in More, naming their show's or channel's audience and setting it there", () => {
-  assert.match(pages.episode, /togetherRow\([^\n]*moreActions\(state, resumes\), forAudience\(m\.d\.show\), m\.d\.show\.id\)/);
-  assert.match(pages.video, /togetherRow\([^\n]*moreActions\(v, started\), audience, v\.channelId\)/);
-  assert.match(pages.video, /libraryAudienceFor\(m\.d\.channel, libraryAdult\(m\.global\.me\.profiles, m\.global\.profileId\)\)/);
-  const together = read("components/common/together.brs");
-  assert.match(body(together, "togetherRow"), /m\.moreAudienceId = audienceId/);
-  assert.match(body(together, "onMoreChosen"), /audienceOpen\([^\n]*, m\.moreAudienceId, m\.moreAudience\)/);
+test("a movie, a show, a channel, an episode and a video have For in More, from the menu's one composer", () => {
+  const menu = read("components/common/menu.brs");
+  assert.match(body(menu, "itemMenuFor"), /t\.forKind = /);
+  assert.match(body(menu, "itemMenuFor"), /libraryAdult\(m\.global\.me\.profiles, m\.global\.profileId\)/);
+  assert.match(body(menu, "menuAct"), /audience:/);
+  assert.match(body(read("components/views/DetailsView.brs"), "onSelect"), /id = "more" and item\.kind = "show"\s+t = itemMenuPage\(item, "show"/);
+  assert.match(body(read("components/views/ChannelView.brs"), "onKeyEvent"), /itemMenuFor\(t, m\.channel\)\s+itemMenu\(t\)/);
   assert.match(body(read("components/tasks/ApiTask.brs"), "loadVideo"), /getYouTubeChannel", \{ channelId: r\.data\.channelId \}[\s\S]*?d\.channel = channel\.data/);
 });
 
 test("a season's menu, a neighbor episode's and a season page's episode's end with their show's For", () => {
-  const menu = read("components/common/menu.brs");
-  assert.match(body(menu, "itemMenuFor"), /t\.audience = libraryAudienceFor\(holder, libraryAdult\(m\.global\.me\.profiles, m\.global\.profileId\)\)\s+t\.audienceId = holder\.id/);
-  assert.match(body(menu, "onItemMenuChosen"), /audienceOpen\([^\n]*, itemMenuHolderId\(t\), t\.audience\)/);
   const onKey = body(details, "onKeyEvent");
-  assert.match(onKey, /t = itemMenuSeason\([^\n]*\)\s+itemMenuFor\(t, m\.d\.item\)\s+itemMenu\(t\)/);
+  assert.match(onKey, /t = itemMenuSeason\([^\n]*\)[\s\S]*itemMenuFor\(t, m\.d\.item\)\s+itemMenu\(t\)/);
   assert.match(onKey, /if t\.kind = "episode" then itemMenuFor\(t, m\.d\.show\)/);
   assert.match(body(read("components/views/SeasonView.brs"), "onKeyEvent"), /itemMenuFor\(t, m\.d\.show\)\s+itemMenu\(t\)/);
 });
 
-test("a channel's controls are Play newest, Watched, Favorite, then More; Favorite toggles the channel's star", () => {
+test("a channel's controls are Play, Shuffle, Watched, Favorite, then More; Favorite toggles the channel's star", () => {
   const view = read("components/views/ChannelView.brs");
-  assert.match(body(view, "onChannel"), /watchedControl\(m\.page, overall\)\)[\s\S]*?favoriteControl\(m\.page\)[\s\S]*?m\.layout\[0\]\.Push\("favorite"\)[\s\S]*?uiButton\(m\.page, "more"/);
+  assert.match(body(view, "onChannel"), /"play"[\s\S]*?"shuffle"[\s\S]*?watchedControl\(m\.page, overall\)\)[\s\S]*?favoriteControl\(m\.page\)[\s\S]*?m\.layout\[0\]\.Push\("favorite"\)[\s\S]*?uiButton\(m\.page, "more"/);
   assert.match(body(view, "onChannel"), /m\.favorite = r\.data\.favorite/);
   assert.match(body(view, "onKeyEvent"), /m\.current = "favorite"\s+favoriteToggle\("channel", m\.channel\.id\)/);
   assert.match(body(read("components/tasks/ApiTask.brs"), "loadChannel"), /favorite: favoriteOf\(a\.profileId, "channel", a\.channelId\)/);

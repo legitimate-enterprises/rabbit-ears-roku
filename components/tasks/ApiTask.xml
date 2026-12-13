@@ -14,6 +14,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/device.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
     <interface>
         <field id="request" type="assocarray" />
         <field id="response" type="assocarray" />

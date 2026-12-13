@@ -6,7 +6,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/focus.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/view.brs" />
-    <script type="text/brightscript" uri="pkg:/components/common/net.brs" />    <script type="text/brightscript" uri="pkg:/components/common/watched.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/net.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/watched.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/favorite.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/favorite.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/dismiss.brs" />
@@ -18,13 +19,16 @@
     <script type="text/brightscript" uri="pkg:/components/common/header.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/neighbors.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/menu.brs" />
-    <script type="text/brightscript" uri="pkg:/components/common/audience.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/player.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/profile.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/quality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/together.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/together.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/container.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/adding.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="load" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

@@ -208,6 +208,9 @@ sub testPlaybackBodyNamesTheEditionOnlyWhenChosen()
     cut = apiPlaybackBody({ profileId: 3, itemId: 41, editionId: 9, positionMs: 0, audioTrackId: 5, playlistId: 2 }, snap)
     assertEqual(cut, { audioTrackId: 5, editionId: 9, itemId: 41, playlistId: 2, positionMs: 0, profileId: 3, snapshot: snap })
     assertEqual(cut.mediaFileId, invalid, "the server picks the file")
+    inList = apiPlaybackBody({ profileId: 3, itemId: 41, playlistId: 2, index: 0 }, snap)
+    assertEqual([inList.playlistId, inList.index], [2, 0], "a row of a playlist's play order, 0 included")
+    assertEqual(apiPlaybackBody({ profileId: 3, itemId: 41, collectionId: 6 }, snap).collectionId, 6, "a collection's movie")
     assertTrue(Instr(1, FormatJson(cut), """editionId""") > 0, "camel case on the wire")
 end sub
 

@@ -3,11 +3,11 @@
 ' before it plays here. An event names a kind and ids; what changed is
 ' read again through the ordinary operations.
 
-' The query of a poll from cursor, "" for a first one: a finished scan and
-' a household's changed preferences are heard only by a client that names
-' their kinds.
+' The query of a poll from cursor, "" for a first one: a finished scan, a
+' household's changed preferences and a move of a playlist's or collection's
+' place are heard only by a client that names their kinds.
 function liveQuery(cursor as string) as object
-    query = { kinds: ["library", "household"] }
+    query = { kinds: ["library", "household", "progress"] }
     if cursor <> "" then query["after"] = cursor
     return query
 end function

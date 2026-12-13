@@ -85,6 +85,8 @@ function answer(r as object) as object
         result = loadStation(a)
     else if r.load = "favorite"
         result = done({ on: favoriteOf(a.profileId, a.kind, a.itemId) })
+    else if r.load = "container"
+        result = loadContainer(a)
     else
         result = loadItem(a)
     end if
@@ -801,6 +803,11 @@ function loadMedia(a as object) as object
         if reversed then data.items = libraryReversed(data.items, a.sort)
         return done(data)
     end if
+    if a.chip = "playlists" or a.chip = "stations"
+        if a.chip = "playlists" then r = sendAll("listPlaylists", { profileId: a.profileId }, { kind: "youtube" }) else r = sendAll("listStations", {}, { kind: "youtube" })
+        if not r.ok then return r
+        return done({ items: r.data, rest: invalid, genres: [], channels: [], total: r.total, all: r.total })
+    end if
     channels = sendAll("listYouTubeChannels", {}, { sort: "title" })
     if not channels.ok then return channels
     data = { items: [], rest: invalid, genres: [], channels: channels.data, total: invalid, all: invalid }
@@ -864,7 +871,7 @@ function loadArtist(a as object) as object
     if not popular.ok then return popular
     albums = sendAll("listMusicAlbums", {}, { artistId: a.artistId, sort: "year" })
     if not albums.ok then return albums
-    return done({ artist: artist.data, popular: popular.data.items, albums: albums.data, favorite: favoriteOf(a.profileId, "artist", a.artistId) })
+    return done({ artist: artist.data, popular: popular.data.items, albums: albums.data, favorite: favoriteOf(a.profileId, "artist", a.artistId), songFavorites: songFavoriteIds(a.profileId) })
 end function
 
 ' Album details: the album and its songs in disc then track order.
@@ -873,10 +880,38 @@ function loadAlbum(a as object) as object
     if not album.ok then return album
     songs = sendAll("listMusicSongs", {}, { albumId: a.albumId })
     if not songs.ok then return songs
-    return done({ album: album.data, songs: songs.data, favorite: favoriteOf(a.profileId, "album", a.albumId) })
+    return done({ album: album.data, songs: songs.data, favorite: favoriteOf(a.profileId, "album", a.albumId), songFavorites: songFavoriteIds(a.profileId) })
+end function
+
+' The songs the profile starred, keyed by id; none when the list fails.
+function songFavoriteIds(profileId as string) as object
+    r = sendAll("listFavorites", { profileId: profileId }, { kind: "song" })
+    if r.ok then return libraryFavoriteIds(r.data)
+    return {}
 end function
 
 ' Channel details: the channel and its videos newest first.
+' A playlist's or collection's place for the profile: its rows in play order,
+' none for a music playlist, which keeps no place, the progress through them,
+' invalid for none, its star and the profile's watch states.
+function loadContainer(a as object) as object
+    rows = { ok: true, data: [] }
+    progress = invalid
+    if a.kind = "playlist"
+        if not a.music
+            rows = sendAll("listPlaylistPlayOrder", { profileId: a.profileId, playlistId: a.id }, {})
+            p = send("getPlaylistProgress", { profileId: a.profileId, playlistId: a.id })
+            if p.ok then progress = p.data
+        end if
+    else
+        rows = sendAll("listCollectionMovies", { collectionId: a.id }, {})
+        p = send("getCollectionProgress", { profileId: a.profileId, collectionId: a.id })
+        if p.ok then progress = p.data
+    end if
+    if not rows.ok then return rows
+    return done({ rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.kind, a.id), states: decorStates(a.profileId) })
+end function
+
 function loadChannel(a as object) as object
     r = send("getYouTubeChannel", { channelId: a.channelId })
     if not r.ok then return r

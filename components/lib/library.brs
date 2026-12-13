@@ -80,24 +80,6 @@ function libraryNextEpisode(episodes as object, states as object) as integer
     return regular[0]
 end function
 
-' What Play starts on a show's or season's page, over the episodes in
-' scope: { index, label } with label Resume S1E4 or Play S1E4, invalid
-' without episodes. libraryNextEpisode picks: the one in progress, else the
-' first unwatched after the latest watched, else the first, which is also
-' where a fully watched scope starts over.
-function libraryPlayTarget(episodes as object, states as object) as dynamic
-    i = libraryNextEpisode(episodes, states)
-    if i < 0 then return invalid
-    e = episodes[i]
-    s = 0
-    n = 0
-    if e.seasonNumber <> invalid then s = e.seasonNumber
-    if e.episodeNumber <> invalid then n = e.episodeNumber
-    verb = "Play"
-    if libraryInProgress(states[e.id.ToStr()]) then verb = "Resume"
-    return { index: i, label: verb + " S" + s.ToStr() + "E" + n.ToStr() }
-end function
-
 ' The episode after itemId among its season's episodes, in order; invalid
 ' after the season finale.
 function libraryEpisodeAfter(siblings as object, itemId as string) as dynamic
@@ -154,9 +136,9 @@ function libraryHome(home as object) as object
                 else if row.tiles = "title"
                     row.entries.Push(e.item)
                 else if e.video <> invalid
-                    row.entries.Push({ item: e.video, state: e.video, show: invalid, video: true })
+                    row.entries.Push({ item: e.video, state: e.video, show: invalid, video: true, playlist: e.playlist, playlistProgress: e.playlistProgress })
                 else
-                    row.entries.Push({ item: e.item, state: e.watchState, show: e.show, video: false })
+                    row.entries.Push({ item: e.item, state: e.watchState, show: e.show, video: false, playlist: e.playlist, playlistProgress: e.playlistProgress, collection: e.collection, collectionProgress: e.collectionProgress })
                 end if
             end for
             if r.kind = "continue_watching"
@@ -457,6 +439,8 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
         end if
     else if screen = "youtube"
         views = [{ id: "videos", text: "Videos" }, { id: "channels", text: "Channels" }]
+        if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
+        views.Push({ id: "stations", text: "Stations" })
         if view = "videos"
             filters = [unwatched, progress, favorites]
             pick = "channel"
@@ -501,33 +485,6 @@ function libraryAdult(profiles as object, profileId as string) as boolean
         if p.id = profileId then return p.kind = "adult"
     end for
     return false
-end function
-
-' What a menu's For row names for item: its shownAudience, for an adult;
-' invalid for a kid, or an item the server shows none.
-function libraryAudienceFor(item as object, adult as boolean) as dynamic
-    if not adult then return invalid
-    return item.shownAudience
-end function
-
-' A menu's For row, naming shown, the audience in force; it opens
-' libraryAudienceChoices. invalid without one.
-function libraryAudienceRow(shown as dynamic) as dynamic
-    if shown = invalid then return invalid
-    row = { id: "audience", label: "For", verdict: "", tone: "dim", more: true }
-    for each a in libraryAudiences()
-        if a.id = shown then row.verdict = a.text
-    end for
-    return row
-end function
-
-' The rows of the list For opens, the one in force checked.
-function libraryAudienceChoices(shown as dynamic) as object
-    rows = []
-    for each a in libraryAudiences()
-        rows.Push({ label: a.text, audience: a.id, checked: a.id = shown, disabled: false })
-    end for
-    return rows
 end function
 
 ' The Filter button's label: the filters on, in the menu's order, then the
@@ -797,11 +754,16 @@ function libraryRegularSeasons(seasons as object) as integer
 end function
 
 ' Where selecting a Next up entry goes: an episode plays, in the edition it
-' left off in; a video opens its details.
+' left off in; a video opens its details; either plays in its container, a
+' playlist or collection, when it belongs to one.
 function libraryNextUpRoute(e as object) as object
-    if e.video then return { to: "details", view: "VideoView", video: e.item }
     editionId = invalid
     if e.state <> invalid then editionId = e.state.editionId
+    ' A container's current item plays inside the container, so that
+    ' finishing it moves the container on.
+    inside = controlsEntryRoute(e, editionId)
+    if inside <> invalid then return inside
+    if e.video then return { to: "details", view: "VideoView", video: e.item }
     return { to: "player", item: e.item, editionId: editionId }
 end function
 

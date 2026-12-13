@@ -23,6 +23,7 @@ sub onArtist(event as object)
     a = r.data.artist
     m.artist = a
     m.popular = r.data.popular
+    m.songFavorites = r.data.songFavorites
     m.albums = r.data.albums
     m.page = m.top.CreateChild("Group")
     uiRound(m.page, a.id, 96, 96, 360, "artist", uiArtUrl(a, "poster"))
@@ -33,10 +34,11 @@ sub onArtist(event as object)
     end for
     uiFacts(m.page, parts, 512, 190)
     m.controls.play = uiButton(m.page, "play", "Play", "p", 0, 0, false, "play")
-    m.controls.shuffle = uiButton(m.page, "shuffle", "Shuffle", "s", 0, 0, false, "shuffle")
+    m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "shuffle")
     m.favorite = r.data.favorite
-    uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.page)], 512, 250, 20)
-    m.rows = [["play", "shuffle", "favorite"]]
+    m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "more")
+    uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.page), m.controls.more], 512, 250, 20)
+    m.rows = [["play", "shuffle", "favorite", "more"]]
     y = 360
     if a.overview <> invalid
         l = uiLabel(m.page, a.overview, 28, false, "sub", 512, y, 1100)
@@ -94,7 +96,7 @@ sub onNow()
     if m.page = invalid then return
     if m.list <> invalid
         at = m.list.itemFocused
-        m.list.content = songRows(m.popular, false)
+        m.list.content = songRows(m.popular, false, m.songFavorites)
         if at > 0 then m.list.jumpToItem = at
     end if
     m.layout = []
@@ -136,6 +138,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "OK" and m.current = "favorite"
         favoriteToggle("artist", m.artist.id)
+        return true
+    end if
+    if itemMenuKey(key) then return true
+    if key = "options" and m.current = "songs" and m.popular.Count() > 0
+        songMenuOpen(m.popular, "artist")
+        return true
+    end if
+    if key = "OK" and m.current = "more"
+        itemMenu({ item: m.artist, kind: "artist", addable: itemMenuAdds() })
         return true
     end if
     moved = uiArrow(key)

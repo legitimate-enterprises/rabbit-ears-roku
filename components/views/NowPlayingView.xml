@@ -13,6 +13,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/favorite.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/library.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/favorite.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="load" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

@@ -373,7 +373,9 @@ sub testMusicAndYouTubeListsHaveTheirOwnFilters()
         assertEqual([bar.filters, bar.pick], [[], ""], view)
     end for
     videos = libraryBar("youtube", true, "videos")
-    assertEqual([ids(videos.views), texts(videos.views)], [["videos", "channels"], ["Videos", "Channels"]])
+    assertEqual([ids(videos.views), texts(videos.views)], [["videos", "channels", "playlists", "stations"], ["Videos", "Channels", "Playlists", "Stations"]])
+    assertEqual(ids(libraryBar("youtube", false, "videos").views), ["videos", "channels", "stations"], "no playlists unless shared")
+    assertEqual(ids(libraryBar("youtube", false, "videos", true).views), ["videos", "channels", "playlists", "stations"], "shared")
     assertEqual([texts(videos.filters), videos.pick], [["Unwatched", "In progress", "Favorites"], "channel"])
     channels = libraryBar("youtube", false, "channels")
     assertEqual([ids(channels.filters), channels.pick], [["unwatched", "favorites"], ""])
@@ -838,33 +840,6 @@ sub testShuffleIsOfferedWhileSomethingCanPlay()
     assertTrue(libraryShuffles([{ id: 1, unavailable: true }, { id: 2 }]))
     assertTrue(not libraryShuffles([{ id: 1, unavailable: true }]), "every file missing")
     assertTrue(not libraryShuffles([]), "nothing in it")
-end sub
-
-function seasonEpisodes() as object
-    return [{ id: 1, seasonNumber: 1, episodeNumber: 1 }, { id: 2, seasonNumber: 1, episodeNumber: 2 }, { id: 3, seasonNumber: 2, episodeNumber: 1 }]
-end function
-
-sub testPlayTargetResumesTheEpisodeInProgress()
-    states = { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }, "3": { watched: false, positionMs: 5000, lastPlayedAt: "2025-02-02T00:00:00Z" } }
-    assertEqual(libraryPlayTarget(seasonEpisodes(), states), { index: 2, label: "Resume S2E1" })
-end sub
-
-sub testPlayTargetIsTheNextUnwatchedAfterTheLastWatched()
-    states = { "1": { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" } }
-    assertEqual(libraryPlayTarget(seasonEpisodes(), states), { index: 1, label: "Play S1E2" })
-end sub
-
-sub testPlayTargetStartsAtTheFirstWhenNothingIsWatched()
-    assertEqual(libraryPlayTarget(seasonEpisodes(), {}), { index: 0, label: "Play S1E1" })
-end sub
-
-sub testPlayTargetStartsOverWhenEverythingIsWatched()
-    all = {}
-    for each e in seasonEpisodes()
-        all[e.id.ToStr()] = { watched: true, positionMs: 0, lastPlayedAt: "2025-02-01T00:00:00Z" }
-    end for
-    assertEqual(libraryPlayTarget(seasonEpisodes(), all), { index: 0, label: "Play S1E1" })
-    assertEqual(libraryPlayTarget([], {}), invalid, "no episodes, no Play")
 end sub
 
 sub testCrewMergesAPersonWithSeveralJobsAtTheirFirstCredit()

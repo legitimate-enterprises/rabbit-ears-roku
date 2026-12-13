@@ -50,6 +50,8 @@ sub addProgressRow(rows as object, title as string, entries as object, progress 
         end if
         line = libraryProgressLine(e)
         if nextUp then line = libraryNextUpLine(e, progress, today)
+        ' A container's tile says where in it the title is, in place of its show.
+        if nextUp and controlsEntryLine(e) <> "" then line = controlsEntryLine(e)
         c = tile(e.item, name, line, kind, 400, 225)
         ' A tile that plays says so with an arrow over its art, unless it opens a video's details.
         if nextUp and not e.video then c.addFields({ plays: true })
@@ -135,12 +137,18 @@ sub onHome(event as object)
         uiLabel(m.top, "Continue watching", 24, true, "accent", 96, 190)
         uiLabel(m.top, title, 76, true, "text", 96, 220, 1500)
         uiLabel(m.top, libraryProgressLine(hero), 30, false, "sub", 96, 318)
-        uiProgress(m.top, 96, 372, 520, libraryResumeFraction(hero))
+        shift = 0
+        inside = controlsEntryLine(hero)
+        if inside <> ""
+            uiLabel(m.top, inside, 28, false, "dim", 96, 362).width = 1500
+            shift = 30
+        end if
+        uiProgress(m.top, 96, 372 + shift, 520, libraryResumeFraction(hero))
         m.controls.resume = uiButton(m.top, "resume", "Resume", "p", 0, 0, false, "play")
         m.controls.details = uiButton(m.top, "details", "Details", "s", 0, 0)
-        uiRow([m.controls.resume, m.controls.details], 96, 400, 24)
+        uiRow([m.controls.resume, m.controls.details], 96, 400 + shift, 24)
         m.layout = [["resume", "details"]]
-        top = 540
+        top = 540 + shift
     end if
     rows = CreateObject("roSGNode", "ContentNode")
     sizes = []
@@ -241,6 +249,8 @@ function entryTarget(e as object, plays as boolean) as object
     if e.state <> invalid then states[e.item.id.ToStr()] = e.state
     t = itemMenuTitle(e.item, states, m.model.progress, invalid, plays)
     if plays then t.play = libraryNextUpRoute(e)
+    inside = controlsEntryRoute(e, invalid)
+    if inside <> invalid then t.play = inside
     if e.show <> invalid and t.show <> invalid then t.show = e.show
     return t
 end function
@@ -273,7 +283,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return t <> invalid
     end if
     if key = "OK" and m.current = "resume"
-        m.top.navigate = { to: "player", item: m.heroItem, editionId: m.heroEditionId }
+        inside = controlsEntryRoute(m.model.hero, m.heroEditionId)
+        if inside = invalid then inside = { to: "player", item: m.heroItem, editionId: m.heroEditionId }
+        m.top.navigate = inside
         return true
     end if
     if key = "OK" and m.current = "details"

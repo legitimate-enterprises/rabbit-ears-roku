@@ -21,6 +21,7 @@ sub onAlbum(event as object)
     end if
     a = r.data.album
     m.songs = r.data.songs
+    m.songFavorites = r.data.songFavorites
     facts = musicAlbumFacts(a)
     m.album = a
     uiArt(m.top, a, "poster", 96, 96, 360, 360, "", "album")
@@ -39,9 +40,10 @@ sub onAlbum(event as object)
     if a.lossless then parts.Push({ text: "Lossless", tag: true })
     uiFacts(m.top, parts, fx, y)
     m.controls.play = uiButton(m.top, "play", "Play", "p", 0, 0, true, "play")
-    m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 0, 0, true, "shuffle")
+    m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle")
     m.favorite = r.data.favorite
-    uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.top, true)], 96, y + 56, 20)
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
+    uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.top, true), m.controls.more], 96, y + 56, 20)
     if a.overview <> invalid
         l = uiLabel(m.top, a.overview, 26, false, "sub", 96, y + 160, 560)
         l.maxLines = 5
@@ -62,11 +64,11 @@ sub onNow()
     end if
     if m.list = invalid then return
     at = m.list.itemFocused
-    m.list.content = songRows(m.songs, true)
+    m.list.content = songRows(m.songs, true, m.songFavorites)
     if at > 0 then m.list.jumpToItem = at
-    m.layout = [["play", "shuffle", "favorite", "songs"]]
+    m.layout = [["play", "shuffle", "favorite", "more", "songs"]]
     if m.global.music.now.song <> invalid
-        m.layout = [["chip"], ["play", "shuffle", "favorite", "songs"]]
+        m.layout = [["chip"], ["play", "shuffle", "favorite", "more", "songs"]]
     else if m.current = "chip"
         m.current = "play"
         if m.top.isInFocusChain() then uiFocus("play")
@@ -79,6 +81,17 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.list = invalid then return false
+    if itemMenuKey(key) then return true
+    if key = "options" and m.current = "songs" and m.songs.Count() > 0
+        songMenuOpen(m.songs, "album")
+        return true
+    end if
+    if key = "OK" and m.current = "more"
+        t = itemMenuAlbum(m.album)
+        t.top = false
+        itemMenu(t)
+        return true
+    end if
     if key = "OK" and m.current = "play"
         playSongs(m.songs, 0, m.album.title)
     else if key = "OK" and m.current = "shuffle" and m.songs.Count() > 0

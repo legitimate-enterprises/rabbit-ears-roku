@@ -411,6 +411,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
         itemMenu(itemMenuTitle(item, m.data.states, m.data.progress, m.data.favorites.DoesExist(item.id.ToStr())))
         return true
     end if
+    if key = "options" and m.current = "grid" and m.grid.content <> invalid and m.view = "playlists" and m.playlists.Count() > 0
+        itemMenu(itemMenuContainer(m.playlists[m.grid.itemFocused], "playlist"))
+        return true
+    end if
+    if key = "options" and m.current = "grid" and m.grid.content <> invalid and m.view = "collections" and m.collections.Count() > 0
+        itemMenu(itemMenuContainer(m.collections[m.grid.itemFocused], "collection"))
+        return true
+    end if
     if barKey(key) then return true
     if key = "OK" and m.current <> "grid"
         if m.current = m.view then return true

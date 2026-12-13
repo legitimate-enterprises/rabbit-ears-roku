@@ -4,7 +4,7 @@
 ' 48 songs, 12 episodes, 3 movies: what the play order holds, and whose it
 ' is when someone else's.
 function playlistCaption(p as object) as string
-    noun = { music: "song", tv: "episode", movies: "movie" }[p.kind]
+    noun = { music: "song", tv: "episode", movies: "movie", youtube: "video" }[p.kind]
     text = formatCountOf(p.itemCount, noun)
     if p.access <> invalid and p.access <> "owner" and p.ownerName <> invalid then text = text + " · Shared by " + p.ownerName
     return text
@@ -20,6 +20,8 @@ function playlistEntryTitle(e as object) as string
     if e.artist <> invalid then return e.artist.name
     if e.album <> invalid then return e.album.title
     if e.song <> invalid then return e.song.title
+    if e.video <> invalid then return e.video.title
+    if e.channel <> invalid then return e.channel.title
     title = itemTitle(e.item)
     if e.editionName <> invalid then title = title + " · " + e.editionName
     return title
@@ -36,7 +38,8 @@ function playlistEntryCaption(e as object) as string
         if e.show <> invalid then showName = itemTitle(e.show)
         return formatEpisodeOut(e.item, showName)
     end if
-    noun = { artist: "song", album: "song", collection: "movie" }[e.kind]
+    if e.kind = "video" then return formatParts([formatLength(e.video.durationMs), e.video.channelTitle])
+    noun = { artist: "song", album: "song", collection: "movie", channel: "video" }[e.kind]
     if noun <> invalid then return formatParts([formatCountOf(e.itemCount, noun), formatDuration(e.durationMs)])
     if e.kind = "song" then return formatParts([e.song.artistName, formatClock(Int(e.durationMs / 1000))])
     return ""
@@ -46,6 +49,8 @@ end function
 function playlistEntryArtId(e as object) as string
     if e.collectionId <> invalid then return e.collectionId
     if e.song <> invalid then return e.song.albumId
+    if e.video <> invalid then return e.video.id
+    if e.channel <> invalid then return e.channel.id
     return e.itemId
 end function
 
@@ -54,7 +59,7 @@ end function
 function playlistEntryArtPath(e as object) as string
     if e.collectionId <> invalid then return apiArtPath(e.collection, "posterUrl")
     art = e.item
-    if e.kind = "artist" or e.kind = "album" or e.kind = "song" then art = e[e.kind]
+    if e.kind = "artist" or e.kind = "album" or e.kind = "song" or e.kind = "video" or e.kind = "channel" then art = e[e.kind]
     return apiArtPath(art, "posterUrl")
 end function
 
@@ -67,6 +72,7 @@ function playOrderFrom(rows as object, entryId as dynamic) as object
     for each r in rows
         p = r.item
         if r.kind = "song" then p = r.song
+        if r.kind = "video" then p = r.video
         if p <> invalid
             if r.editionId <> invalid then p.AddReplace("editionId", r.editionId)
             if index = invalid and entryId <> invalid and r.entryId = entryId then index = playables.Count()

@@ -31,7 +31,6 @@ test("show, season and collection shuffle their whole scope into the player", ()
   assert.match(read("components/views/DetailsView.brs"), /id = "shuffle"[\s\S]*shuffle\(m\.episodes, item\)/);
   assert.match(read("components/views/SeasonView.brs"), /m\.current = "shuffle"[\s\S]*shuffle\(m\.episodes, m\.d\.show\)/);
   const collection = read("components/views/CollectionView.brs");
-  assert.match(collection, /"rest", \{ op: "listCollectionMovies"/);
-  assert.match(collection, /libraryQueueNext\(libraryShuffle\(r\.data, invalid, libraryDraw\)\)/);
-  assert.doesNotMatch(collection, /"Play"/, "collections get Shuffle only");
+  assert.match(collection, /libraryQueueNext\(libraryShuffle\(m\.movies, invalid, libraryDraw\)\)/);
+  assert.match(collection, /uiButton\(m\.top, "shuffle", "", "s"/, "an icon-only Shuffle beside Play");
 });

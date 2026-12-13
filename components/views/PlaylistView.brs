@@ -16,9 +16,50 @@ sub load()
     list = m.top.params.list
     m.music = list.kind = "music"
     if m.music then m.global.music.observeFieldScoped("now", "onNow")
+    netLoad("container", { kind: "playlist", id: list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
+end sub
+
+' The place, its star and the states come first: the entries are drawn over them.
+sub onContainer(event as object)
+    r = event.getData()
+    if not r.ok
+        uiLabel(m.top, "Couldn't load this: " + r.message, 30, false, "dim", 96, 96)
+        return
+    end if
+    m.rows = r.data.rows
+    m.progress = r.data.progress
+    m.favorite = r.data.favorite
+    m.states = r.data.states
+    if m.list <> invalid
+        refresh()
+        return
+    end if
+    list = m.top.params.list
     args = { op: "listPlaylistEntries", params: { profileId: m.global.profileId, playlistId: list.id }, query: {} }
-    if not m.music then args.statesFor = m.global.profileId
     netLoad("list", args, "onEntries")
+end sub
+
+' What Play starts, and the rows and the control row as the place has them.
+sub refresh()
+    m.place = controlsContainerPlay(m.progress, m.rows)
+    m.placeItem = invalid
+    if m.place <> invalid
+        order = playOrderFrom(m.rows, invalid)
+        if m.place.index < order.playables.Count() then m.placeItem = order.playables[m.place.index]
+    end if
+    if m.controls.play <> invalid and m.place <> invalid
+        m.controls.play.text = controlsPlayLabel(m.place.resuming)
+        m.span.text = m.place.span
+    end if
+    if m.controls.watched <> invalid
+        m.controls.watched.icon = watchedButton(controlsRowsStatus(m.rows, m.states)).icon
+        m.controls.watched.text = ""
+    end if
+    at = m.list.itemFocused
+    root = CreateObject("roSGNode", "ContentNode")
+    addRows(root, m.entries)
+    m.list.content = root
+    if at > 0 then m.list.jumpToItem = at
 end sub
 
 sub onEntries(event as object)
@@ -29,8 +70,6 @@ sub onEntries(event as object)
     end if
     list = m.top.params.list
     m.entries = r.data
-    m.states = {}
-    if r.states <> invalid then m.states = r.states
     art = list.artItemId
     if art = invalid then art = list.id
     url = uiArtUrl(list, "poster")
@@ -40,18 +79,33 @@ sub onEntries(event as object)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
     uiFacts(m.top, [{ text: playlistCaption(list) }, { text: formatDuration(list.durationMs) }, { icon: "smart", show: list.smart = true }], 96, y)
+    m.notice = uiLabel(m.top, "", 26, false, "dim", 96, y + 70, 560)
     if m.entries.Count() = 0
         uiLabel(m.top, "Nothing in this playlist yet.", 28, false, "dim", 704, 196)
         return
     end if
-    buttons = [uiButton(m.top, "play", "Play", "p", 0, 0, true, "play")]
-    m.controls.play = buttons[0]
-    if m.music
-        m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 0, 0, true, "shuffle")
-        buttons.Push(m.controls.shuffle)
+    m.place = controlsContainerPlay(m.progress, m.rows)
+    label = "Play"
+    span = ""
+    if m.place <> invalid
+        label = controlsPlayLabel(m.place.resuming)
+        span = m.place.span
     end if
-    uiRow(buttons, 96, y + 56, 20)
-    m.notice = uiLabel(m.top, "", 26, false, "dim", 96, y + 160, 560)
+    m.controls.play = uiButton(m.top, "play", label, "p", 0, 0, true, "play")
+    m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle")
+    buttons = [m.controls.play, m.controls.shuffle]
+    ids = ["play", "shuffle"]
+    if not m.music
+        buttons.Push(watchedControl(m.top, controlsRowsStatus(m.rows, m.states), true))
+        ids.Push("watched")
+    end if
+    buttons.Push(favoriteControl(m.top, true))
+    ids.Push("favorite")
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
+    buttons.Push(m.controls.more)
+    ids.Push("more")
+    m.span = containerRow(m.top, buttons, span, 704, 96, 20, 380)
+    m.rowIds = ids
     m.list = m.top.CreateChild("MarkupList")
     m.list.itemComponentName = "EntryItem"
     uiGridLayout(m.list, 704, 196, 1128, 96, 0, 6)
@@ -66,6 +120,7 @@ sub onEntries(event as object)
     batchStart(m.list, r.rest)
     if m.music then nowChip()
     m.current = "play"
+    refresh()
     onNow()
     if m.top.isInFocusChain() then uiFocus(m.current)
 end sub
@@ -85,12 +140,19 @@ sub addRows(root as object, entries as object)
         glyph = "movie"
         if e.collectionId <> invalid then glyph = "collection"
         if e.song <> invalid then glyph = "album"
-        c.addFields({ itemId: artId, rowWidth: 1128, glyph: glyph })
+        if e.video <> invalid then glyph = "video"
+        if e.channel <> invalid then glyph = "channel"
+        status = ""
         ' A container's row plays its play order, whose first title the entry does not name.
         if e.item <> invalid and (e.kind = "movie" or e.kind = "episode")
             done = libraryResumeFraction({ item: e.item, state: m.states[e.itemId.ToStr()], video: false })
             if done <> invalid then c.addFields({ progress: done })
+            status = libraryStateStatus(m.states[e.itemId.ToStr()])
+        else if e.video <> invalid
+            status = libraryStateStatus(e.video)
         end if
+        current = m.progress <> invalid and m.progress.status <> "complete" and m.progress.entryId = e.id
+        c.addFields({ itemId: artId, rowWidth: 1128, glyph: glyph, watchStatus: status, current: current })
     end for
 end sub
 
@@ -101,27 +163,35 @@ sub onNow()
         return
     end if
     if m.list = invalid then return
-    row = ["play"]
-    if m.music then row.Push("shuffle")
-    row.Push("entries")
-    m.layout = [row]
+    m.layout = [m.rowIds, ["entries"]]
     if m.music and m.global.music.now.song <> invalid
-        m.layout = [["chip"], row]
+        m.layout = [["chip"], m.rowIds, ["entries"]]
     else if m.current = "chip"
         m.current = "play"
         if m.top.isInFocusChain() then uiFocus("play")
     end if
 end sub
 
-' entryId invalid plays from the top.
+' entryId invalid plays from the place a playlist of movies, tv or YouTube
+' is at, and a music playlist from the top.
 sub play(entryId as dynamic, shuffle as boolean)
     if m.starting then return
+    if entryId = invalid and not shuffle and not m.music
+        containerPlay(container(), false)
+        return
+    end if
     m.starting = true
     m.entryId = entryId
     m.shuffle = shuffle
     m.notice.text = ""
     netLoad("playOrder", { profileId: m.global.profileId, playlistId: m.top.params.list.id }, "onOrder")
 end sub
+
+' The playlist as container.brs plays and moves it.
+function container() as object
+    list = m.top.params.list
+    return { kind: "playlist", id: list.id, name: list.name, progress: m.progress }
+end function
 
 sub onOrder(event as object)
     m.starting = false
@@ -140,12 +210,17 @@ sub onOrder(event as object)
         playSongs(order.playables, at, list.name, m.shuffle, list.id)
         return
     end if
-    queue = []
-    for i = order.index + 1 to count - 1
-        queue.Push(order.playables[i])
-    end for
-    first = order.playables[order.index]
-    m.top.navigate = { to: "player", item: first, editionId: first.editionId, queue: queue, playlistId: list.id, index: order.index }
+    ' A shuffle keeps no place: it sends no index.
+    if m.shuffle
+        n = libraryQueueNext(controlsShufflePlayables(order.playables, libraryDraw))
+        if n <> invalid
+            n.to = "player"
+            m.top.navigate = n
+        end if
+        return
+    end if
+    route = controlsPlaylistRoute(list, r.data, order.index)
+    if route <> invalid then m.top.navigate = route
 end sub
 
 sub onEntry(event as object)
@@ -154,38 +229,49 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.list = invalid then return false
+    if itemMenuKey(key) then return true
+    if key = "options" and m.current = "entries" and m.music and m.entries.Count() > 0
+        e = m.entries[m.list.itemFocused]
+        if e.song <> invalid then itemMenu(itemMenuSong(e.song, invalid))
+        return true
+    end if
     if key = "OK" and m.current = "play"
         play(invalid, false)
     else if key = "OK" and m.current = "shuffle"
         play(invalid, true)
     else if key = "OK" and m.current = "chip"
         openNowPlaying()
+    else if key = "OK" and m.current = "favorite"
+        favoriteToggle("playlist", m.top.params.list.id)
+    else if key = "OK" and m.current = "watched"
+        netLoad("markAll", { profileId: m.global.profileId, itemIds: [m.top.params.list.id], watched: controlsRowsStatus(m.rows, m.states) <> "WATCHED" }, "onMarked")
+    else if key = "OK" and m.current = "more"
+        itemMenu(moreTarget())
     else
         return uiArrow(key)
     end if
     return true
 end function
 
-' Resume bars follow the profile's state, as after playback; a view the
-' router dropped stops listening.
+' More's menu for the playlist: its progress, Watch together on the title it
+' plays now, and the audience of nothing, as playlists have no For.
+function moreTarget() as object
+    list = m.top.params.list
+    c = container()
+    t = { item: list, kind: "playlist", container: c, progress: m.progress <> invalid and m.progress.status <> "complete", together: not m.music, togetherItem: m.placeItem }
+    return t
+end function
+
+sub onMarked()
+    m.global.stateVersion = m.global.stateVersion + 1
+end sub
+
+' The place and the rows follow the profile's state, as after playback; a
+' view the router dropped stops listening.
 sub onStateVersion()
     if uiDetached()
         m.global.unobserveFieldScoped("stateVersion")
     else if m.list <> invalid
-        netLoad("decor", { profileId: m.global.profileId }, "onDecor")
+        netLoad("container", { kind: "playlist", id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
     end if
-end sub
-
-' The rows drawn again with the states read, keeping the one in focus.
-sub onDecor(event as object)
-    r = event.getData()
-    if not r.ok then return
-    m.states = r.data.states
-    m.progress = r.data.progress
-    list = m.list
-    at = list.itemFocused
-    root = CreateObject("roSGNode", "ContentNode")
-    addRows(root, m.entries)
-    list.content = root
-    if at > 0 then list.jumpToItem = at
 end sub

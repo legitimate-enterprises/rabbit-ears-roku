@@ -1,6 +1,8 @@
 ' params: { item, editionId, positionMs, audioTrackId, together, queue,
-' playlistId, index, shuffle }, or { station } to tune in. index is the
-' playlist row playing; queue is a playlist's play order after it, or with
+' playlistId, collectionId, containerName, containerCount, index, shuffle }, or { station } to tune in. index is the
+' playlist row playing; collectionId, the collection a movie plays in, and
+' containerName and containerCount, what the Up next card says it is in;
+' queue is a playlist's play order after it, or with
 ' shuffle Shuffle's rows, which Up next and Next follow to the last with no
 ' getUpNext. At the end Up next offers what the server plays next, Play now
 ' focused, and with Autoplay on plays it after a countdown; with nothing
@@ -240,11 +242,25 @@ sub begin(p as object)
     if p.editionId <> invalid then args.editionId = p.editionId
     ' Always a boolean: a device will not compare an absent value to true.
     args.video = p.item.channelId <> invalid
-    if p.playlistId <> invalid then args.playlistId = p.playlistId
+    controlsPlaybackArgs(p, args)
+    m.containerCount = p.containerCount
+    if p.collectionId <> invalid and p.containerCount = invalid then netLoad("rest", { op: "listCollectionMovies", params: { collectionId: p.collectionId }, query: {}, offset: 0 }, "onCollectionMovies")
     if p.queue <> invalid then m.queue = p.queue
     if p.shuffle <> invalid then m.shuffle = p.shuffle
     if p.together <> invalid then syncStart(p.together)
     netLoad("play", args, "onStarted")
+end sub
+
+' A collection started from Home knows neither its size nor its movies; the Up
+' next card names where in it the next one sits.
+sub onCollectionMovies(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.collectionIds = []
+    for each movie in r.data
+        m.collectionIds.Push(movie.id)
+    end for
+    m.containerCount = m.collectionIds.Count()
 end sub
 
 sub onStarted(event as object)
@@ -261,7 +277,7 @@ sub onStarted(event as object)
     m.info = r.data
     ' Together, both stop at the end; a playlist or Shuffle goes on to its
     ' next row and stops after its last, never on to the show's next episode.
-    if m.tg <> invalid or m.top.params.playlistId <> invalid or m.shuffle then m.info.nextId = invalid
+    if m.tg <> invalid or m.top.params.playlistId <> invalid or m.top.params.collectionId <> invalid or m.shuffle then m.info.nextId = invalid
     if m.queue.Count() > 0 then m.info.nextId = m.queue[0].id
     m.watch.control = "run"
     m.report.control = "start"
@@ -696,6 +712,7 @@ sub askUpNext()
     query = {}
     if p.playlistId <> invalid then query.playlistId = p.playlistId
     if p.playlistId <> invalid and p.index <> invalid then query.index = p.index
+    if p.collectionId <> invalid then query.collectionId = p.collectionId
     netCall("getUpNext", { profileId: m.global.profileId, itemId: p.item.id }, query, invalid, "onUpNext")
 end sub
 
@@ -706,6 +723,7 @@ sub onUpNext(event as object)
     if r.ok and r.data <> invalid
         n = playerUpNext(r.data, m.queue, m.top.params.index)
         n.title = r.data.title
+        n.line = controlsUpNextLine(n, m.top.params.containerName, m.containerCount, m.collectionIds)
     end if
     offerUpNext(n)
 end sub
@@ -740,6 +758,7 @@ sub drawUpNext()
     left = ""
     if m.autoplay and m.secondsLeft <> invalid then left = "Plays in " + m.secondsLeft.ToStr() + "s"
     uiLabel(m.card, left, 24, false, "sub", 32, 76)
+    if m.upNext.line <> invalid and m.upNext.line <> "" then uiLabel(m.card, m.upNext.line, 24, false, "dim", 32, 104).width = 596
     play = uiButton(m.card, "upPlay", "Play now", "p", 0, 0)
     cancel = uiButton(m.card, "upCancel", "Cancel", "s", 0, 0)
     auto = uiButton(m.card, "upAuto", "Autoplay", "s", 0, 0, false, uiPick(m.autoplay, "box-on", "box"))
@@ -924,6 +943,10 @@ sub leave(target as string, scope = "self" as string)
         n.index = m.upNext.index
         n.playlistId = invalid
         if n.index <> invalid then n.playlistId = m.top.params.playlistId
+        n.collectionId = m.upNext.collectionId
+        n.containerName = m.top.params.containerName
+        n.containerCount = m.containerCount
+        if n.collectionId <> invalid and m.collectionIds <> invalid then n.index = controlsIndexOf(m.collectionIds, n.item.id)
     else if target = "next" and m.queue.Count() > 0
         n.item = m.queue[0]
         n.editionId = m.queue[0].editionId
@@ -932,6 +955,8 @@ sub leave(target as string, scope = "self" as string)
             n.queue.Push(m.queue[i])
         end for
         n.playlistId = m.top.params.playlistId
+        n.containerName = m.top.params.containerName
+        n.containerCount = m.containerCount
         if m.top.params.index <> invalid then n.index = m.top.params.index + 1
     end if
     m.top.navigate = n

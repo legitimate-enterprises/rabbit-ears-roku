@@ -53,13 +53,13 @@ sub onParams()
         m.chipNode = nowChip()
         placeChip()
         m.global.music.observeFieldScoped("now", "onNow")
-        m.global.observeFieldScoped("stationVersion", "onListingVersion")
-        m.global.observeFieldScoped("playlistVersion", "onListingVersion")
         nowRow()
-        loadShared()
     else
         drawBar()
     end if
+    m.global.observeFieldScoped("stationVersion", "onListingVersion")
+    m.global.observeFieldScoped("playlistVersion", "onListingVersion")
+    loadShared()
     ' Unwatched dots follow playback, and Favorites a star toggled.
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
     m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300)
@@ -101,15 +101,17 @@ end sub
 
 ' A kid has Playlists once a music one is shared with them.
 sub loadShared()
-    if not isAdult() then netCall("listPlaylists", { profileId: m.global.profileId }, { kind: "music", limit: 1 }, invalid, "onShared")
+    if not isAdult() then netCall("listPlaylists", { profileId: m.global.profileId }, { kind: m.top.params.kind, limit: 1 }, invalid, "onShared")
 end sub
 
 sub onShared(event as object)
     r = event.getData()
     if not r.ok then return
     m.shared = r.data.items.Count() > 0
-    if not m.shared and m.current = "playlists" then m.current = "albums"
-    if not m.shared and m.chip = "playlists" then choose("albums") else drawBar()
+    first = "albums"
+    if not m.music then first = "videos"
+    if not m.shared and m.current = "playlists" then m.current = first
+    if not m.shared and m.chip = "playlists" then choose(first) else drawBar()
 end sub
 
 sub onStateVersion()
@@ -223,7 +225,7 @@ end sub
 ' stations square, videos wide.
 function shapeOf(chip as string) as string
     if chip = "artists" or chip = "channels" then return "round"
-    if m.music then return "square"
+    if m.music or chip = "playlists" or chip = "stations" then return "square"
     return "wide"
 end function
 
@@ -349,6 +351,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         x = m.items[m.grid.itemFocused]
         if m.chip = "videos" then itemMenu(itemMenuVideo(x))
         if m.chip = "albums" then itemMenu(itemMenuAlbum(x))
+        if m.chip = "songs" then itemMenu(itemMenuSong(x, invalid))
+        if m.chip = "artists" then itemMenu(itemMenuContainer(x, "artist"))
+        if m.chip = "channels" then itemMenu(itemMenuContainer(x, "channel"))
+        if m.chip = "playlists" then itemMenu(itemMenuContainer(x, "playlist"))
         return true
     end if
     if barKey(key) then return true

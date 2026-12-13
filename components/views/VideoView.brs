@@ -67,10 +67,12 @@ sub redraw()
     row = [m.controls.play]
     m.layout = [["play"]]
     m.favorite = m.d.favorite
-    audience = invalid
-    if m.d.channel <> invalid then audience = libraryAudienceFor(m.d.channel, libraryAdult(m.global.me.profiles, m.global.profileId))
     after = [watchedControl(m.top, libraryStateStatus(v)), favoriteControl(m.top)]
-    extra = togetherRow(row, x, y + 62, 1000, after, moreActions(v, started), audience, v.channelId)
+    target = itemMenuPage(v, "video", started, m.d.channel)
+    target.dismiss = started
+    target.play = { to: "player", item: v }
+    target.channel = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
+    extra = togetherRow(row, x, y + 62, 1000, after, target)
     m.layout.Unshift(["channel"])
     y = y + 178 + extra
     if v.overview <> invalid

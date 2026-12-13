@@ -29,6 +29,16 @@ sub testUpNextFromAPlaylistPlaysTheAnsweredRowAndKeepsTheRest()
     assertEqual(n.queue[0].id, 23, "the next row")
 end sub
 
+sub testUpNextInAPlaylistStartedFromHomeKeepsItsRowWithNoQueue()
+    n = playerUpNext({ itemId: 22, index: 5, item: { id: 22 } }, [], 4)
+    assertEqual([n.item.id, n.index, n.queue.Count()], [22, 5, 0], "the answered row and its index, so the playlist goes on")
+end sub
+
+sub testUpNextInACollectionCarriesTheCollection()
+    n = playerUpNext({ itemId: 22, collectionId: uid(3), item: { id: 22 } }, [], invalid)
+    assertEqual([n.item.id, n.collectionId, n.index], [22, uid(3), invalid])
+end sub
+
 sub testUpNextOutsideAPlaylistPlaysTheAnsweredTitle()
     n = playerUpNext({ itemId: 9, kind: "video", video: { id: 9, channelId: 3 } }, [], invalid)
     assertEqual(n.item.channelId, 3, "a video plays as a video")

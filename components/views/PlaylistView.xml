@@ -14,6 +14,13 @@
     <script type="text/brightscript" uri="pkg:/components/lib/music.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/favorite.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/container.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/adding.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/menu.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/watched.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/favorite.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="load" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />

@@ -1,47 +1,67 @@
 ' params.collection is a Collection. Its movies are read in the server's
-' release order, kept as they arrive, and OK on one opens its details.
-' Shuffle plays every one of them, read again whole.
+' release order, kept as they arrive, and OK on one plays it inside the
+' collection, which then keeps the profile's place. Play resumes that place,
+' and Shuffle plays every movie in one random order, keeping none.
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.controls = {}
     m.rings = {}
     m.layout = []
-    m.shuffling = false
+    m.progress = invalid
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
 end sub
 
 sub load()
-    c = m.top.params.collection
-    netLoad("list", { op: "listCollectionMovies", params: { collectionId: c.id }, query: {}, statesFor: m.global.profileId }, "onMovies")
+    netLoad("container", { kind: "collection", id: m.top.params.collection.id, profileId: m.global.profileId, music: false }, "onContainer")
 end sub
 
-sub onMovies(event as object)
+sub onContainer(event as object)
     r = event.getData()
     if not r.ok
         uiLabel(m.top, "Couldn't load this: " + r.message, 30, false, "dim", 96, 96)
         return
     end if
+    m.movies = r.data.rows
+    m.states = r.data.states
+    m.progress = r.data.progress
+    m.favorite = r.data.favorite
+    if m.controls.movies <> invalid
+        refresh()
+        return
+    end if
+    draw()
+end sub
+
+sub draw()
     c = m.top.params.collection
-    m.movies = r.data
-    m.states = r.states
     uiArt(m.top, c, "poster", 96, 96, 360, 360, uiArtUrl(c, "poster"), "collection")
     title = uiLabel(m.top, c.name, 60, true, "text", 96, 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
     uiFacts(m.top, [{ text: collectionCaption(c) }], 96, y)
-    y = y + 56
-    if libraryShuffles(m.movies)
-        m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", "s", 96, y, true, "shuffle")
-        y = y + 88
-    end if
     if c.overview <> invalid and c.overview <> ""
-        text = uiLabel(m.top, c.overview, 26, false, "sub", 96, y, 560)
+        text = uiLabel(m.top, c.overview, 26, false, "sub", 96, y + 70, 560)
         text.maxLines = 8
     end if
     if m.movies.Count() = 0
         uiLabel(m.top, "Nothing in this collection yet.", 28, false, "dim", 704, 196)
         return
     end if
+    m.place = controlsContainerPlay(m.progress, m.movies)
+    m.controls.play = uiButton(m.top, "play", controlsPlayLabel(m.place.resuming), "p", 0, 0, true, "play")
+    buttons = [m.controls.play]
+    ids = ["play"]
+    if libraryShuffles(m.movies)
+        m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle")
+        buttons.Push(m.controls.shuffle)
+        ids.Push("shuffle")
+    end if
+    buttons.Push(watchedControl(m.top, controlsRowsStatus(m.movies, m.states), true))
+    buttons.Push(favoriteControl(m.top, true))
+    m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
+    buttons.Push(m.controls.more)
+    ids.Append(["watched", "favorite", "more"])
+    m.span = containerRow(m.top, buttons, m.place.span, 704, 96, 20, 380)
     list = m.top.CreateChild("MarkupList")
     list.itemComponentName = "EntryItem"
     uiGridLayout(list, 704, 196, 1128, 96, 0, 6)
@@ -50,42 +70,69 @@ sub onMovies(event as object)
     list.drawFocusFeedback = false
     list.observeFieldScoped("itemSelected", "onMovie")
     m.controls.movies = list
-    m.layout = [["movies"]]
-    if m.controls.shuffle <> invalid then m.layout = [["shuffle", "movies"]]
+    m.layout = [ids, ["movies"]]
     root = CreateObject("roSGNode", "ContentNode")
     addRows(root, m.movies)
     list.content = root
-    batchStart(list, r.rest)
     m.current = "movies"
     if m.top.isInFocusChain() then uiFocus(m.current)
 end sub
 
-sub batchRows(rows as object)
-    m.movies.Append(rows)
-    addRows(m.controls.movies.content, rows)
+' What Play starts, and the rows and the watched dot as the place has them.
+sub refresh()
+    m.place = controlsContainerPlay(m.progress, m.movies)
+    if m.place <> invalid and m.controls.play <> invalid
+        m.controls.play.text = controlsPlayLabel(m.place.resuming)
+        m.span.text = m.place.span
+    end if
+    if m.controls.watched <> invalid
+        m.controls.watched.icon = watchedButton(controlsRowsStatus(m.movies, m.states)).icon
+        m.controls.watched.text = ""
+    end if
+    list = m.controls.movies
+    at = list.itemFocused
+    root = CreateObject("roSGNode", "ContentNode")
+    addRows(root, m.movies)
+    list.content = root
+    if at > 0 then list.jumpToItem = at
 end sub
 
 sub addRows(root as object, movies as object)
-    for each item in movies
+    for i = 0 to movies.Count() - 1
+        item = movies[i]
         n = root.CreateChild("ContentNode")
         n.title = itemTitle(item)
         n.shortDescriptionLine1 = libraryCaption(item, {})
         n.hdPosterUrl = uiArtUrl(item, "poster")
-        n.addFields({ itemId: item.id, rowWidth: 1128, glyph: "movie" })
-        done = libraryResumeFraction({ item: item, state: m.states[item.id.ToStr()], video: false })
+        state = m.states[item.id.ToStr()]
+        current = m.place <> invalid and m.place.resuming and m.place.index = i
+        n.addFields({ itemId: item.id, rowWidth: 1128, glyph: "movie", watchStatus: libraryStateStatus(state), current: current })
+        done = libraryResumeFraction({ item: item, state: state, video: false })
         if done <> invalid then n.addFields({ progress: done })
     end for
 end sub
 
+' A movie plays inside the collection, from its row.
 sub onMovie(event as object)
-    m.top.navigate = { to: "details", item: m.movies[event.getData()] }
+    route = controlsCollectionRoute(container(), m.movies, event.getData())
+    if route <> invalid then m.top.navigate = route
 end sub
 
-sub onShuffle(event as object)
-    m.shuffling = false
-    r = event.getData()
-    if not r.ok then return
-    n = libraryQueueNext(libraryShuffle(r.data, invalid, libraryDraw))
+function container() as object
+    c = m.top.params.collection
+    return { kind: "collection", id: c.id, name: c.name, progress: m.progress }
+end function
+
+' More's menu: the place, Watch together on the movie Play starts, Add to.
+function moreTarget() as object
+    togetherItem = invalid
+    if m.place <> invalid then togetherItem = m.movies[m.place.index]
+    return { item: m.top.params.collection, kind: "collection", container: container(), progress: m.progress <> invalid and m.progress.status <> "complete", together: true, togetherItem: togetherItem, addable: itemMenuAdds() }
+end function
+
+' A shuffle keeps no place: it plays the movies by id, not inside the collection.
+sub shuffleAll()
+    n = libraryQueueNext(libraryShuffle(m.movies, invalid, libraryDraw))
     if n = invalid then return
     n.to = "player"
     m.top.navigate = n
@@ -98,34 +145,39 @@ function onKeyEvent(key as string, press as boolean) as boolean
         itemMenu(itemMenuTitle(m.movies[m.controls.movies.itemFocused], m.states, {}))
         return true
     end if
+    if key = "OK" and m.current = "play"
+        containerPlay(container(), false)
+        return true
+    end if
     if key = "OK" and m.current = "shuffle"
-        if not m.shuffling then netLoad("rest", { op: "listCollectionMovies", params: { collectionId: m.top.params.collection.id }, query: {}, offset: 0 }, "onShuffle")
-        m.shuffling = true
+        shuffleAll()
+        return true
+    end if
+    if key = "OK" and m.current = "favorite"
+        favoriteToggle("collection", m.top.params.collection.id)
+        return true
+    end if
+    if key = "OK" and m.current = "watched"
+        netLoad("markAll", { profileId: m.global.profileId, itemIds: [m.top.params.collection.id], watched: controlsRowsStatus(m.movies, m.states) <> "WATCHED" }, "onMarked")
+        return true
+    end if
+    if key = "OK" and m.current = "more"
+        itemMenu(moreTarget())
         return true
     end if
     return uiArrow(key)
 end function
 
-' Resume bars follow the profile's state, as after playback; a view the
-' router dropped stops listening.
+sub onMarked()
+    m.global.stateVersion = m.global.stateVersion + 1
+end sub
+
+' The place and the rows follow the profile's state, as after playback; a
+' view the router dropped stops listening.
 sub onStateVersion()
     if uiDetached()
         m.global.unobserveFieldScoped("stateVersion")
     else if m.controls.movies <> invalid
-        netLoad("decor", { profileId: m.global.profileId }, "onDecor")
+        load()
     end if
-end sub
-
-' The rows drawn again with the states read, keeping the one in focus.
-sub onDecor(event as object)
-    r = event.getData()
-    if not r.ok then return
-    m.states = r.data.states
-    m.progress = r.data.progress
-    list = m.controls.movies
-    at = list.itemFocused
-    root = CreateObject("roSGNode", "ContentNode")
-    addRows(root, m.movies)
-    list.content = root
-    if at > 0 then list.jumpToItem = at
 end sub

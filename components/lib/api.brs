@@ -32,6 +32,7 @@ function apiOperations() as object
         listItems: ["GET", "/items"]
         getItem: ["GET", "/items/{itemId}"]
         setAudience: ["PUT", "/items/{itemId}/audience"]
+        clearAudience: ["DELETE", "/items/{itemId}/audience"]
         listActiveOccasions: ["GET", "/profiles/{profileId}/occasions"]
         listGenres: ["GET", "/genres"]
         getItemCredits: ["GET", "/items/{itemId}/credits"]
@@ -60,6 +61,15 @@ function apiOperations() as object
         getMusicAlbum: ["GET", "/music/albums/{albumId}"]
         listMusicSongs: ["GET", "/music/songs"]
         listPlaylists: ["GET", "/profiles/{profileId}/playlists"]
+        createPlaylist: ["POST", "/profiles/{profileId}/playlists"]
+        getPlaylist: ["GET", "/profiles/{profileId}/playlists/{playlistId}"]
+        addPlaylistEntry: ["POST", "/profiles/{profileId}/playlists/{playlistId}/entries"]
+        getPlaylistProgress: ["GET", "/profiles/{profileId}/playlists/{playlistId}/progress"]
+        putPlaylistProgress: ["PUT", "/profiles/{profileId}/playlists/{playlistId}/progress"]
+        deletePlaylistProgress: ["DELETE", "/profiles/{profileId}/playlists/{playlistId}/progress"]
+        getCollectionProgress: ["GET", "/profiles/{profileId}/collections/{collectionId}/progress"]
+        putCollectionProgress: ["PUT", "/profiles/{profileId}/collections/{collectionId}/progress"]
+        deleteCollectionProgress: ["DELETE", "/profiles/{profileId}/collections/{collectionId}/progress"]
         listPlaylistEntries: ["GET", "/profiles/{profileId}/playlists/{playlistId}/entries"]
         listPlaylistPlayOrder: ["GET", "/profiles/{profileId}/playlists/{playlistId}/play-order"]
         listCollections: ["GET", "/collections"]
@@ -220,7 +230,7 @@ function apiNames() as object
         "videoId", "videoToolbox", "watchFiles", "watchTogetherId"
         "anchorDate", "daysAfter", "daysBefore", "firstDate", "keywordIds", "lastDate"
         "occasionId", "sampleRateHz", "actingProfileId", "apiMax", "apiMin", "apiVersion", "changedAt", "createdBy"
-        "fileModifiedAt", "modifiedBy", "ownPlaylistId", "schemaMax", "schemaMin", "appVersion", "minLength", "osVersion"
+        "fileModifiedAt", "modifiedBy", "ownPlaylistId", "collectionProgress", "playlistProgress", "schemaMax", "schemaMin", "appVersion", "minLength", "osVersion"
         "playDays", "publicUrl", "secondsLeft", "skipBackSeconds", "skipForwardSeconds", "homeRows", "timeZone"
         "deviceCookie", "showProgress", "watchState"
         "accountName", "apiKey", "apiKeyId", "fromHomeNetwork", "lastUsedAt", "passwordReset", "passwordSet"
@@ -265,7 +275,7 @@ end function
 ' plays the default edition, no positionMs resumes from the watch state.
 function apiPlaybackBody(a as object, snapshot as object) as object
     body = { profileId: a.profileId, itemId: a.itemId, snapshot: snapshot }
-    for each key in ["editionId", "positionMs", "audioTrackId", "playlistId"]
+    for each key in ["editionId", "positionMs", "audioTrackId", "playlistId", "index", "collectionId"]
         if a[key] <> invalid then body.AddReplace(key, a[key])
     end for
     return body

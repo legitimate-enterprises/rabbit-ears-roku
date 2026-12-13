@@ -111,6 +111,10 @@ function sectionsMenuKey(key as string) as boolean
         itemMenu(itemMenuVideo(x))
     else if s.kind = "albums"
         itemMenu(itemMenuAlbum(x))
+    else if s.kind = "artists"
+        itemMenu(itemMenuContainer(x, "artist"))
+    else if s.kind = "channels"
+        itemMenu(itemMenuContainer(x, "channel"))
     else if s.kind = "movies" or s.kind = "shows"
         itemMenu(itemMenuTitle(x, m.states, m.progress))
     end if

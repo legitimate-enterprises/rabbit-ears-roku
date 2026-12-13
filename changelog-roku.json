@@ -2,6 +2,13 @@
   {
     "date": "2026-12-12",
     "changes": [
+      "Details pages, tile menus and More menus follow one layout: Play or Resume, an icon-only Shuffle, Watched, Favorite and More in one row, and More's sections in one order, ending with For, which is now always open as Adults, Everyone, Kids and By rating.",
+      "A playlist of movies, TV or YouTube, and a collection, keep your place: Play becomes Resume with \"4 of 27 · title\" beside it, a row marks where you are, and More starts over, skips to the next or clears the progress.",
+      "Home's Continue watching shows \"4 of 27 in <name>\" above its buttons and plays on inside the playlist or collection; a container in Next up carries that line in place of its show, and the Up next card in the player continues the container.",
+      "YouTube has Playlists and Stations. A video or channel's More menu adds it to a playlist or station, and offers a new YouTube playlist.",
+      "A playlist and a collection have a Favorite star; a collection and a playlist of movies, TV or YouTube have Watched, which marks everything in them.",
+      "Every tile's options menu, on Home, in grids, in search and on person and occasion pages, has Play, Mark watched, Favorite, Go to, Add to and For; albums, artists, channels, playlists and collections have one too.",
+      "A song shows its star after its length, and its options menu has Favorite, Go to artist, Go to album, Add to playlist and Add to station.",
       "Preferences ends with Troubleshooting: this Roku's app, server, device, network and playback details, Send to server log, Clear cached data and Reset, which signs out and removes everything the app keeps here.",
       "An episode's and a YouTube video's More menu, a season's options menu and the options menu of an episode on its season page end with For, which names and sets the audience of their show or channel.",
       "Preferences, under Playback, has Audio language and Subtitle language: None, or a language in your library.",
