@@ -821,3 +821,11 @@ function libraryQueueNext(rows as object) as dynamic
     return { item: rows[0], title: rows[0].title, queue: rest, shuffle: true, positionMs: 0 }
 end function
 
+' The distinct libraries the items are in; a station or a playlist is in none.
+function libraryIdsOf(items as object) as object
+    ids = {}
+    for each i in items
+        if i.libraryId <> invalid then ids[i.libraryId.ToStr()] = true
+    end for
+    return ids.Keys()
+end function

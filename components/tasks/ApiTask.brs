@@ -12,7 +12,7 @@ sub work()
         refresh()
     catch e
         reportError(e.message, reportTrace(e))
-        if m.top.response.Count() = 0 then m.top.response = { ok: false, status: 200, data: invalid, code: "http", message: "The server's answer could not be read." }
+        if m.top.response = invalid or m.top.response.Count() = 0 then m.top.response = { ok: false, status: 200, data: invalid, code: "http", message: "The server's answer could not be read." }
     end try
 end sub
 
@@ -470,13 +470,9 @@ end function
 ' select; failing them leaves it out.
 function genresOf(items as object) as object
     genres = []
-    libraries = {}
-    for each i in items
-        libraries[i.libraryId.ToStr()] = i.libraryId
-    end for
     seen = {}
-    for each key in libraries
-        r = sendAll("listGenres", {}, { libraryId: libraries[key] })
+    for each libraryId in libraryIdsOf(items)
+        r = sendAll("listGenres", {}, { libraryId: libraryId })
         if r.ok
             for each g in r.data
                 if not seen.DoesExist(g.name)

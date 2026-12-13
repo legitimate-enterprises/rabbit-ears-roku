@@ -100,3 +100,14 @@ test("every sort menu has Reverse order, stored next to the sort", () => {
   assert.match(load, /q\.sort = "oldest"/);
   assert.match(load, /libraryReversed\(data\.items, a\.sort\)/);
 });
+
+// A task's response is invalid until it is first set, and an error raised in
+// the catch stops the app.
+test("a load that fails before it answers still answers as unreadable, and genres read libraries through libraryIdsOf", () => {
+  const task = readFileSync(join(root, "components/tasks/ApiTask.brs"), "utf8");
+  const work = /^sub work\(.*?^end sub/ms.exec(task)?.[0] ?? "";
+  assert.match(work, /if m\.top\.response = invalid or m\.top\.response\.Count\(\) = 0 then/);
+  const genres = /^function genresOf\(.*?^end function/ms.exec(task)?.[0] ?? "";
+  assert.match(genres, /for each libraryId in libraryIdsOf\(items\)/);
+  assert.doesNotMatch(genres, /\.libraryId/);
+});

@@ -857,3 +857,10 @@ sub testCrewMergesAPersonWithSeveralJobsAtTheirFirstCredit()
     assertEqual([merged[2].name, merged[2].job], ["Cy", ""], "a credit without a job shows none")
     assertEqual(libraryCrewPeople([]), [])
 end sub
+
+sub testLibrariesOfSkipItemsWithoutOne()
+    ids = libraryIdsOf([{ libraryId: "a" }, { id: "station" }, { libraryId: "b" }, { libraryId: "a" }])
+    ids.Sort()
+    assertEqual(ids, ["a", "b"])
+    assertEqual(libraryIdsOf([{ id: "station" }]), [])
+end sub
