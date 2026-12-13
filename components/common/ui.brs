@@ -263,16 +263,27 @@ function uiRound(parent as object, itemId as string, x as integer, y as integer,
     return g
 end function
 
-' Over a profile's disc of size at x, y: the server's copy of an adult's
-' Gravatar, faded in over the initial once loaded; nothing without one.
-sub uiAvatar(parent as object, p as object, x as integer, y as integer, size as integer)
-    if p.avatarUrl = invalid then return
-    mask = parent.CreateChild("MaskGroup")
-    mask.maskUri = "pkg:/images/disc.png"
-    mask.maskSize = [size, size]
-    mask.translation = [x, y]
-    uiArtPoster(mask, size, size, m.global.server + p.avatarUrl)
-end sub
+' A profile's picture, size across at x, y, wherever one is drawn: its
+' initial on its color, and the server's copy of its Gravatar faded in over
+' them once loaded.
+function uiAvatar(parent as object, p as object, x as integer, y as integer, size as integer) as object
+    a = formatAvatar(p, size)
+    g = parent.CreateChild("Group")
+    g.translation = [x, y]
+    uiImage(g, "disc.png", 0, 0, size, size, a.color)
+    letter = uiLabel(g, a.initial, a.letterSize, true, "text", 0, 0)
+    letter.width = size
+    letter.height = size
+    letter.horizAlign = "center"
+    letter.vertAlign = "center"
+    if a.url <> ""
+        mask = g.CreateChild("MaskGroup")
+        mask.maskUri = "pkg:/images/disc.png"
+        mask.maskSize = [size, size]
+        uiArtPoster(mask, size, size, uiServerArt(a.url))
+    end if
+    return g
+end function
 
 function uiPersonArtUrl(person as object) as string
     return uiServerArt(apiArtPath(person, "headshotUrl"))
@@ -302,13 +313,17 @@ sub uiWatchMark(parent as object, status as string, x as integer, y as integer, 
 end sub
 
 ' A pill that is no control, as In sync with Helga: tone is a uiColor
-' name, icon an image name or "dot". Its label is the third child.
-function uiChip(parent as object, text as string, tone as string, icon as string, h as integer, size as integer) as object
+' name, icon an image name or "dot"; a person, a profile, replaces the icon
+' with its picture. Its label is the third child.
+function uiChip(parent as object, text as string, tone as string, icon as string, h as integer, size as integer, person = invalid as dynamic) as object
     g = parent.CreateChild("Group")
     color = uiColor(tone)
     shape = uiShape(g, 14, 0, 0, 0, h, Left(color, 8) + "29")
     x = 30
-    if icon = "dot"
+    if person <> invalid
+        uiAvatar(g, person, 10, 10, h - 20)
+        x = h + 4
+    else if icon = "dot"
         uiImage(g, "disc.png", x, (h - 14) \ 2, 14, 14, color)
         x = x + 30
     else

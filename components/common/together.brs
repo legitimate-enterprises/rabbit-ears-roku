@@ -191,8 +191,9 @@ function togetherLobby(x as integer, y as integer, width as integer) as integer
     uiLabel(card, togetherHere(m.tg), 30, true, "ok", 76, 24)
     cx = 32
     cy = 88
-    for each name in togetherChips(m.tg, me)
-        chip = uiChip(card, name, "text", "dot", 56, 26)
+    chips = togetherChips(m.tg, me)
+    for i = 0 to chips.Count() - 1
+        chip = uiChip(card, chips[i], "text", "", 56, 26, togetherFace(m.tg.members[i], m.global.me.profiles))
         cw = Int(chip.boundingRect().width)
         if cx > 32 and cx + cw > width - 32
             cx = 32

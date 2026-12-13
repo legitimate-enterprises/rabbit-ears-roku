@@ -92,12 +92,6 @@ sub header(crumbs as object)
     uiClear(m.head)
     p = m.profile
     if crumbs.Count() = 1
-        uiImage(m.head, "disc.png", 96, 60, 88, 88, formatProfileColor(p.color))
-        initial = uiLabel(m.head, UCase(Left(p.name, 1)), 40, true, "text", 96, 60)
-        initial.width = 88
-        initial.height = 88
-        initial.horizAlign = "center"
-        initial.vertAlign = "center"
         uiAvatar(m.head, p, 96, 60, 88)
         uiLabel(m.head, "Preferences", 48, true, "text", 212, 62)
         uiLabel(m.head, p.name, 26, false, "dim", 212, 120)

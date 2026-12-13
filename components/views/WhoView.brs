@@ -41,19 +41,6 @@ function ready() as object
     return out
 end function
 
-function avatar(parent as object, p as object, x as integer, y as integer, size as integer) as object
-    g = parent.CreateChild("Group")
-    g.translation = [x, y]
-    uiImage(g, "disc.png", 0, 0, size, size, formatProfileColor(p.color))
-    letter = uiLabel(g, UCase(Left(p.name, 1)), Int(size * 0.42), true, "text", 0, 0)
-    letter.width = size
-    letter.height = size
-    letter.horizAlign = "center"
-    letter.vertAlign = "center"
-    uiAvatar(g, p, 0, 0, size)
-    return g
-end function
-
 ' With a profile in pinFor, the PIN pad over the profiles.
 sub draw()
     uiClear(m.top)
@@ -69,7 +56,7 @@ sub draw()
     row = []
     for each p in profiles
         id = "p" + p.id.ToStr()
-        tile = avatar(m.top, p, x, 446, 200)
+        tile = uiAvatar(m.top, p, x, 446, 200)
         tile.focusable = true
         if p.hasPin
             uiImage(tile, "disc.png", 148, 148, 56, 56, uiColor("ground"))
@@ -111,7 +98,7 @@ sub pad()
     dialog = m.top.CreateChild("Group")
     dialog.translation = [680, 150]
     uiShape(dialog, 28, 0, 0, 560, 780, uiColor("card"))
-    avatar(dialog, p, 220, 48, 120)
+    uiAvatar(dialog, p, 220, 48, 120)
     heading = uiLabel(dialog, "Enter " + p.name + "'s PIN", 40, true, "text", 0, 196)
     heading.width = 560
     heading.horizAlign = "center"

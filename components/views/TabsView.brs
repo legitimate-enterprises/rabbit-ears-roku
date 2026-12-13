@@ -86,12 +86,6 @@ sub drawBar()
     nameW = name.boundingRect().width
     name.translation = [1920 - 96 - nameW, 74]
     ax = 1920 - 96 - nameW - 14 - 52
-    uiImage(m.bar, "disc.png", ax, 62, 52, 52, formatProfileColor(profile.color))
-    initial = uiLabel(m.bar, UCase(Left(profile.name, 1)), 26, true, "text", ax, 62)
-    initial.width = 52
-    initial.height = 52
-    initial.horizAlign = "center"
-    initial.vertAlign = "center"
     uiAvatar(m.bar, profile, ax, 62, 52)
     m.tabNodes.Push(uiRing(m.bar, ax, 62, 1920 - 96 - ax, 52))
     ' Music draws its now-playing chip in the bar, left of the profile.

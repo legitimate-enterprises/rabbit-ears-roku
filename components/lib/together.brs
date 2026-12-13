@@ -102,6 +102,15 @@ function togetherChips(w as object, me as string) as object
     return names
 end function
 
+' The profile a lobby member is, from profiles, the household's; a member
+' from outside it is its name alone.
+function togetherFace(x as object, profiles as object) as object
+    for each p in profiles
+        if p.id = x.accountId then return p
+    end for
+    return { name: x.name }
+end function
+
 ' The leave dialog's line: Helga and Jason are still watching Dune.
 function togetherStill(w as object, me as string) as string
     others = togetherOthers(w, me)

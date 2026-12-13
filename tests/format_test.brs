@@ -353,3 +353,11 @@ sub testFormatLineResolutionBands()
     assertEqual(formatFormatLine(scope)[0].text, "1080p", "by width or height, as the Video line and the server")
     assertEqual(formatFormatLine(fileOf([{ kind: "video", width: 854, height: 480 }]))[0].text, "SD")
 end sub
+
+sub testAProfilesPictureIsItsGravatarElseItsInitialOnItsColorAtAnySize()
+    jo = { id: uid(1), kind: "adult", name: "jo", color: "#6B3A2E", avatarUrl: "/api/v2/profiles/1/avatar" }
+    assertEqual(formatAvatar(jo, 200), { color: "0x6B3A2EFF", initial: "J", letterSize: 84, url: "/api/v2/profiles/1/avatar" }, "the Gravatar over the initial")
+    kid = { id: uid(2), kind: "kid", name: "Theo", color: "#2E6B5B" }
+    assertEqual(formatAvatar(kid, 40), { color: "0x2E6B5BFF", initial: "T", letterSize: 16, url: "" }, "no Gravatar: the initial on the color alone")
+    assertEqual(formatAvatar({ name: "Wren" }, 52).color, "0x3C4170FF", "no color known: the first")
+end sub

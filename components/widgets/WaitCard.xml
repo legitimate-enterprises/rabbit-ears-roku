@@ -3,6 +3,7 @@
 <component name="WaitCard" extends="Group">
     <script type="text/brightscript" uri="WaitCard.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <interface>
         <field id="rows" type="array" onChange="draw" />

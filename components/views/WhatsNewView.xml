@@ -3,6 +3,7 @@
 <component name="WhatsNewView" extends="Group">
     <script type="text/brightscript" uri="WhatsNewView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/changelog.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <interface>

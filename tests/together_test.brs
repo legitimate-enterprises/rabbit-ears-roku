@@ -103,6 +103,13 @@ sub testTheLobbyCountsAndNamesWhoIsHere()
     assertEqual(togetherChips(together("waiting", [joan()]), uid(1)), ["You"])
 end sub
 
+sub testALobbyChipsPictureIsTheMembersProfile()
+    profiles = [{ id: uid(1), name: "Joan", color: "#2E6B5B", avatarUrl: "/api/v2/profiles/1/avatar" }, { id: uid(2), name: "Helga", color: "#6B3A2E" }]
+    assertEqual(togetherFace(joan(), profiles).avatarUrl, "/api/v2/profiles/1/avatar")
+    assertEqual(togetherFace(helga(), profiles).color, "#6B3A2E")
+    assertEqual(togetherFace(jason(), profiles), { name: "Jason" }, "outside the household: the member's name alone")
+end sub
+
 sub testLeavingNamesWhoIsStillWatching()
     assertEqual(togetherStill(together("joined", [helga(), joan()], true), uid(1)), "Helga is still watching Dune.")
     assertEqual(togetherStill(together("joined", [helga(), jason(), joan()], true), uid(1)), "Helga and Jason are still watching Dune.")

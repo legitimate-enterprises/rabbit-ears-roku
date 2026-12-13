@@ -339,6 +339,14 @@ function formatProfileColor(hex as dynamic) as string
     return "0x" + Mid(hex, 2) + "FF"
 end function
 
+' A profile's picture at size: its initial on its color, under its Gravatar
+' at url, a server-relative address, when it has one; url "" when not.
+function formatAvatar(p as object, size as integer) as object
+    url = ""
+    if p.avatarUrl <> invalid then url = p.avatarUrl
+    return { color: formatProfileColor(p.color), initial: UCase(Left(p.name, 1)), letterSize: Int(size * 0.42), url: url }
+end function
+
 ' A cast member's placeholder disc, one of the server's eight colors.
 function formatPersonColor(id as string) as string
     colors = ["0x3C4170FF", "0x2E6B5BFF", "0x6B3A2EFF", "0x5B4A8AFF", "0x8A5A2BFF", "0x2E5B8AFF", "0x6B2E5AFF", "0x4A6B2EFF"]
