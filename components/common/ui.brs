@@ -190,6 +190,8 @@ function uiArtPoster(parent as object, w as integer, h as integer, url as string
     p.opacity = 0
     p.observeFieldScoped("loadStatus", "onArtStatus")
     uiServerImage(p, url)
+    ' A texture already in memory may be ready at once, with no change to observe.
+    if p.loadStatus = "ready" then p.opacity = 1
     return p
 end function
 

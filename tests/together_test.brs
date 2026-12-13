@@ -113,6 +113,27 @@ sub testALobbyChipsPictureIsTheMembersProfile()
     assertEqual(togetherFace(jason(), profiles), { name: "Jason" }, "outside the household: the member's name alone")
 end sub
 
+sub testAMembersOwnColorAndPictureComeFirst()
+    profiles = [{ id: uid(2), name: "Helga", color: "#6B3A2E", avatarUrl: "/api/v2/profiles/2/avatar" }]
+    x = helga()
+    x.color = "#2E6B5B"
+    face = togetherFace(x, profiles)
+    assertEqual([face.name, face.color, face.avatarUrl], ["Helga", "#2E6B5B", invalid], "a server that states the color: no Gravatar is no Gravatar")
+    x.AddReplace("avatarUrl", "/api/v2/profiles/2/avatar?v=2")
+    assertEqual(togetherFace(x, profiles).avatarUrl, "/api/v2/profiles/2/avatar?v=2")
+    w = jason()
+    w.color = "#5B4A8A"
+    assertEqual(togetherFace(w, []).color, "#5B4A8A", "a friend outside the household")
+end sub
+
+sub testTheBannersPeopleAreEachPersonOnce()
+    helgaTv = helga()
+    helgaTv.deviceName = "TV"
+    people = togetherPeople(together("joined", [helga(), jason(), helgaTv]))
+    assertEqual([people.Count(), people[0].name, people[1].name], [2, "Helga", "Jason"])
+    assertEqual(people[0].deviceName, "iPhone", "the first device each joined on")
+end sub
+
 sub testLeavingNamesWhoIsStillWatching()
     assertEqual(togetherStill(together("joined", [helga(), joan()], true), uid(1)), "Helga is still watching Dune.")
     assertEqual(togetherStill(together("joined", [helga(), jason(), joan()], true), uid(1)), "Helga and Jason are still watching Dune.")

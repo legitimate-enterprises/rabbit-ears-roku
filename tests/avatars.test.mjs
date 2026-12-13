@@ -34,5 +34,6 @@ test("Who's watching, the PIN pad, the browse bar, Preferences, a menu row and t
   assert.match(read("components/views/PreferencesView.brs"), /uiAvatar\(m\.head, p, 96, 60, 88\)/);
   assert.match(read("components/widgets/OptionMenu.brs"), /uiAvatar\(row, o\.avatar, 14, 18, 40\)/);
   assert.match(read("components/common/ui.brs"), /function uiChip\([\s\S]*?if person <> invalid[\s\S]*?uiAvatar\(g, person,[\s\S]*?end function/);
+  assert.match(read("components/MainScene.brs"), /for each p in togetherPeople\(w\)[\s\S]*?uiAvatar\(m\.banner, togetherFace\(p, m\.global\.me\.profiles\)/);
   assert.match(read("components/common/together.brs"), /uiChip\(card, chips\[i\], "text", "", 56, 26, togetherFace\(m\.tg\.members\[i\], m\.global\.me\.profiles\)\)/);
 });

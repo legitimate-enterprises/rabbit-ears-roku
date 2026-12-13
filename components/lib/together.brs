@@ -28,16 +28,25 @@ end function
 ' whatever devices they are on.
 function togetherBanner(w as object) as string
     names = []
-    seen = {}
-    for each x in w.members
-        if not seen.DoesExist(x.accountId)
-            seen.AddReplace(x.accountId, true)
-            names.Push(x.name)
-        end if
+    for each x in togetherPeople(w)
+        names.Push(x.name)
     end for
     verb = " are"
     if names.Count() = 1 then verb = " is"
     return togetherList(names) + verb + " in a Watch Together for " + w.title + "."
+end function
+
+' Each person in it once, as the member they first joined as.
+function togetherPeople(w as object) as object
+    out = []
+    seen = {}
+    for each x in w.members
+        if not seen.DoesExist(x.accountId)
+            seen.AddReplace(x.accountId, true)
+            out.Push(x)
+        end if
+    end for
+    return out
 end function
 
 ' Where Join goes: the title's details.
@@ -107,9 +116,11 @@ function togetherChips(w as object, me as string) as object
     return names
 end function
 
-' The profile a lobby member is, from profiles, the household's; a member
-' from outside it is its name alone.
+' A member's picture as uiAvatar takes it: the member itself, with the
+' color and Gravatar the server states for it; from a server that states
+' none, the profile it is in profiles, the household's, else its name alone.
 function togetherFace(x as object, profiles as object) as object
+    if x.color <> invalid then return x
     for each p in profiles
         if p.id = x.accountId then return p
     end for

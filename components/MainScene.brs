@@ -323,7 +323,13 @@ sub bannerDraw()
     m.dismiss.translation = [right, 28]
     right = right - 24 - Int(m.join.boundingRect().width)
     m.join.translation = [right, 28]
-    l = uiLabel(m.banner, togetherBanner(w), 30, false, "text", 96, 0, right - 96 - 48)
+    x = 96
+    for each p in togetherPeople(w)
+        uiAvatar(m.banner, togetherFace(p, m.global.me.profiles), x, 28, 64)
+        x = x + 76
+    end for
+    x = x + 12
+    l = uiLabel(m.banner, togetherBanner(w), 30, false, "text", x, 0, right - x - 48)
     l.height = 120
     l.vertAlign = "center"
     l.maxLines = 2
