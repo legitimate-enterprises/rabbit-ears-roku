@@ -80,6 +80,7 @@ sub testTheBannerNamesTheOpenerOnlyWhileTheyAreInIt()
     assertEqual(togetherBanner(together("joined", [jason(), helga()])), "Jason and Helga are in a Watch Together for Dune.", "no opener named")
     helgaTv = helga()
     helgaTv.deviceName = "TV"
+    assertEqual(togetherBanner(byHelga(together("joined", [jason(), helga(), helgaTv, wren()]))), "Helga started a Watch Together for Dune. Jason and Wren joined.", "the opener on two devices joined none")
     assertEqual(togetherBanner(together("joined", [jason(), helga(), helgaTv])), "Jason and Helga are in a Watch Together for Dune.", "a name once")
 end sub
 

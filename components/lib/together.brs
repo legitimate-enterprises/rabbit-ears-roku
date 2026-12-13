@@ -26,7 +26,8 @@ end function
 
 ' Helga started a Watch Together for Dune. Jason and Wren joined., while
 ' Helga, its opener, is in it; else Jason and Wren are in a Watch Together
-' for Dune. Each name once, for a profile on several devices.
+' for Dune. Each name once, for a profile on several devices; the opener's
+' other devices joined nothing.
 function togetherBanner(w as object) as string
     opener = invalid
     for each x in w.members
@@ -35,7 +36,7 @@ function togetherBanner(w as object) as string
     rest = []
     seen = {}
     for each x in w.members
-        if not (opener <> invalid and x.accountId = opener.accountId and x.deviceName = opener.deviceName) and not seen.DoesExist(x.name)
+        if not (opener <> invalid and x.accountId = opener.accountId) and not seen.DoesExist(x.name)
             seen.AddReplace(x.name, true)
             rest.Push(x.name)
         end if
