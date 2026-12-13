@@ -38,6 +38,7 @@ ECP="http://$ROKU_HOST:8060"
 API="${SCREENSHOTS_SERVER%/}/api/v2"
 OUT=screenshots/tv
 SPRITE_MS=168000
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/rabbit-ears-roku/screenshots"
 work="$(mktemp -d)"
 chmod 700 "$work"
 
@@ -63,13 +64,25 @@ api() {
     curl "${args[@]}" "$API$path"
 }
 
-# sign_in <who> <email> <password>
+# sign_in <who> <email> <password>: reuses the token a run before kept for
+# this server and email while the server still takes it, since signing out
+# revokes a token but leaves its device on the server.
 sign_in() {
+    local kept
+    kept="$STATE/$(printf '%s %s' "$API" "$2" | shasum | cut -c 1-16).json"
+    if [ -f "$kept" ]; then
+        printf 'Authorization: Bearer %s\n' "$(jq -r .token "$kept")" > "$work/$1.auth"
+        if api "$1" GET /me > "$work/me.json" 2>/dev/null; then
+            jq --slurpfile me "$work/me.json" '.me = $me[0]' "$kept" > "$work/$1.json"
+            return
+        fi
+    fi
     jq -n --arg e "$2" --arg p "$3" '{email: $e, password: $p, deviceName: "Screenshots", platform: "web"}' > "$work/body"
     curl --silent --show-error --fail-with-body --max-time 60 -H 'Content-Type: application/json' \
         --data-binary "@$work/body" "$API/auth/sign-in" > "$work/$1.json" || die "$1 cannot sign in to $API"
     rm -f "$work/body"
     printf 'Authorization: Bearer %s\n' "$(jq -r .token "$work/$1.json")" > "$work/$1.auth"
+    (umask 077 && mkdir -p "$STATE" && cp "$work/$1.json" "$kept")
 }
 
 opened=""
@@ -77,9 +90,6 @@ cleanup() {
     set +e
     [ -z "$opened" ] || api theo DELETE "/watch-together/$opened?scope=everyone" >/dev/null 2>&1
     [ -z "${maya_profile:-}" ] || set_sprite >/dev/null 2>&1
-    for who in maya theo; do
-        [ -f "$work/$who.auth" ] && api "$who" POST /auth/sign-out >/dev/null 2>&1
-    done
     rm -rf "$work"
 }
 trap cleanup EXIT
@@ -311,9 +321,12 @@ wait_for 30 "Who's watching?" Maya Theo Ivy Leo
 shot 05-whos-watching -- "Who's watching?" Maya Theo Ivy Leo "This TV is in Maya's household."
 
 set_sprite
+# The occasion row's headline rotates; Home shows the one the API gives.
+occasion="$(api maya GET "/profiles/$maya_profile/home?date=$(date +%F)" | jq -r '[.rows[] | select(.kind == "occasion") | .occasion.headline // .occasion.name][0] // empty')"
+[ -n "$occasion" ] || die "Maya's Home has no occasion row"
 choose_maya
-focus_until Down 8 "${FOCUSED}[self::RowListItem]/Label[@text='Merry Movies']"
-shot 01-home -- "Continue watching" "Sprite Fright" "8m left" "Merry Movies"
+focus_until Down 8 "${FOCUSED}[self::RowListItem]/Label[@text=\"$occasion\"]"
+shot 01-home -- "Continue watching" "Sprite Fright" "8m left" "$occasion"
 
 open_details
 # The header and the Video line name one resolution.
