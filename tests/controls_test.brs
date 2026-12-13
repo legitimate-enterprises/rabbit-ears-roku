@@ -15,7 +15,8 @@ function ruled(rows as object) as object
 end function
 
 function episode(id as integer, season as integer, number as integer, title as string) as object
-    return { id: id, kind: "episode", seasonNumber: season, episodeNumber: number, parsedTitle: title }
+    ' The server parses an episode's title as its code; its name is metadata's.
+    return { id: id, kind: "episode", seasonNumber: season, episodeNumber: number, parsedTitle: "S0" + season.ToStr() + "E0" + number.ToStr(), metadata: { title: title } }
 end function
 
 sub testThePlayLabelIsOnlyPlayOrResume()
@@ -25,6 +26,7 @@ end sub
 
 sub testSpansNameWhatPlaysInOneLine()
     assertEqual(controlsEpisodeSpan(episode(1, 4, 7, "The Seventh")), "S4 E7 · The Seventh")
+    assertEqual(controlsEpisodeSpan(episode(1, 1, 5, "")), "S1 E5", "an episode without a title is its code alone")
     assertEqual(controlsProgressSpan(3, 27, "Captain Marvel"), "4 of 27 · Captain Marvel", "the index counts from 0")
     assertEqual(controlsContainerLine(3, 27, "MCU Chronological"), "4 of 27 in MCU Chronological")
 end sub
@@ -159,7 +161,8 @@ sub testAContainerTileMarksAllAndAMusicOneHasNoWatched()
     rows = controlsMenu({ kind: "show", top: true, resuming: true, unwatched: 6, favorite: false })
     assertEqual(labels(rows), ["Resume", "Mark all watched", "Add to Favorites"])
     rows = controlsMenu({ kind: "album", top: true, shuffle: true, favorite: false, artist: {}, addable: true })
-    assertEqual(labels(rows), ["Play", "Shuffle", "Add to Favorites", "Go to artist", "Add to playlist", "Add to station"])
+    assertEqual(labels(rows), ["Play", "", "Add to Favorites", "Go to artist", "Add to playlist", "Add to station"])
+    assertEqual([rows[1].id, rows[1].icon], ["shuffle", "shuffle.png"], "Shuffle is an icon, never a label")
 end sub
 
 sub testAContainerTileThatHasNothingToPlayLeadsWithMarkAndFavorite()

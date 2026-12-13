@@ -96,9 +96,26 @@ function musicRepeatAfter(repeat as string) as string
     return { off: "all", all: "one", one: "off" }[repeat]
 end function
 
-function musicRepeatLabel(repeat as string) as string
-    if repeat = "one" then return "Repeat one"
-    return "Repeat"
+function musicRepeatIcon(repeat as string) as string
+    if repeat = "one" then return "repeat-one"
+    return "repeat"
+end function
+
+' The lines under Now playing's seek bar, for the control focused: left and
+' right change track only on the bar; * swaps the art and the file details
+' (details, whether they show; hasDetails, whether the song has any), or on
+' an Up next row removes it.
+function musicHints(current as string, details as boolean, hasDetails as boolean) as object
+    lines = []
+    if current = "seek" then lines.Push("Press left or right to change track")
+    if Left(current, 1) = "u"
+        lines.Push("* removes the song from Up next.")
+    else if hasDetails and details
+        lines.Push("* shows the album art.")
+    else if hasDetails
+        lines.Push("* shows the file details.")
+    end if
+    return lines
 end function
 
 ' What follows a song that would not play, from the failed reply r and the

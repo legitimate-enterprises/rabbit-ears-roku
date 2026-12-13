@@ -639,7 +639,7 @@ function loadPlay(a as object) as object
             show = send("getItem", { itemId: season.data.parentId })
             if show.ok then p.title = itemTitle(show.data)
         end if
-        p.subtitle = formatEpisodeCode(item) + " · " + itemTitle(item)
+        p.subtitle = formatEpisodeLine(item)
         siblings = sendAll("listItems", {}, { parentId: item.parentId })
         nextUp = invalid
         if siblings.ok then nextUp = libraryEpisodeAfter(siblings.data, item.id)

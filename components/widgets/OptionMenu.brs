@@ -56,6 +56,8 @@ sub draw()
                 row.GetChild(0).blendColor = "0xFFFFFF14"
                 uiImage(row, "check.png", 18 + indent, 25, 26, 26, uiColor("accent"))
             end if
+            ' A row's icon stands in its label's place.
+            if o.icon <> invalid then uiImage(row, o.icon, 62 + indent, 25, 26, 26, uiColor("text"))
             if o.box = true then uiImage(row, "box-on.png", 14, 20, 36, 36, uiColor("accent"))
             if o.box = false then uiImage(row, "box.png", 14, 20, 36, 36, uiColor("dim"))
             if o.avatar <> invalid

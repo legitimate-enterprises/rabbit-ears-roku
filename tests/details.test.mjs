@@ -108,3 +108,26 @@ test("a channel's controls are Play, Shuffle, Watched, Favorite, then More; Favo
 test("no More menu offers Audio; it is a row of the facts, for a file of several tracks", () => {
   for (const file of ["components/common/together.brs", "components/common/menu.brs", "components/lib/favorite.brs"]) assert.doesNotMatch(read(file), /label: "Audio"/, file);
 });
+
+// A redraw clears the page and the menu with it; the page must not wait on
+// a menu that is gone, or every key, Back too, goes to it.
+test("a More menu a redraw removed no longer takes the keys", () => {
+  assert.match(body(read("components/common/menu.brs"), "itemMenuKey"), /m\.menuNode <> invalid and m\.menuNode\.getParent\(\) = invalid then m\.menuNode = invalid\s+if m\.menuNode = invalid then return false/);
+});
+
+test("a More or tile menu opens on its first row, not the For row in force", () => {
+  assert.match(body(read("components/common/menu.brs"), "itemMenuShow"), /m\.menuNode\.start = 0[\s\S]*m\.menuNode\.options = options/);
+});
+
+test("shuffle, repeat and stop are icon-only on Now playing", () => {
+  const view = read("components/views/NowPlayingView.brs");
+  for (const id of ["shuffle", "repeat", "stop"]) {
+    const calls = [...view.matchAll(new RegExp(`uiButton\\(m\\.top, "${id}", ([^,]+),`, "g"))].map((m) => m[1]);
+    assert.ok(calls.length > 0, id);
+    for (const text of calls) assert.equal(text, '""', id);
+  }
+});
+
+test("Home darkens the top of its hero art under the tab bar", () => {
+  assert.match(body(read("components/views/HomeView.brs"), "onHome"), /uiArtPoster\(m\.top, 1920, 600[\s\S]*?scrim = uiImage\(m\.top, "fade\.png", 0, 0, 1920, \d+\)[\s\S]*?scrim\.rotation = 3\.14/);
+});

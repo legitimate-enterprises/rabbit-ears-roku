@@ -647,7 +647,7 @@ function drawFirst(n as integer) as integer
 end function
 
 function episode(id as integer, season as integer, number as integer) as object
-    return { id: id, kind: "episode", parsedTitle: "Ep" + id.ToStr(), seasonNumber: season, episodeNumber: number }
+    return { id: id, kind: "episode", parsedTitle: "S0" + season.ToStr() + "E0" + number.ToStr(), metadata: { title: "Ep" + id.ToStr() }, seasonNumber: season, episodeNumber: number }
 end function
 
 sub testShuffleIsOneFlatOrderAcrossSeasonsWithSpecials()

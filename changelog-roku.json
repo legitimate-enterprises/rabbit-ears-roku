@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-13",
+    "changes": [
+      "More menus open on their first row.",
+      "A Watch together change no longer freezes an open More menu.",
+      "Now playing fits long titles and shows hints only where they apply.",
+      "Shuffle, repeat and stop are icons only.",
+      "An episode without a title shows its number once.",
+      "Home's tabs read clearly over artwork.",
+      "Details shows one resolution for a wide picture, and Unknown for an unknown audio language."
+    ]
+  },
+  {
     "date": "2026-12-12",
     "changes": [
       "Details pages, tile menus and More menus share one layout, ending with For.",

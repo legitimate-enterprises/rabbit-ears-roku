@@ -44,10 +44,12 @@ function formatMbps(bps as dynamic) as string
     return text + " Mb/s"
 end function
 
+' The server's quality bands, by width or height, so a wide picture keeps
+' its class however short it is.
 function formatResolution(width as integer, height as integer) as string
     if width >= 3200 or height >= 2000 then return "4K"
-    if height >= 1000 or width >= 1800 then return "1080p"
-    if height >= 700 then return "720p"
+    if height >= 1000 or width >= 1600 then return "1080p"
+    if height >= 700 or width >= 1200 then return "720p"
     if height >= 460 then return "480p"
     return height.ToStr() + "p"
 end function
@@ -63,6 +65,14 @@ function formatEpisodeCode(item as object) as string
     if item.seasonNumber <> invalid then s = item.seasonNumber
     if item.episodeNumber <> invalid then e = item.episodeNumber
     return "S" + s.ToStr() + " E" + e.ToStr()
+end function
+
+' S4 E7 · Title, or S4 E7 alone for an episode without a title: its
+' parsedTitle is only its code.
+function formatEpisodeLine(item as object) as string
+    code = formatEpisodeCode(item)
+    if item.metadata = invalid or item.metadata.title = invalid or item.metadata.title = "" then return code
+    return code + " · " + item.metadata.title
 end function
 
 function formatYear(item as object) as string
@@ -401,11 +411,11 @@ function formatDetailLine(item as object, genres as string, seasons as dynamic, 
     return formatParts([runtime, genres])
 end function
 
-function formatPlayResolution(height as dynamic) as string
+function formatPlayResolution(width as dynamic, height as dynamic) as string
     if height = invalid then return ""
-    if height >= 2000 then return "4K"
-    if height >= 1000 then return "1080p"
-    if height >= 700 then return "720p"
+    if width = invalid then width = 0
+    name = formatResolution(width, height)
+    if name = "4K" or name = "1080p" or name = "720p" then return name
     return "SD"
 end function
 
@@ -423,8 +433,7 @@ function formatPlayAudio(file as object) as string
         end if
     end for
     if chosen = invalid then return ""
-    language = ""
-    if chosen.language <> invalid and LCase(chosen.language) <> "und" and chosen.language <> "" then language = formatLanguage(chosen.language)
+    language = formatLanguage(chosen.language)
     layout = ""
     if chosen.channelLayout <> invalid
         layout = chosen.channelLayout
@@ -447,7 +456,7 @@ function formatFormatLine(file as dynamic) as object
     if file = invalid then return out
     for each t in file.tracks
         if t.kind = "video"
-            out.Push({ icon: "screen", text: formatPlayResolution(t.height) })
+            out.Push({ icon: "screen", text: formatPlayResolution(t.width, t.height) })
             if t.hdrFormat <> invalid then out.Push({ icon: "sun", text: formatHdr(t.hdrFormat) })
             exit for
         end if

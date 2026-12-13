@@ -134,6 +134,10 @@ sub onHome(event as object)
         end if
         uiArtPoster(m.top, 1920, 600, uiArtUrl(artItem, artKind))
         uiImage(m.top, "fade.png", 0, 0, 1920, 600)
+        ' The fade turned over darkens the art's top, so the tab bar reads on it.
+        scrim = uiImage(m.top, "fade.png", 0, 0, 1920, 260)
+        scrim.scaleRotateCenter = [960, 130]
+        scrim.rotation = 3.14159265
         uiLabel(m.top, "Continue watching", 24, true, "accent", 96, 190)
         uiLabel(m.top, title, 76, true, "text", 96, 220, 1500)
         uiLabel(m.top, libraryProgressLine(hero), 30, false, "sub", 96, 318)

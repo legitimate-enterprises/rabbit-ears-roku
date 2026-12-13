@@ -114,18 +114,17 @@ sub draw()
     end if
     ' Title, artist and album sit at fixed heights, the title's two lines
     ' reserved, so the controls below never move between songs.
-    title = uiLabel(m.top, song.title, 64, true, "text", x, 395, 480)
-    title.maxLines = 2
+    fitTitle(uiLabel(m.top, song.title, 64, true, "text", x, 395, 540))
     oneLine(song.artistName, 36, true, x, 563)
     oneLine(song.albumTitle, 32, false, x, 613)
     if now.station <> invalid
-        m.controls.stop = uiButton(m.top, "stop", "Stop", "s", x, 683, true, "stop")
+        m.controls.stop = uiButton(m.top, "stop", "", "s", x, 683, true, "stop")
     else
-        m.controls.shuffle = uiButton(m.top, "shuffle", "Shuffle", uiPick(now.shuffle, "p", "s"), 0, 0, true, "shuffle")
-        m.controls.repeat = uiButton(m.top, "repeat", musicRepeatLabel(now.repeat), uiPick(now.repeat <> "off", "p", "s"), 0, 0, true, "repeat")
+        m.controls.shuffle = uiButton(m.top, "shuffle", "", uiPick(now.shuffle, "p", "s"), 0, 0, true, "shuffle")
+        m.controls.repeat = uiButton(m.top, "repeat", "", uiPick(now.repeat <> "off", "p", "s"), 0, 0, true, musicRepeatIcon(now.repeat))
         askFavorite(song)
         favoriteControl(m.top, true)
-        m.controls.stop = uiButton(m.top, "stop", "Stop", "s", 0, 0, true, "stop")
+        m.controls.stop = uiButton(m.top, "stop", "", "s", 0, 0, true, "stop")
         uiRow([m.controls.shuffle, m.controls.repeat, m.controls.favorite, m.controls.stop], x, 683, 20)
     end if
     m.clock = uiLabel(m.top, "", 30, false, "text", 96, 764)
@@ -146,12 +145,27 @@ sub draw()
         m.controls.seek = m.knob
         m.rings.seek = uiImage(m.knob, "disc-ring.png", -24, -20, 48, 48, uiColor("accent"))
         m.rings.seek.visible = false
-        uiLabel(m.top, "Press left or right to change track", 26, false, "sub", 96, 824)
     end if
-    m.hint = uiLabel(m.top, "", 26, false, "sub", 96, 864)
+    hintY = 824
+    if now.station <> invalid then hintY = 864
+    m.hint = uiLabel(m.top, "", 26, false, "sub", 96, hintY, 1012)
     upNext(now.upNext, now.station <> invalid)
     tick()
     refocus(focused)
+end sub
+
+' The title spans to Up next in two lines, a size smaller at a time until
+' it fits them, and is cut short only at the smallest.
+sub fitTitle(title as object)
+    for each size in [64, 56, 48]
+        title.font = uiFont(size, true)
+        title.wrap = false
+        line = title.boundingRect().height
+        title.wrap = true
+        title.maxLines = 0
+        if title.boundingRect().height < line * 2.5 then exit for
+    end for
+    title.maxLines = 2
 end sub
 
 ' One line, cut with an ellipsis rather than wrapped, so what follows
@@ -206,15 +220,10 @@ sub focus(id as string)
     hint()
 end sub
 
-' The line under the seek bar says what * does on the control focused.
+' The lines under the seek bar say what the keys do on the control focused.
 sub hint()
     if m.hint = invalid then return
-    m.hint.text = ""
-    if Left(m.current, 1) = "u"
-        m.hint.text = "* removes the song from Up next."
-    else if m.groups.Count() > 0
-        m.hint.text = uiPick(m.details, "* shows the album art.", "* shows the file details.")
-    end if
+    m.hint.text = musicHints(m.current, m.details, m.groups.Count() > 0).Join(Chr(10))
 end sub
 
 ' A station with nothing playing: its own image, else the brand mark, in
@@ -232,7 +241,7 @@ sub offAir(now as object)
     title.maxLines = 2
     y = 395 + Int(title.boundingRect().height) + 12
     if now.lines.Count() > 0 then uiLabel(m.top, now.lines[0], 36, false, "sub", x, y)
-    m.controls.stop = uiButton(m.top, "stop", "Stop", "s", x, y + 122, true, "stop")
+    m.controls.stop = uiButton(m.top, "stop", "", "s", x, y + 122, true, "stop")
 end sub
 
 ' A queue's rows, with Clear while it has any, are m.list, top to bottom;

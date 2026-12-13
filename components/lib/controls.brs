@@ -9,7 +9,7 @@ end function
 
 ' S4 E7 · Episode title
 function controlsEpisodeSpan(episode as object) as string
-    return formatEpisodeCode(episode) + " · " + itemTitle(episode)
+    return formatEpisodeLine(episode)
 end function
 
 ' 4 of 27 · Captain Marvel, for a row at index, counted from 0.
@@ -157,7 +157,8 @@ end function
 function controlsTop(t as object) as object
     rows = []
     if t.noPlay <> true then rows.Push({ id: "play", label: controlsPlayLabel(t.resuming = true) })
-    if t.shuffle = true then rows.Push({ id: "shuffle", label: "Shuffle" })
+    ' Shuffle, repeat and stop never have text labels.
+    if t.shuffle = true then rows.Push({ id: "shuffle", label: "", icon: "shuffle.png" })
     if t.unwatched <> invalid
         all = ""
         if t.kind = "show" or t.kind = "season" or t.kind = "collection" or t.kind = "playlist" or t.kind = "channel" then all = "all "

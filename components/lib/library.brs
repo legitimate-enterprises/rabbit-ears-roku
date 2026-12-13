@@ -30,7 +30,7 @@ function libraryProgressLine(e as object) as string
     end if
     left = formatLeft(runtime, e.state.positionMs)
     if e.item.kind <> "episode" then return left
-    line = formatEpisodeCode(e.item) + " · " + itemTitle(e.item)
+    line = formatEpisodeLine(e.item)
     if left <> "" then line = line + " · " + left
     return line
 end function
@@ -792,7 +792,7 @@ function libraryShuffle(items as object, series as dynamic, random as function) 
     for each item in items
         if item.unavailable = invalid or not item.unavailable
             title = itemTitle(item)
-            if series <> invalid then title = itemTitle(series) + " · " + formatEpisodeCode(item) + " · " + title
+            if series <> invalid then title = itemTitle(series) + " · " + formatEpisodeLine(item)
             rows.Push({ id: item.id, title: title })
         end if
     end for

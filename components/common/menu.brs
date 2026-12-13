@@ -69,6 +69,7 @@ sub itemMenuShow()
     m.menuNode = m.top.CreateChild("OptionMenu")
     m.menuNode.heading = title
     m.menuNode.maxHeight = 880
+    m.menuNode.start = 0
     m.menuNode.options = options
     ' A details page may have risen; the menu stays where the screen shows it.
     m.menuNode.translation = [(1920 - 660) \ 2, 100 - m.top.translation[1]]
@@ -78,7 +79,9 @@ sub itemMenuShow()
 end sub
 
 ' The options key closes the menu it opened; true while the menu has the key.
+' A redraw that cleared the view took the menu with it.
 function itemMenuKey(key as string) as boolean
+    if m.menuNode <> invalid and m.menuNode.getParent() = invalid then m.menuNode = invalid
     if m.menuNode = invalid then return false
     if key = "options" then itemMenuClose()
     return true

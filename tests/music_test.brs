@@ -84,7 +84,16 @@ end sub
 
 sub testRepeatCyclesOffAllOne()
     assertEqual([musicRepeatAfter("off"), musicRepeatAfter("all"), musicRepeatAfter("one")], ["all", "one", "off"])
-    assertEqual([musicRepeatLabel("off"), musicRepeatLabel("all"), musicRepeatLabel("one")], ["Repeat", "Repeat", "Repeat one"])
+    assertEqual([musicRepeatIcon("off"), musicRepeatIcon("all"), musicRepeatIcon("one")], ["repeat", "repeat", "repeat-one"])
+end sub
+
+sub testNowPlayingHintsSayWhatTheFocusedControlDoes()
+    assertEqual(musicHints("seek", false, true), ["Press left or right to change track", "* shows the file details."])
+    assertEqual(musicHints("seek", true, true), ["Press left or right to change track", "* shows the album art."])
+    assertEqual(musicHints("shuffle", false, true), ["* shows the file details."], "left and right move between the buttons")
+    assertEqual(musicHints("stop", false, false), [], "no file details to show")
+    assertEqual(musicHints("u2", false, true), ["* removes the song from Up next."])
+    assertEqual(musicHints("clear", false, true), ["* shows the file details."])
 end sub
 
 sub testShuffleKeepsTheCurrentSongFirst()

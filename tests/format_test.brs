@@ -43,6 +43,9 @@ sub testResolutionLabel()
     assertEqual(formatResolution(1280, 720), "720p")
     assertEqual(formatResolution(854, 480), "480p")
     assertEqual(formatResolution(640, 360), "360p")
+    assertEqual(formatResolution(1920, 804), "1080p", "a scope picture is as wide as 1080p")
+    assertEqual(formatResolution(1600, 668), "1080p", "the server's bands: 1080p from 1600 wide")
+    assertEqual(formatResolution(1200, 500), "720p", "720p from 1200 wide")
 end sub
 
 sub testItemTitleAndEpisodeCode()
@@ -50,6 +53,9 @@ sub testItemTitleAndEpisodeCode()
     assertEqual(itemTitle(e), "Woe's Hollow")
     assertEqual(itemTitle({ parsedTitle: "Flow" }), "Flow")
     assertEqual(formatEpisodeCode(e), "S2 E4")
+    assertEqual(formatEpisodeLine(e), "S2 E4 · Woe's Hollow")
+    assertEqual(formatEpisodeLine({ kind: "episode", parsedTitle: "S01E05", seasonNumber: 1, episodeNumber: 5 }), "S1 E5", "the parsed title is only the code")
+    assertEqual(formatEpisodeLine({ kind: "episode", parsedTitle: "S01E05", seasonNumber: 1, episodeNumber: 5, metadata: { title: "" } }), "S1 E5")
 end sub
 
 sub testYear()
@@ -335,10 +341,15 @@ sub testFormatLineDropsMissingParts()
     assertEqual(formatFormatLine(fileOf([{ kind: "video", height: 720 }])), [{ icon: "screen", text: "720p" }])
     audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: false, language: "jpn", channels: 2 }]))
     assertEqual(audio, [{ icon: "speaker", text: "Japanese · Stereo" }], "first audio when none is default; layout from the channel count")
+    audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: true, language: "und", channelLayout: "stereo" }]))
+    assertEqual(audio, [{ icon: "speaker", text: "Unknown · stereo" }], "an undetermined language reads Unknown, as on the Audio line")
 end sub
 
 sub testFormatLineResolutionBands()
     for each c in [[2160, "4K"], [2000, "4K"], [1999, "1080p"], [1080, "1080p"], [1000, "1080p"], [999, "720p"], [700, "720p"], [699, "SD"], [480, "SD"]]
         assertEqual(formatFormatLine(fileOf([{ kind: "video", height: c[0] }]))[0].text, c[1], c[0].ToStr())
     end for
+    scope = fileOf([{ kind: "video", width: 1920, height: 804 }])
+    assertEqual(formatFormatLine(scope)[0].text, "1080p", "by width or height, as the Video line and the server")
+    assertEqual(formatFormatLine(fileOf([{ kind: "video", width: 854, height: 480 }]))[0].text, "SD")
 end sub
