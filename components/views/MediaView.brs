@@ -270,6 +270,8 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if listingMenuKey(key) then return true
+    ' A tile without a menu, a station's, still takes the options key.
+    if key = "options" and m.current = "grid" and m.grid <> invalid and m.items.Count() > 0 then return true
     if barKey(key) then return true
     if key = "OK" and m.current = "chip"
         openNowPlaying()
