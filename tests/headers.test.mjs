@@ -9,7 +9,7 @@ const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (
 const client = 'CreateObject("roAppInfo"), CreateObject("roDeviceInfo")';
 
 test("every API call and every artwork download carries them", () => {
-  for (const [file, name] of [["../components/tasks/ApiTask.brs", "transfer"], ["../components/tasks/ArtTask.brs", "artFetch"]]) {
+  for (const [file, name] of [["../components/tasks/transport.brs", "transfer"], ["../components/tasks/ArtTask.brs", "artFetch"]]) {
     const sub = body(read(file), name);
     assert.ok(sub.includes(`trustHeaders(${client}, m.global.token, m.global.trust)`), file);
     assert.ok(sub.includes("AddHeader("), file);

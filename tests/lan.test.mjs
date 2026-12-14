@@ -10,7 +10,7 @@ const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (
 const brs = (dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith(".brs")).map((f) => [dir + f, read(dir + f)]);
 
 test("every token-carrying transfer is set up and headed for the server's mode", () => {
-  for (const [file, name] of [["../components/tasks/ApiTask.brs", "transfer"], ["../components/tasks/ArtTask.brs", "artFetch"]]) {
+  for (const [file, name] of [["../components/tasks/transport.brs", "transfer"], ["../components/tasks/ArtTask.brs", "artFetch"]]) {
     const sub = body(read(file), name);
     assert.ok(sub.includes("trustSetup(xfer, m.global.trust)"), file);
     assert.ok(sub.includes("m.global.token, m.global.trust)"), file);
@@ -20,7 +20,7 @@ test("every token-carrying transfer is set up and headed for the server's mode",
 });
 
 test("a lost server is looked for before the request answers, and asked again only where it was found", () => {
-  const deliver = body(read("../components/tasks/ApiTask.brs"), "deliver");
+  const deliver = body(read("../components/tasks/transport.brs"), "deliver");
   const lost = deliver.search(/if trustRediscovers\(lost, m\.global\.serverCert, m\.global\.token\) and rediscover\(since\) then reply = attempt\(req\)/);
   assert.ok(lost > 0, "rediscovery on a trigger");
   assert.ok(lost < deliver.search(/return reply/), "before the answer, so before the queue says offline");
