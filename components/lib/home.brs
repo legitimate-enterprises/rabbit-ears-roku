@@ -11,6 +11,30 @@ function homeDue(server as string, home as object, nowSeconds as integer) as boo
     return home.at = 0 or nowSeconds - home.at >= 600
 end function
 
+' The check a startLocalCheck reply r starts, its addresses only those that
+' are text; invalid for a reply that is not a check.
+function homeCheckOf(r as object) as dynamic
+    if not r.ok or Type(r.data) <> "roAssociativeArray" then return invalid
+    d = r.data
+    if not homeIsText(d.id) or not homeIsText(d.key) or Type(d.addresses) <> "roArray" then return invalid
+    addresses = []
+    for each a in d.addresses
+        if homeIsText(a) then addresses.Push(a)
+    end for
+    d.addresses = addresses
+    return d
+end function
+
+' Whether a confirmLocalCheck reply r carries proof.
+function homeProves(r as object, proof as string) as boolean
+    if not r.ok or Type(r.data) <> "roAssociativeArray" or not homeIsText(r.data.proof) then return false
+    return r.data.proof = proof
+end function
+
+function homeIsText(value as dynamic) as boolean
+    return Type(value) = "roString" or Type(value) = "String"
+end function
+
 function homeStreamBase(server as string, home as object, trust as string) as string
     if home.url <> "" then return home.url
     return homeMediaBase(server, trust)

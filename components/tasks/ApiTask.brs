@@ -111,17 +111,17 @@ end function
 ' check's key, as anything may answer at a private address; "" when none
 ' does within 2 seconds, as an unreachable one never does. No token is sent.
 function homeFound() as string
-    check = send("startLocalCheck")
-    if not check.ok then return ""
+    check = homeCheckOf(send("startLocalCheck"))
+    if check = invalid then return ""
     key = CreateObject("roByteArray")
-    key.FromBase64String(check.data.key)
+    key.FromBase64String(check.key)
     port = CreateObject("roMessagePort")
     tries = {}
-    for each base in check.data.addresses
+    for each base in check.addresses
         nonce = CreateObject("roDeviceInfo").GetRandomUUID().Replace("-", "")
         xfer = CreateObject("roUrlTransfer")
         xfer.SetMessagePort(port)
-        xfer.SetUrl(base + apiRequest("confirmLocalCheck", { checkId: check.data.id }).path)
+        xfer.SetUrl(base + apiRequest("confirmLocalCheck", { checkId: check.id }).path)
         xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
         xfer.AddHeader("Content-Type", "application/json")
         xfer.SetRequest("POST")
@@ -136,7 +136,7 @@ function homeFound() as string
         t = tries[id]
         tries.Delete(id)
         reply = apiResult(msg.GetResponseCode(), msg.GetString())
-        if t <> invalid and reply.ok and reply.data.proof = homeProof(key, "server:" + t.nonce) then found = apiServerBase(t.base)
+        if t <> invalid and homeProves(reply, homeProof(key, "server:" + t.nonce)) then found = apiServerBase(t.base)
     end while
     for each id in tries
         tries[id].xfer.AsyncCancel()

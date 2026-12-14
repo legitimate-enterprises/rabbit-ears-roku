@@ -25,3 +25,25 @@ sub testTheCheckIsInTheApi()
     assertEqual(apiRequest("startLocalCheck"), { body: "", method: "POST", path: "/api/v2/local-checks" })
     assertEqual(apiRequest("confirmLocalCheck", { checkId: "c1" }, {}, { nonce: "n", proof: "p" }).path, "/api/v2/local-checks/c1/confirmation")
 end sub
+
+' The check only finds a faster path: a reply that is not what the spec
+' says finds none rather than failing the playback it runs for.
+sub testAMalformedCheckReplyFindsNothing()
+    check = { id: "c1", key: "a2V5", addresses: ["http://192.168.1.20:8477"], expiresAt: "2026-11-13T19:00:00Z" }
+    assertEqual(homeCheckOf({ ok: true, status: 201, data: check }), check)
+    assertEqual(homeCheckOf({ ok: false, status: 404, data: invalid }), invalid, "refused")
+    assertEqual(homeCheckOf({ ok: true, status: 204, data: invalid }), invalid, "an empty body")
+    assertEqual(homeCheckOf({ ok: true, status: 200, data: [] }), invalid, "not an object")
+    assertEqual(homeCheckOf({ ok: true, status: 200, data: { id: "c1", addresses: [] } }), invalid, "no key")
+    assertEqual(homeCheckOf({ ok: true, status: 200, data: { id: "c1", key: "a2V5" } }), invalid, "no addresses")
+    assertEqual(homeCheckOf({ ok: true, status: 200, data: { id: "c1", key: "a2V5", addresses: ["http://192.168.1.20:8477", 7] } }).addresses, ["http://192.168.1.20:8477"], "an address that is not text is skipped")
+end sub
+
+sub testOnlyAReplyCarryingTheProofConfirms()
+    assertTrue(homeProves({ ok: true, status: 200, data: { proof: "ab" } }, "ab"))
+    assertTrue(not homeProves({ ok: true, status: 200, data: { proof: "cd" } }, "ab"), "another proof")
+    assertTrue(not homeProves({ ok: true, status: 204, data: invalid }, "ab"), "an empty body")
+    assertTrue(not homeProves({ ok: true, status: 200, data: {} }, "ab"), "no proof")
+    assertTrue(not homeProves({ ok: true, status: 200, data: { proof: 7 } }, "ab"), "a proof that is not text")
+    assertTrue(not homeProves({ ok: false, status: 404, data: { proof: "ab" } }, "ab"), "refused")
+end sub
