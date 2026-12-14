@@ -23,7 +23,7 @@ end sub
 sub onContainer(event as object)
     r = event.getData()
     if not r.ok
-        uiLabel(m.top, "Couldn't load this: " + r.message, 30, false, "dim", 96, 96)
+        uiLoadFailed(m.top, r)
         return
     end if
     m.rows = r.data.rows
@@ -65,7 +65,7 @@ end sub
 sub onEntries(event as object)
     r = event.getData()
     if not r.ok
-        uiLabel(m.top, "Couldn't load this: " + r.message, 30, false, "dim", 96, 96)
+        uiLoadFailed(m.top, r)
         return
     end if
     list = m.top.params.list

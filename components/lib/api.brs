@@ -321,7 +321,7 @@ function apiResult(status as integer, text as string, retryAfter = "" as string)
     if text <> "" then data = ParseJson(text)
     if status >= 200 and status < 300
         if text = "" or data <> invalid then return { ok: true, status: status, data: data, code: "", message: "" }
-        return { ok: false, status: status, data: invalid, code: "http", message: "The server's answer could not be read." }
+        return apiUnreadable(status)
     end if
     if status <= 0 then return { ok: false, status: status, data: invalid, code: "network", message: "Can't reach the server." }
     r = { ok: false, status: status, data: invalid, code: "http", message: "The server answered " + status.ToStr() + "." }
@@ -334,6 +334,11 @@ function apiResult(status as integer, text as string, retryAfter = "" as string)
         r.message = "Too many attempts. Try again in " + later + "."
     end if
     return r
+end function
+
+' A reply at status whose body is not what the app reads.
+function apiUnreadable(status as integer) as object
+    return { ok: false, status: status, data: invalid, code: "http", message: "The server's answer could not be read." }
 end function
 
 ' What a load answers when asked for what this build cannot do: a load it

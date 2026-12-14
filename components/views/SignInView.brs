@@ -483,7 +483,7 @@ sub onSignedIn(event as object)
         kept = sessionSignedIn(m.base, r.data, "onTrusted")
         if kept = "saved" then signedIn()
         if kept = "refused"
-            m.message = "This server didn't confirm its identity, so nothing was kept. Update the server, then try again."
+            m.message = trustRefusedNotice()
             form()
         end if
         return
@@ -491,7 +491,7 @@ sub onSignedIn(event as object)
     if r.status = 401 or r.status = 403
         m.message = "Email or password is wrong."
     else if r.code = "network"
-        m.message = "Can't reach " + m.values.server + "."
+        m.message = serverUnreachable(m.values.server)
     else
         m.message = r.message
     end if
@@ -544,7 +544,7 @@ end sub
 
 sub homeFailed(r as object)
     m.message = r.message
-    if r.code = "network" then m.message = "Can't reach " + m.values.server + "."
+    if r.code = "network" then m.message = serverUnreachable(m.values.server)
     homes()
 end sub
 

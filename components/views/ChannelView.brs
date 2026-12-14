@@ -26,7 +26,7 @@ sub onChannel(event as object)
     m.rings = {}
     if not r.ok
         m.page = invalid
-        uiLabel(m.top, "Couldn't load this: " + r.message, 30, false, "dim", 96, 96)
+        uiLoadFailed(m.top, r)
         ' The focused control is gone; the view keeps focus so Back still works.
         if focused then m.top.setFocus(true)
         return

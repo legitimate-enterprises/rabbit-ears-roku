@@ -181,7 +181,7 @@ end sub
 sub onGrid(event as object)
     r = event.getData()
     if not r.ok
-        m.note = "Couldn't load: " + r.message
+        m.note = uiListFailedText(r)
         drawBar()
         return
     end if

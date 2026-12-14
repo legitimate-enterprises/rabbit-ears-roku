@@ -17,7 +17,7 @@ end sub
 sub onArtist(event as object)
     r = event.getData()
     if not r.ok
-        uiLabel(m.top, "Couldn't load this: " + r.message, 30, false, "dim", 96, 96)
+        uiLoadFailed(m.top, r)
         return
     end if
     a = r.data.artist

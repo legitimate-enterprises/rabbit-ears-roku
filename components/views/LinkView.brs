@@ -137,7 +137,7 @@ sub onPolled(event as object)
         m.signIn = r.data.signIn
         kept = sessionSignedIn(m.global.server, m.signIn, "onTrusted")
         if kept = "saved" then signedIn()
-        if kept = "refused" then draw("This server didn't confirm its identity, so nothing was kept. Update the server, then try again.")
+        if kept = "refused" then draw(trustRefusedNotice())
     else if outcome = "denied"
         draw("This code was turned down.")
     else

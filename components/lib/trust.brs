@@ -24,6 +24,16 @@ sub trustSetup(xfer as object, mode as string)
     end if
 end sub
 
+' What sign-in says when the server sent no key to check it by.
+function trustRefusedNotice() as string
+    return "This server didn't confirm its identity, so nothing was kept. Update the server, then try again."
+end function
+
+' The failure of a check whose key the server at status did not prove.
+function trustUnconfirmed(status as integer) as object
+    return { ok: false, status: status, data: invalid, code: "trust", message: "This server's identity couldn't be confirmed, so nothing was kept. Try again." }
+end function
+
 ' Whether base is a Rabbit Ears server: its health, asked in mode with no
 ' token, as an apiResult; no answer within waitMs is a timeout, -28.
 function trustHealth(base as string, mode as string, waitMs as integer) as object

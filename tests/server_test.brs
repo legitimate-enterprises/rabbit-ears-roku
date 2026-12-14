@@ -258,3 +258,7 @@ sub testAStoredPublicAddressIsNeverLeftForPlainHttp()
     secure = { base: "https://192.168.1.31:8477", warn: false }
     assertEqual(serverMove(secure, "https://media.example.com", "https://media.example.com", "silent"), secure, "https at home is no downgrade")
 end sub
+
+sub testAnAddressOutOfReachIsNamed()
+    assertEqual(serverUnreachable("192.168.1.20"), "Can't reach 192.168.1.20.")
+end sub

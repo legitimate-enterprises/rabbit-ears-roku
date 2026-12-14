@@ -174,3 +174,8 @@ end function
 function serverRetries(kind as string) as boolean
     return kind = "silent"
 end function
+
+' What sign-in says of a server address nothing answered at.
+function serverUnreachable(server as string) as string
+    return "Can't reach " + server + "."
+end function

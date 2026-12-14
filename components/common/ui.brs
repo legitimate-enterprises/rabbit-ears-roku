@@ -377,3 +377,17 @@ function uiPick(condition as boolean, yes as string, no as string) as string
     if condition then return yes
     return no
 end function
+
+' A page that failed to load: the server's reason, where its content goes.
+function uiLoadFailed(parent as object, r as object) as object
+    return uiLabel(parent, uiLoadFailedText(r), 30, false, "dim", 96, 96)
+end function
+
+function uiLoadFailedText(r as object) as string
+    return "Couldn't load this: " + r.message
+end function
+
+' A browse list that failed to load, as its note says it.
+function uiListFailedText(r as object) as string
+    return "Couldn't load: " + r.message
+end function

@@ -129,3 +129,9 @@ sub testSignInOnFirstUseKeepsNothingUntilTheKeyChecksOut()
     assertTrue(trustKeepsUnchecked(""), "a plain base whose check failed stays as it was")
     assertTrue(trustKeepsUnchecked("pin"))
 end sub
+
+sub testTheTwoWaysAnIdentityFailsSayWhatToDo()
+    assertEqual(trustRefusedNotice(), "This server didn't confirm its identity, so nothing was kept. Update the server, then try again.")
+    r = trustUnconfirmed(200)
+    assertEqual([r.ok, r.status, r.code, r.message], [false, 200, "trust", "This server's identity couldn't be confirmed, so nothing was kept. Try again."])
+end sub

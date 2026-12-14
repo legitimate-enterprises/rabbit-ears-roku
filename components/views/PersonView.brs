@@ -21,7 +21,7 @@ end sub
 sub onItems(event as object)
     r = event.getData()
     if not r.ok
-        m.note.text = "Couldn't load this: " + r.message
+        m.note.text = uiLoadFailedText(r)
         return
     end if
     m.items = r.data

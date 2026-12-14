@@ -12,7 +12,7 @@ sub work()
         refresh()
     catch e
         reportError(e.message, reportTrace(e))
-        if m.top.response = invalid or m.top.response.Count() = 0 then m.top.response = { ok: false, status: 200, data: invalid, code: "http", message: "The server's answer could not be read." }
+        if m.top.response = invalid or m.top.response.Count() = 0 then m.top.response = apiUnreadable(200)
     end try
 end sub
 
@@ -116,7 +116,7 @@ function loadTrust(a as object) as object
     WriteAsciiFile(trustFile(), a.key.certificate)
     r = loadProbe({ base: a.base, trust: "pin" })
     if trustSame(r, a.key.serverId) then return done({})
-    return { ok: false, status: r.status, data: invalid, code: "trust", message: "This server's identity couldn't be confirmed, so nothing was kept. Try again." }
+    return trustUnconfirmed(r.status)
 end function
 
 ' { publics }: serverPublics of a.addresses, asking only health, as by

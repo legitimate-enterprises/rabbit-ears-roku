@@ -333,3 +333,8 @@ sub testTextOfAValueIsItsTextAndOfNothingIsEmpty()
     assertEqual(apiText(6), "6")
     assertEqual(apiText(invalid), "")
 end sub
+
+sub testAnUnreadableAnswerKeepsItsStatus()
+    assertEqual(apiUnreadable(200), { ok: false, status: 200, data: invalid, code: "http", message: "The server's answer could not be read." })
+    assertEqual(apiResult(201, "<html/>"), apiUnreadable(201))
+end sub
