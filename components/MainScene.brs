@@ -53,7 +53,7 @@ sub init()
     m.stack = []
     m.pending = invalid
     m.launch = { launched: false, inDialog: false }
-    rememberDropStale()
+    registryDropStale()
     s = sessionRead()
     ' SignInView says why a stored server that is not secure goes unused.
     if not apiSecure(s.server) then s.token = ""
@@ -576,10 +576,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return true
 end function
 
-' Deletes what rememberStale names from the registry.
-sub rememberDropStale()
+' Deletes what rememberStale and registryLegacy name from the registry.
+sub registryDropStale()
     r = registryOpen()
-    stale = rememberStale(r.GetKeyList())
+    keys = r.GetKeyList()
+    stale = rememberStale(keys)
+    stale.Append(registryLegacy(keys))
     for each key in stale
         r.Delete(key)
     end for

@@ -42,3 +42,15 @@ end function
 function registryAccountKey(setting as string, accountId as string) as string
     return setting + "." + accountId
 end function
+
+' Keys of formats no build reads any more, to delete: grid.<kind>.sort and
+' grid.<kind>.chip, and media.<kind>.<view>.sort, all kept for the whole
+' device before sorts were kept per profile, so none carries over.
+function registryLegacy(keys as object) as object
+    legacy = []
+    for each key in keys
+        parts = key.Split(".")
+        if parts[0] = "grid" or (parts[0] = "media" and not (parts.Count() = 3 and parts[2] = "chip")) then legacy.Push(key)
+    end for
+    return legacy
+end function
