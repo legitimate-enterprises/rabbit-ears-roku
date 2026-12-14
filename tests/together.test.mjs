@@ -9,7 +9,8 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
 const calls = (text, call) => text.includes(call);
 const scene = read("../components/MainScene.brs");
-const player = read("../components/views/PlayerView.brs");
+// The player's scripts: the view and its Watch Together sync.
+const player = read("../components/views/PlayerView.brs") + "\n" + read("../components/common/togethersync.brs");
 const details = read("../components/common/together.brs");
 
 test("the router leaves what a leaving view held, and a player leaves only this TV unless told", () => {
@@ -36,6 +37,10 @@ test("an answer that ended it closes the player and says who ended it", () => {
   assert.ok(end.indexOf("m.tg = invalid") >= 0 && end.indexOf("m.tg = invalid") < end.indexOf("close()"));
   assert.ok(calls(end, "n.notice = said"));
   assert.ok(calls(body(scene, "onNavigate"), "say(n.notice)"));
+});
+
+test("the player includes its Watch Together sync", () => {
+  assert.match(read("../components/views/PlayerView.xml"), /uri="pkg:\/components\/common\/togethersync\.brs"/);
 });
 
 test("the sync chip names the other members", () => {
