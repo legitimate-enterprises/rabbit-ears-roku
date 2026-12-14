@@ -30,6 +30,7 @@ function repo() {
   mkdirSync(join(dir, "scripts"));
   mkdirSync(join(dir, "source"));
   copyFileSync(join(root, "scripts/cut-release.sh"), join(dir, "scripts/cut-release.sh"));
+  copyFileSync(join(root, "scripts/lib.sh"), join(dir, "scripts/lib.sh"));
   chmodSync(join(dir, "scripts/cut-release.sh"), 0o755);
   writeFileSync(join(dir, ".gitignore"), "build/\norigin.git/\nshallow/\n");
   commit(dir, "manifest", MANIFEST);

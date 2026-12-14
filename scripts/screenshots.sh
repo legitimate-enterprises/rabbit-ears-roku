@@ -12,7 +12,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-die() { echo "error: $*" >&2; exit 1; }
+# shellcheck source=scripts/lib.sh
+. scripts/lib.sh
 
 for var in SCREENSHOTS_SERVER SCREENSHOTS_EMAIL SCREENSHOTS_PASSWORD SCREENSHOTS_GUEST_EMAIL SCREENSHOTS_GUEST_PASSWORD; do
     [ -n "${!var:-}" ] || die "$var is not set; see .envrc.local.sample"
@@ -41,12 +42,6 @@ SPRITE_MS=168000
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/rabbit-ears-roku/screenshots"
 work="$(mktemp -d)"
 chmod 700 "$work"
-
-# quote <value>: the value as a double-quoted curl config string.
-quote() {
-    local v="${1//\\/\\\\}"
-    printf '"%s"' "${v//\"/\\\"}"
-}
 
 # device <curl args>: one request to the Roku's developer web server; the
 # password goes through a pipe, never the command line.

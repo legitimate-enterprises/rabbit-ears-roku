@@ -13,7 +13,8 @@ SOURCE=manifest
 # What ships.
 PATHS="manifest source components changelog-roku.json scripts/images.mjs"
 
-die() { echo "error: $*" >&2; exit 1; }
+# shellcheck source=scripts/lib.sh
+. scripts/lib.sh
 
 # version_at <ref>
 version_at() {

@@ -8,7 +8,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-die() { echo "error: $*" >&2; exit 1; }
+# shellcheck source=scripts/lib.sh
+. scripts/lib.sh
 
 tag="${1:?usage: release.sh v<version>}"
 [ -n "${CI:-}" ] || die "releases are produced by CI only; cut one with: make deploy"
@@ -20,12 +21,6 @@ version="${tag#v}"
 pkg_name="rabbit-ears-roku-$tag.pkg"
 
 make --no-print-directory build
-
-# quote <value>: the value as a double-quoted curl config string.
-quote() {
-    local v="${1//\\/\\\\}"
-    printf '"%s"' "${v//\"/\\\"}"
-}
 
 page="$(mktemp)"
 trap 'rm -f "$page"' EXIT

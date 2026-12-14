@@ -72,7 +72,7 @@ function workspace() {
   const dir = mkdtempSync(join(tmpdir(), "roku-release-"));
   mkdirSync(join(dir, "scripts"));
   mkdirSync(join(dir, "bin"));
-  for (const script of ["release.sh", "cut-release.sh", "release-notes.sh"]) {
+  for (const script of ["release.sh", "cut-release.sh", "release-notes.sh", "lib.sh"]) {
     copyFileSync(new URL(`../scripts/${script}`, import.meta.url), join(dir, "scripts", script));
     chmodSync(join(dir, "scripts", script), 0o755);
   }
