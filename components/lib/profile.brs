@@ -159,6 +159,22 @@ function profileChoiceSave(row as object, i as integer, p as object) as object
     return { body: body }
 end function
 
+' Keeps a saved body of profileChoiceSave's on the profile profileId among
+' profiles, as the server now has it: a Home row's whole list replaces the
+' profile's.
+sub profileSaved(profiles as object, profileId as string, body as object)
+    for each p in profiles
+        if p.id = profileId then p.Append(body)
+    end for
+end sub
+
+' The profile's Home rows as text, which changes as any row does.
+function profileHomeShown(profile as object) as string
+    rows = profile.homeRows
+    if rows = invalid then rows = []
+    return FormatJson(rows)
+end function
+
 ' The library's languages of kind, audio or subtitle; none until loaded.
 function profileLanguages(p as object, kind as string) as object
     if p.languages = invalid then return []

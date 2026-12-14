@@ -133,6 +133,12 @@ sub testAnEmptyHomeRowIsNotDrawnAndHomeWithNoRowIsEmpty()
     assertEqual(libraryHomeEmpty(libraryHome({ rows: [{ kind: "recently_added", entries: [homeItem(2)] }] })), false)
 end sub
 
+sub testHomeSaysWhyItFailedOrThatItHasNothingYet()
+    assertEqual(libraryHomeNotice({ ok: false, message: "The server is offline." }, invalid), "Couldn't load Home: The server is offline.")
+    assertEqual(libraryHomeNotice({ ok: true }, libraryHome({ rows: [] })), "Nothing here yet.")
+    assertEqual(libraryHomeNotice({ ok: true }, libraryHome({ rows: [{ kind: "recently_added", entries: [homeItem(2)] }] })), "", "rows to draw")
+end sub
+
 sub testHomeKeepsEachEntrysStateAndShowProgressForItsTile()
     h = libraryHome({
         rows: [{

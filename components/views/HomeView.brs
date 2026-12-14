@@ -103,15 +103,11 @@ sub onHome(event as object)
     m.controls = {}
     m.rings = {}
     m.layout = []
-    if not r.ok
-        uiLabel(m.top, "Couldn't load Home: " + r.message, 30, false, "dim", 96, 200)
-        if focused then m.top.setFocus(true)
-        return
-    end if
-    m.model = libraryHome(r.data)
-    if libraryHomeEmpty(m.model)
-        uiLabel(m.top, "Nothing here yet.", 30, false, "dim", 96, 200)
-        m.current = invalid
+    if r.ok then m.model = libraryHome(r.data)
+    notice = libraryHomeNotice(r, m.model)
+    if notice <> ""
+        uiLabel(m.top, notice, 30, false, "dim", 96, 200)
+        if r.ok then m.current = invalid
         if focused then m.top.setFocus(true)
         return
     end if

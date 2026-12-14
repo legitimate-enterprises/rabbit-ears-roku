@@ -156,6 +156,14 @@ function libraryHomeEmpty(model as object) as boolean
     return model.hero = invalid and model.rows.Count() = 0
 end function
 
+' What Home says in place of its rows, from getHome's answer r and its
+' model: why it failed, that it has nothing yet, or "" to draw the rows.
+function libraryHomeNotice(r as object, model as dynamic) as string
+    if not r.ok then return "Couldn't load Home: " + r.message
+    if libraryHomeEmpty(model) then return "Nothing here yet."
+    return ""
+end function
+
 ' A details page's occasion rows, as libraryRelated's shelves: each active
 ' occasion's titles but itemId, titled with the occasion's name; one left
 ' with no title has no row.

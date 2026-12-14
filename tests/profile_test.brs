@@ -287,3 +287,21 @@ sub testNoKidsMeansNoKidsHeading()
     assertEqual(rows.Count(), 2)
     assertEqual(rows[1].under, invalid)
 end sub
+
+sub testASavedChoiceIsKeptOnItsProfileAlone()
+    profiles = [{ id: uid(1), skipForwardSeconds: 10 }, { id: uid(2), skipForwardSeconds: 10 }]
+    profileSaved(profiles, uid(2), { skipForwardSeconds: 30 })
+    assertEqual([profiles[0].skipForwardSeconds, profiles[1].skipForwardSeconds], [10, 30])
+end sub
+
+sub testASavedHomeRowListReplacesTheProfilesWhole()
+    p = prefs(false, 10, 10, false, false)
+    save = profileChoiceSave(profilePreferences("Browsing", p)[3], 2, p)
+    assertEqual(save.rows, save.body.homeRows, "the list kept is the list sent")
+    profiles = [{ id: uid(1), homeRows: p.homeRows }]
+    shown = profileHomeShown(profiles[0])
+    profileSaved(profiles, uid(1), save.body)
+    assertEqual(profiles[0].homeRows, save.rows)
+    assertTrue(profileHomeShown(profiles[0]) <> shown, "Home asks for itself again")
+    assertEqual(profileHomeShown({ id: uid(2) }), "[]", "none saved")
+end sub

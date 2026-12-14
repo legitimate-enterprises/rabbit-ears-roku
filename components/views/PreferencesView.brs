@@ -284,9 +284,7 @@ sub onHomeSaved(event as object)
     m.errors.Delete(s.kind)
     if r.ok
         who = m.global.me
-        for each p in who.profiles
-            if p.id = m.profile.id then p.AddReplace("homeRows", s.rows)
-        end for
+        profileSaved(who.profiles, m.profile.id, s.body)
         m.global.me = who
         m.rowAt = s.row + s.index - s.home
     else

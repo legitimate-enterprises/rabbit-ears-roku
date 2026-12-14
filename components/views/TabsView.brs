@@ -166,7 +166,7 @@ end sub
 ' Back from Preferences returns to the profile menu on Preferences, its
 ' second entry; Home asks for itself again if its rows changed there.
 sub preferencesClosed()
-    if FormatJson(homeRowsOf(m.profile)) <> m.homeShown
+    if profileHomeShown(m.profile) <> m.homeShown
         v = m.views.Home
         if v <> invalid
             m.page.removeChild(v)
@@ -177,11 +177,6 @@ sub preferencesClosed()
     m.homeShown = invalid
     openProfile(1)
 end sub
-
-function homeRowsOf(profile as object) as object
-    if profile.homeRows = invalid then return []
-    return profile.homeRows
-end function
 
 sub showMenu(heading as string, options as object, start = -1 as integer)
     if m.menu = invalid
@@ -203,7 +198,7 @@ sub onProfileChosen(event as object)
         m.top.navigate = { to: "WhoView" }
     else if label = "Preferences"
         ' The bar keeps the profile's ring for the menu to reopen under.
-        m.homeShown = FormatJson(homeRowsOf(m.profile))
+        m.homeShown = profileHomeShown(m.profile)
         m.top.removeChild(m.menu)
         m.menu = invalid
         m.top.navigate = { to: "details", view: "PreferencesView" }
