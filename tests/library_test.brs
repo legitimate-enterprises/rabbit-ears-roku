@@ -1007,3 +1007,17 @@ sub testEachTileKindNamesItsNounAndMenu()
         assertEqual([tiles[k].noun, tiles[k].menu], [nouns[k], menus[k]], k)
     end for
 end sub
+
+sub testATrackIsForcedByItsNewNameElseItsOld()
+    assertTrue(libraryTrackForced({ forced: true }), "0.53.0's name")
+    assertTrue(not libraryTrackForced({ forced: false, isForced: true }), "the new name wins")
+    assertTrue(libraryTrackForced({ isForced: true }), "0.52.0 sends only the old name")
+    assertTrue(not libraryTrackForced({ isForced: false }), "old name, not forced")
+    assertTrue(not libraryTrackForced({}), "neither")
+end sub
+
+sub testSubtitlesSkipAForcedTrackByEitherName()
+    tracks = [{ kind: "subtitle", subtitleIsText: true, forced: true, id: uid(1) }, { kind: "subtitle", subtitleIsText: true, isForced: true, id: uid(2) }, { kind: "subtitle", subtitleIsText: true, forced: false, id: uid(3) }]
+    assertEqual(playerSubtitleDefault("On", tracks, "eng"), uid(3))
+    assertEqual(playerSubtitleByLanguage("eng", { language: "jpn" }, [{ id: uid(4), language: "eng", forced: true }], []), "off", "a forced track by the new name does not stand in")
+end sub

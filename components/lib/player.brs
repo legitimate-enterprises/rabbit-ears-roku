@@ -213,7 +213,7 @@ function playerSubtitleDefault(system as string, tracks as object, language as s
     if system = "Off" then return "forced"
     first = invalid
     for each t in tracks
-        if not t.isForced
+        if not libraryTrackForced(t)
             if t.language = language then return t.id
             if first = invalid then first = t.id
         end if
@@ -259,7 +259,7 @@ function playerSubtitleByLanguage(language as string, audio as dynamic, subtitle
     if audio <> invalid and audio.language <> invalid then spoken = LCase(audio.language)
     if spoken <> "" and spoken <> "und" and spoken <> want
         for each t in subtitles
-            if not t.isForced and t.language <> invalid and LCase(t.language) = want then return t.id
+            if not libraryTrackForced(t) and t.language <> invalid and LCase(t.language) = want then return t.id
         end for
         return "off"
     end if

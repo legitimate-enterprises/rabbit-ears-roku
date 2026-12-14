@@ -473,6 +473,12 @@ function libraryEmptyText(kind as string, view as string, filtered = false as bo
     return ""
 end function
 
+' Whether a Track is forced: forced from server 0.53.0, isForced before it.
+function libraryTrackForced(t as object) as boolean
+    if t.forced <> invalid then return t.forced = true
+    return t.isForced = true
+end function
+
 ' Whether kind is one of the spec's ItemKind values this build shows.
 function libraryKnownItemKind(kind as string) as boolean
     return kind = enumKinds().movie or kind = enumKinds().show or kind = enumKinds().season or kind = enumKinds().episode
@@ -743,7 +749,7 @@ function libraryFileFacts(file as object) as object
     for each t in file.tracks
         if t.kind = "audio" then f.audio.Push(t)
         if t.kind = "video" and f.source.codec = invalid then f.source = { codec: t.codec, hdrFormat: t.hdrFormat }
-        if t.kind = "subtitle" and t.subtitleIsText = true and not t.isForced then f.subtitles.Push(t)
+        if t.kind = "subtitle" and t.subtitleIsText = true and not libraryTrackForced(t) then f.subtitles.Push(t)
     end for
     return f
 end function
