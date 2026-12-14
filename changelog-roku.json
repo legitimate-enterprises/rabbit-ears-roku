@@ -5,7 +5,9 @@
       "Home shows a YouTube station on now instead of stopping the app.",
       "Playlists, Home and the player leave alone what a newer server adds.",
       "Menus read Watch Together, Mark as watched and Mark as unwatched, and players Next up.",
-      "Search opens a song's options menu, as Music does."
+      "Search opens a song's options menu, as Music does.",
+      "An audio track with no language shows only its sound type, such as Stereo or 5.1.",
+      "Works with Rabbit Ears server 0.53.0."
     ]
   },
   {
