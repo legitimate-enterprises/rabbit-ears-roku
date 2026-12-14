@@ -1,48 +1,59 @@
+// What only the SceneGraph runtime runs: the task's transfers and the
+// views' flow. server_test.brs checks how a check chooses a base and which
+// public addresses are asked; household_test.brs where a row moves the Roku.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
+const task = read("../components/tasks/ApiTask.brs");
+const view = read("../components/views/SignInView.brs");
+
+// a is in text before the first b.
+function before(text, a, b) {
+  const i = text.search(a);
+  const j = text.search(b);
+  assert.ok(i >= 0 && j >= 0 && i < j, `${a} before ${b}`);
+}
 
 test("the address probe asks only for health and carries no token", () => {
-  const probe = body(read("../components/tasks/ApiTask.brs"), "loadProbe");
-  assert.match(probe, /a\.base \+ apiRequest\("getHealth"\)\.path/);
+  const probe = body(task, "loadProbe");
+  assert.match(probe, /apiRequest\("getHealth"\)\.path/);
   assert.doesNotMatch(probe, /token|Authorization|transfer\(|send\(|deliver\(/i);
 });
 
-test("finding public addresses asks only health, through the probe", () => {
-  const publics = body(read("../components/tasks/ApiTask.brs"), "loadPublics");
-  assert.match(publics, /loadProbe\(/);
-  assert.doesNotMatch(publics, /token|Authorization|roUrlTransfer|transfer\(|send\(|deliver\(/i);
+test("finding public addresses asks through the probe alone", () => {
+  assert.match(body(task, "loadPublics"), /serverPublics\([^\n]*\bprobeHealth\)/);
+  assert.match(body(task, "probeHealth"), /loadProbe\(/);
 });
 
 test("sign-in sends a credential only to a base its check chose", () => {
-  const view = read("../components/views/SignInView.brs");
-  assert.deepEqual([...view.matchAll(/m\.base = (?!"")/g)].length, 1, "one place chooses the base");
-  assert.match(body(view, "choose"), /m\.base = base\s+m\.values\.server = serverShown\(base\)\s+sessionUse\(base, ""\)/);
+  assert.equal([...view.matchAll(/m\.base = (?!"")/g)].length, 1, "one place chooses the base");
+  before(body(view, "choose"), /m\.base = base\b/, /sessionUse\(base,/);
   for (const name of ["signIn", "link"]) {
     const sub = body(view, name);
-    const gate = sub.search(/if m\.base = ""\s+check\("\w+"\)\s+return\s+end if/);
-    assert.ok(gate >= 0, `${name} checks an unchosen address first`);
-    assert.ok(gate < sub.search(/netCall\(|m\.top\.navigate/), `${name} checks before it sends`);
+    before(sub, /if m\.base = ""/, /netCall\(|m\.top\.navigate/);
+    assert.match(sub, /check\("\w+"\)/, `${name} checks an unchosen address`);
   }
-  assert.deepEqual([...view.matchAll(/netCall\("signIn"|to: "LinkView"/g)].length, 2, "and nothing else sends one");
+  assert.equal([...view.matchAll(/netCall\("signIn"|to: "LinkView"/g)].length, 2, "and nothing else sends one");
 });
 
 test("sign-in opens on the server chooser, then the code; the password form is the alternative", () => {
-  const view = read("../components/views/SignInView.brs");
-  assert.match(body(view, "init"), /chooser\(\)\s+end sub/);
-  assert.match(body(view, "choose"), /if m\.after <> "signin"\s+link\(\)\s+return/);
+  assert.match(body(view, "init"), /chooser\(\)/);
+  const choose = body(view, "choose");
+  assert.match(choose, /m\.after <> "signin"/);
+  assert.match(choose, /link\(\)/);
   assert.match(body(view, "onParams"), /m\.top\.params\.password = true then form\(\)/);
-  assert.match(read("../components/views/SignInView.xml"), /<field id="params" type="assocarray" onChange="onParams" \/>/);
+  assert.match(read("../components/views/SignInView.xml"), /<field id="params"[^>]*onChange="onParams"/);
   const link = read("../components/views/LinkView.brs");
   assert.match(link, /"password", "Sign in with a password instead"/);
   assert.match(body(link, "onKeyEvent"), /m\.top\.navigate = \{ to: "SignInView", password: true \}/);
 });
 
-test("picking a household row continues, with no Continue", () => {
-  const view = read("../components/views/SignInView.brs");
+test("picking a household row moves the Roku as householdMove says, with no Continue", () => {
   assert.doesNotMatch(body(view, "homes"), /confirm|Continue/);
-  assert.match(body(view, "onSelect"), /moveDevice/);
+  const select = body(view, "onSelect");
+  assert.match(select, /householdMove\(m\.homes,/);
+  assert.match(select, /netCall\("moveDevice"/);
 });

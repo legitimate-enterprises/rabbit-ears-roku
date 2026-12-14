@@ -13,3 +13,10 @@ function householdChoices(result as object) as object
     end for
     return out
 end function
+
+' moveDevice's body for the row of choices picked at i, or invalid for
+' the first, the adult's own household, which the Roku is in already.
+function householdMove(choices as object, i as integer) as dynamic
+    if i = 0 then return invalid
+    return { householdId: choices[i].id }
+end function

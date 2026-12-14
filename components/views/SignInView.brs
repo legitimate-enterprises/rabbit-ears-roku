@@ -289,11 +289,11 @@ end sub
 
 sub onSelect(id as string)
     if m.homes.Count() > 0
-        home = id.Mid(1).ToInt()
-        if home = 0
+        move = householdMove(m.homes, id.Mid(1).ToInt())
+        if move = invalid
             m.top.navigate = { to: "WhoView" }
         else
-            netCall("moveDevice", {}, {}, { householdId: m.homes[home].id }, "onMoved")
+            netCall("moveDevice", {}, {}, move, "onMoved")
         end if
     else if id = "server"
         chooser()

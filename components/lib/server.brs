@@ -88,6 +88,21 @@ function serverPublic(health as object) as string
     return "https://" + serverText(a)
 end function
 
+' For each found server's address in addresses whose health gives an
+' https publicUrl that answers health itself, that base by the address.
+' probe(base) answers a base's health as an apiResult, and is all that is
+' asked.
+function serverPublics(addresses as object, probe as function) as object
+    publics = {}
+    for each address in addresses
+        r = probe(apiServerBase(address))
+        public = ""
+        if serverReply(r) = "ok" then public = serverPublic(r.data)
+        if public <> "" and serverReply(probe(public)) = "ok" then publics[address] = public
+    end for
+    return publics
+end function
+
 ' The next step once serverCheck chose move.base for a server found on this
 ' network whose health gave public, serverPublic's: { probe } of public's own
 ' health, then public itself when reply, that probe's kind, is ok. Otherwise

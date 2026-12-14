@@ -190,6 +190,43 @@ sub testAnythingButAnHttpsPublicUrlIsNone()
     assertEqual(serverPublic({ status: "ok", publicUrl: "https://admin@media.example.com" }), "", "not an address")
 end sub
 
+' Answers health as GetGlobalAA().health holds it by base, else as a
+' server that is not there, and notes each base asked.
+function probeFake(base as string) as object
+    g = GetGlobalAA()
+    g.asked.Push(base)
+    r = g.health[base]
+    if r = invalid then return apiResult(-28, "")
+    return r
+end function
+
+function publicHealth(url as dynamic) as object
+    return apiResult(200, FormatJson({ status: "ok", version: "0.27.0", setupRequired: false, serverName: "Den", publicUrl: url }))
+end function
+
+sub testAFoundServersPublicAddressIsKeptOnlyOnceItAnswers()
+    g = GetGlobalAA()
+    g.asked = []
+    g.health = {}
+    g.health["http://192.168.1.20:8477"] = publicHealth("https://media.example.com")
+    g.health["https://media.example.com"] = health("Den")
+    g.health["http://192.168.1.21:8477"] = publicHealth("https://gone.example.com")
+    publics = serverPublics(["192.168.1.20:8477", "192.168.1.21:8477"], probeFake)
+    assertEqual(publics, { "192.168.1.20:8477": "https://media.example.com" }, "one that answers, not one that is silent")
+    assertEqual(g.asked, ["http://192.168.1.20:8477", "https://media.example.com", "http://192.168.1.21:8477", "https://gone.example.com"], "each one's health, then its public one's")
+end sub
+
+sub testNoPublicAddressIsAskedOfAServerThatGivesNone()
+    g = GetGlobalAA()
+    g.asked = []
+    g.health = {}
+    g.health["http://192.168.1.20:8477"] = health("Den")
+    g.health["http://192.168.1.21:8477"] = publicHealth("http://media.example.com")
+    g.health["http://192.168.1.22:8477"] = apiResult(200, FormatJson({ status: "starting", publicUrl: "https://media.example.com" }))
+    assertEqual(serverPublics(["192.168.1.20:8477", "192.168.1.21:8477", "192.168.1.22:8477", "192.168.1.23:8477"], probeFake), {})
+    assertEqual(g.asked, ["http://192.168.1.20:8477", "http://192.168.1.21:8477", "http://192.168.1.22:8477", "http://192.168.1.23:8477"], "none but plain HTTP, not a server, silent")
+end sub
+
 sub testAFoundServerMovesToItsPublicAddressOnceThatAnswers()
     found = { base: "http://192.168.1.31:8477", warn: true }
     public = "https://media.example.com"

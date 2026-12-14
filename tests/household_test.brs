@@ -13,3 +13,10 @@ sub testTheOwnHouseholdComesFirstAndTheRestAreVisiting()
     assertEqual(choices[1].label, "Visiting")
     assertEqual(choices[2].label, "Visiting")
 end sub
+
+sub testPickingTheOwnHouseholdMovesNothingAndAnotherMovesTheRoku()
+    homes = householdChoices({ token: "t", me: {}, households: [{ id: 4, name: "Jo's household" }, { id: 9, name: "Mark's household" }, { id: 2, name: "Sam's household" }] })
+    assertEqual(householdMove(homes, 0), invalid, "already there")
+    assertEqual(householdMove(homes, 1), { householdId: 9 })
+    assertEqual(householdMove(homes, 2), { householdId: 2 })
+end sub

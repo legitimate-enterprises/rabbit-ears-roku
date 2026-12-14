@@ -201,18 +201,14 @@ function loadTrust(a as object) as object
     return { ok: false, status: r.status, data: invalid, code: "trust", message: "This server's identity couldn't be confirmed, so nothing was kept. Try again." }
 end function
 
-' { publics }: for each found server's address in a.addresses whose health
-' gives an https publicUrl that answers health itself, that base by the
-' address. Only health is asked, as by loadProbe.
+' { publics }: serverPublics of a.addresses, asking only health, as by
+' loadProbe.
 function loadPublics(a as object) as object
-    publics = {}
-    for each address in a.addresses
-        r = loadProbe({ base: apiServerBase(address) })
-        public = ""
-        if serverReply(r) = "ok" then public = serverPublic(r.data)
-        if public <> "" and serverReply(loadProbe({ base: public })) = "ok" then publics[address] = public
-    end for
-    return done({ publics: publics })
+    return done({ publics: serverPublics(a.addresses, probeHealth) })
+end function
+
+function probeHealth(base as string) as object
+    return loadProbe({ base: base })
 end function
 
 ' The reply of a started transfer, or a timeout as roUrlTransfer's own
