@@ -222,7 +222,7 @@ function apiNames() as object
         "seasonNumber", "securitySchemes", "seekPreviewId", "segmentFormats", "serverName"
         "serverTime", "serverTimeMs", "serverWide", "sessionId", "setupRequired", "shareProfileId", "showId", "signIn", "sizeBytes"
         "songCount", "songId", "sortName", "sortTitle", "sourceUrl", "stallCount", "startMs", "startedAt"
-        "startsAt", "stationId", "storageTotalBytes", "storageUsedBytes", "streamIndex", "streamKind"
+        "startsAt", "stationId", "storageTotalBytes", "storageUsedBytes", "streamIndex", "streamKey", "streamKind"
         "streamUrl", "subtitleAction", "subtitleFormats", "subtitleIsText", "subtitleLanguage", "subtitleTrackId"
         "taskId", "tasksPaused", "thisDevice", "tmdbConfigured", "tmdbId", "tmdbKey", "toName", "toProfileId", "trackId", "trackNumber"
         "transcodeCacheBytes", "transcodeCacheCapBytes", "transcodeReason", "tvCeiling", "uniqueItems"
