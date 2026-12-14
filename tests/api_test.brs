@@ -308,3 +308,12 @@ sub testSetAudienceIsAPutToTheItemsAudience()
     r = apiRequest("setAudience", { itemId: uid(2) }, {}, { audience: "kids" })
     assertEqual([r.method, r.path], ["PUT", "/api/v2/items/" + uid(2) + "/audience"])
 end sub
+
+' What a load answers when asked for what this build cannot do: a load it
+' lacks, or a kind a later server added.
+sub testAnUnsupportedAskIsAFailureNamingNoServerCode()
+    r = apiUnsupported()
+    assertEqual([r.ok, r.status, r.data, r.code], [false, 0, invalid, "unsupported"])
+    assertTrue(r.message <> "", "says why")
+end sub
+

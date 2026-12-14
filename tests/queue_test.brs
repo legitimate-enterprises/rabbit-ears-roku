@@ -68,6 +68,11 @@ sub testABatchTheServerStoppedKeepsTheRestInOrder()
     assertEqual(out, { remove: [uid(101)], tell: [], stop: "offline" }, "a 5xx stops it at the second")
 end sub
 
+sub testAResultThisBuildDoesNotKnowKeepsItAndTheRestInOrder()
+    out = queueAnswer(sent(3), ok([{ id: uid(101), result: "accepted" }, { id: uid(102), result: "deferred" }, { id: uid(103), result: "accepted" }]))
+    assertEqual(out, { remove: [uid(101)], tell: [], stop: "offline" })
+end sub
+
 sub testAnUnsupportedVersionKeepsEverything()
     out = queueAnswer(sent(2), ok([{ id: uid(101), result: "rejected", code: "unsupported_version" }, { id: uid(102), result: "rejected", code: "unsupported_version" }]))
     assertEqual(out, { remove: [], tell: [], stop: "unsupported" })

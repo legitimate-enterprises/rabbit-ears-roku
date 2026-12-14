@@ -76,7 +76,8 @@ end function
 ' What a replaySyncActions reply r to the actions sent settles: { remove,
 ' the ids answered, tell, [{ op, code }] for those rejected, stop }. stop is
 ' "" when every action was answered; "offline" when the server answered
-' none or stopped short, the rest going again later in order; "single" when
+' none or stopped short, or answered one with a result other than accepted
+' or rejected, the rest going again later in order; "single" when
 ' it refused the batch whole, to send again one at a time, an action
 ' refused alone being dropped; "unsupported" when it replays nothing from
 ' this build; "refused" when it refused the device.
@@ -106,7 +107,8 @@ function queueAnswer(actions as object, r as object) as object
     end for
     for each a in actions
         x = answered[LCase(a.id)]
-        if x = invalid
+        ' A result this build does not know waits, as unanswered, in order.
+        if x = invalid or (x.result <> "accepted" and x.result <> "rejected")
             out.stop = "offline"
             return out
         end if

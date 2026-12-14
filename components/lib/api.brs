@@ -337,6 +337,12 @@ function apiResult(status as integer, text as string, retryAfter = "" as string)
     return r
 end function
 
+' What a load answers when asked for what this build cannot do: a load it
+' lacks, or a kind a later server added.
+function apiUnsupported() as object
+    return { ok: false, status: 0, data: invalid, code: "unsupported", message: "This app can't show this yet." }
+end function
+
 ' How long a call to op with query waits on the server before it counts as
 ' out of reach. The server holds a poll up to 25 seconds; the check for the
 ' title playing on another device gives up within 3, so it plays unasked.

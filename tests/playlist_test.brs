@@ -128,3 +128,13 @@ sub testAYouTubeRowPlaysItsVideo()
     r = playOrderFrom(rows, "b")
     assertEqual([r.playables.Count(), r.playables[0].id, r.index], [2, "v1", 1])
 end sub
+
+' A kind a later server adds is a row with no title and the placeholder.
+sub testAnEntryOfAnUnknownKindShowsNeutrally()
+    e = { id: uid(9), playlistId: uid(1), position: 0, kind: "podcast", itemCount: 1, durationMs: 60000 }
+    assertEqual(playlistEntryTitle(e), "")
+    assertEqual(playlistEntryCaption(e), "")
+    assertEqual(playlistEntryArtId(e), uid(9))
+    assertEqual(playlistEntryArtPath(e), "")
+    assertEqual(playOrderFrom([e], uid(9)), { playables: [], index: 0 })
+end sub

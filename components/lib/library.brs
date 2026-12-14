@@ -394,6 +394,11 @@ function libraryEmptyText(kind as string, view as string, filtered = false as bo
     return ""
 end function
 
+' Whether kind is one of the spec's ItemKind values this build shows.
+function libraryKnownItemKind(kind as string) as boolean
+    return kind = "movie" or kind = "show" or kind = "season" or kind = "episode"
+end function
+
 ' The browse tabs: Home and Search always, and each of TV,
 ' Movies, Music and YouTube when kinds, the kinds of the server's libraries,
 ' has its own; every one while kinds is invalid, as before the server has

@@ -864,3 +864,10 @@ sub testLibrariesOfSkipItemsWithoutOne()
     assertEqual(ids, ["a", "b"])
     assertEqual(libraryIdsOf([{ id: "station" }]), [])
 end sub
+
+sub testOnlyTheSpecsItemKindsAreKnown()
+    for each kind in ["movie", "show", "season", "episode"]
+        assertTrue(libraryKnownItemKind(kind), kind)
+    end for
+    assertTrue(not libraryKnownItemKind("short"), "a kind a later server adds")
+end sub

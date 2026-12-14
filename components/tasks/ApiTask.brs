@@ -88,7 +88,8 @@ function answer(r as object) as object
     else if r.load = "container"
         result = loadContainer(a)
     else
-        result = loadItem(a)
+        reportError("No load is named " + r.load + ".", "")
+        result = apiUnsupported()
     end if
     return result
 end function
@@ -397,10 +398,6 @@ function done(data as object) as object
     return { ok: true, status: 200, data: data, code: "", message: "" }
 end function
 
-function loadItem(a as object) as object
-    return send("getItem", { itemId: a.itemId })
-end function
-
 ' Whether itemId is among the profile's favorites of kind; a failed
 ' listing shows it as not one.
 function favoriteOf(profileId as string, kind as string, itemId as string) as boolean
@@ -557,6 +554,7 @@ function loadDetails(a as object) as object
     r = send("getItem", { itemId: a.itemId })
     if not r.ok then return r
     item = r.data
+    if not libraryKnownItemKind(item.kind) then return apiUnsupported()
     d = { item: item, credits: { cast: [], crew: [] }, favorite: favoriteOf(a.profileId, item.kind, item.id) }
     if item.kind = "movie" or item.kind = "show" then d.occasions = occasionsOf(a, item)
     if item.kind = "movie"
@@ -577,7 +575,7 @@ function loadDetails(a as object) as object
             if not show.ok then return show
             d.show = show.data
             d.seasons = [item]
-        else
+        else if item.kind = "show"
             credits = send("getItemCredits", { itemId: item.id })
             if credits.ok then d.credits = credits.data
             seasons = sendAll("listItems", {}, { parentId: item.id })

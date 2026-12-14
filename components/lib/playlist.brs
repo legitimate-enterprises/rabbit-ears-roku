@@ -15,6 +15,7 @@ function collectionCaption(c as object) as string
     return formatCountOf(c.movieCount, "movie")
 end function
 
+' "" for an entry whose kind this build does not know.
 function playlistEntryTitle(e as object) as string
     if e.collection <> invalid then return e.collection.name
     if e.artist <> invalid then return e.artist.name
@@ -22,6 +23,7 @@ function playlistEntryTitle(e as object) as string
     if e.song <> invalid then return e.song.title
     if e.video <> invalid then return e.video.title
     if e.channel <> invalid then return e.channel.title
+    if e.item = invalid then return ""
     title = itemTitle(e.item)
     if e.editionName <> invalid then title = title + " · " + e.editionName
     return title
@@ -51,7 +53,8 @@ function playlistEntryArtId(e as object) as string
     if e.song <> invalid then return e.song.albumId
     if e.video <> invalid then return e.video.id
     if e.channel <> invalid then return e.channel.id
-    return e.itemId
+    if e.itemId <> invalid then return e.itemId
+    return e.id
 end function
 
 ' The server-relative address of an entry's art, the posterUrl of the
