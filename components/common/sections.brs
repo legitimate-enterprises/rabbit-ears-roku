@@ -90,7 +90,7 @@ sub onPick(event as object)
     m.top.navigate = libraryTileRoute(s.kind, x)
 end sub
 
-' The options key on a tile of a title, video or album opens its menu.
+' The options key on a tile of a title, video, album or song opens its menu.
 ' True when the key is taken.
 function sectionsMenuKey(key as string) as boolean
     if itemMenuKey(key) then return true
@@ -98,7 +98,6 @@ function sectionsMenuKey(key as string) as boolean
     at = m.results.rowItemFocused
     if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return true
     s = m.sections[at[0]]
-    if s.kind = "songs" then return true
     t = itemMenuOf(s.kind, s.items[at[1]], m.states, m.progress)
     if t <> invalid then itemMenu(t)
     return true
