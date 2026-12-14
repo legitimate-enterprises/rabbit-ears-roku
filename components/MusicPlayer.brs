@@ -350,25 +350,19 @@ sub onStation(event as object)
         if r.ok and r.data.stream <> invalid then netCall("endPlayback", { sessionId: r.data.stream.sessionId }, {}, invalid, "onReported")
         return
     end if
-    if not r.ok and stationRetryIn(r) > 0
-        ' Now playing shows the failure while m.ends asks again.
-        m.onAir = { song: invalid, lines: [r.message], upNext: [] }
-        publish()
-        m.ends.duration = stationRetryIn(r)
-        m.ends.control = "start"
-        return
-    end if
-    if not r.ok
+    plan = stationTuneStep("music", r, CreateObject("roDateTime").AsSeconds())
+    if plan.mode = "failed"
         stopStation()
         alert(r.message)
         return
     end if
-    plan = stationNext("music", r.data, CreateObject("roDateTime").AsSeconds())
+    ' Now playing shows a retried failure too, while m.ends asks again.
     if plan.askIn > 0
         m.ends.duration = plan.askIn
         m.ends.control = "start"
     end if
-    m.onAir = { song: invalid, lines: plan.lines, upNext: stationUpNext(r.data.onAir) }
+    m.onAir = { song: invalid, lines: plan.lines, upNext: [] }
+    if r.ok then m.onAir.upNext = stationUpNext(r.data.onAir)
     if plan.mode = "on_air"
         m.onAir.song = r.data.onAir.now.song
         play(r.data.stream, m.onAir.song.title)

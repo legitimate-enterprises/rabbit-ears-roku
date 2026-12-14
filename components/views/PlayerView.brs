@@ -306,20 +306,12 @@ sub onTuned(event as object)
         if r.ok and r.data.stream <> invalid then netCall("endPlayback", { sessionId: r.data.stream.sessionId }, {}, invalid, "onReported")
         return
     end if
-    if not r.ok and stationRetryIn(r) > 0
-        ' The station shows the failure while m.ends asks again.
-        m.loading.visible = false
-        uiClear(m.waiting)
-        waiting([r.message])
-        m.ends.duration = stationRetryIn(r)
-        m.ends.control = "start"
-        return
-    end if
-    if not r.ok
+    plan = stationTuneStep(m.station.kind, r, CreateObject("roDateTime").AsSeconds())
+    if plan.mode = "failed"
         fail(r.message)
         return
     end if
-    plan = stationNext(m.station.kind, r.data, CreateObject("roDateTime").AsSeconds())
+    ' A retried failure shows waiting too, while m.ends asks again.
     if plan.askIn > 0
         m.ends.duration = plan.askIn
         m.ends.control = "start"

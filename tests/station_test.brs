@@ -108,6 +108,15 @@ sub testATuneInTheServerCouldNotAnswerIsAskedAgainSoon()
     assertEqual(stationRetryIn(apiResult(403, "{""code"": ""forbidden"", ""message"": ""no""}")), -1, "refused")
 end sub
 
+sub testATuneInStepPlaysWaitsRetriesOrFails()
+    now = stationSeconds("2026-11-13T20:52:00Z")
+    onAir = { status: "between_programs", next: stationMovie("Salt and Ember", "2026-11-13T21:00:00Z", "2026-11-13T22:40:00Z") }
+    r = apiResult(200, FormatJson({ onAir: onAir, resumesAt: "2026-11-13T21:00:00Z" }))
+    assertEqual(stationTuneStep("movies", r, now), stationNext("movies", r.data, now), "an answer is its plan")
+    assertEqual(stationTuneStep("movies", apiResult(-28, ""), now), { mode: "retry", askIn: 5, lines: ["Can't reach the server."] }, "out of reach")
+    assertEqual(stationTuneStep("movies", apiResult(404, "{""code"": ""not_found"", ""message"": ""no""}"), now), { mode: "failed", askIn: -1, lines: ["no"] }, "a refusal stands")
+end sub
+
 sub testTransportKeysDoNothingOnAStation()
     for each key in ["play", "rewind", "fastforward", "replay"]
         assertTrue(stationIgnores(key), key)

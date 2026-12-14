@@ -107,6 +107,16 @@ function stationRetryIn(r as object) as integer
     return -1
 end function
 
+' What a player does with a tune-in result, r, at nowSeconds: its
+' stationNext plan, or mode retry, shown with askIn when the failure is
+' asked again, or failed, which stands; lines word either failure.
+function stationTuneStep(kind as string, r as object, nowSeconds as integer) as object
+    if r.ok then return stationNext(kind, r.data, nowSeconds)
+    retryIn = stationRetryIn(r)
+    if retryIn > 0 then return { mode: "retry", askIn: retryIn, lines: [r.message] }
+    return { mode: "failed", askIn: -1, lines: [r.message] }
+end function
+
 ' A music station's read-only Up next: the songs of upNext, in the order
 ' they play.
 function stationUpNext(onAir as object) as object

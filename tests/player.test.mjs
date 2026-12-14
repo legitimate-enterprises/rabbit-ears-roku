@@ -33,3 +33,9 @@ test("subtitles follow the Roku's captions mode until the viewer picks one", () 
   assert.match(body("onChosen"), /m\.subtitle = o\.key\s+m\.picked = true/);
   assert.ok(read("../components/tasks/DeviceWatchTask.brs").includes("changed.captionMode = mode"));
 });
+
+test("both players step a tune-in answer through the same lib decision", () => {
+  assert.ok(body("onTuned").includes("stationTuneStep(m.station.kind, r,"));
+  const music = read("../components/MusicPlayer.brs").match(/^sub onStation\([\s\S]*?^end sub/m)?.[0] ?? "";
+  assert.ok(music.includes('stationTuneStep("music", r,'));
+});
