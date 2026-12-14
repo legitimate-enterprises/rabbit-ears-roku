@@ -29,7 +29,7 @@ sub init()
     ' What ApiTask keeps: cacheExpired is the second of the last write the
     ' server answered, and cacheVersion rises when a refresh changed a kept answer.
     m.global.addFields({ cacheExpired: 0, cacheVersion: 0 })
-    ' The last local check, as lib/home.brs reads it.
+    ' The last local check, as lib/localcheck.brs reads it.
     m.global.addFields({ home: { url: "", at: 0 } })
     m.global.observeFieldScoped("cacheVersion", "onCached")
     ' HomeView says each answer of the server's Home as it draws it.

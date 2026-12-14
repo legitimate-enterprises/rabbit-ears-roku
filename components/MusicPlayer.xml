@@ -5,7 +5,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/net.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
-    <script type="text/brightscript" uri="pkg:/components/lib/home.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/localcheck.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/quality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/music.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />

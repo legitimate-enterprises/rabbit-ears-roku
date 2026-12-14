@@ -1,5 +1,5 @@
 // Where the client headers are sent; what they carry is tested in
-// tests/api_test.brs, tests/trust_test.brs and tests/home_test.brs.
+// tests/api_test.brs, tests/trust_test.brs and tests/localcheck_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,7 +23,7 @@ test("posters carry them too, through the scene's agent", () => {
 });
 
 test("streams carry them through an agent of their own", () => {
-  const agent = body(read("../components/lib/home.brs"), "homeStreamAgent");
+  const agent = body(read("../components/lib/localcheck.brs"), "homeStreamAgent");
   assert.ok(agent.includes('CreateObject("roHttpAgent")'));
   assert.ok(agent.includes(`homeStreamSetup(agent, ${client})`));
   assert.ok(read("../components/views/PlayerView.brs").includes("m.video.setHttpAgent(homeStreamAgent())"));

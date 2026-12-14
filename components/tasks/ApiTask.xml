@@ -7,7 +7,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/cache.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/capabilities.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
-    <script type="text/brightscript" uri="pkg:/components/lib/home.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/localcheck.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/library.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/queue.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/report.brs" />

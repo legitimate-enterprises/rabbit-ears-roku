@@ -1,6 +1,6 @@
 // The wiring of a server trusted by its certificate: where the token may
 // go, what triggers rediscovery, and how artwork and media reach it. The
-// rules themselves are tested in tests/trust_test.brs and tests/home_test.brs.
+// rules themselves are tested in tests/trust_test.brs and tests/localcheck_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
