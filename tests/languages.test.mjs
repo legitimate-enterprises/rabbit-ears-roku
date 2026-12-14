@@ -1,3 +1,5 @@
+// The rows, the menu and the save are tested in brs (profile_test,
+// quality_test, library_test, player_test); these check the views wire them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,22 +11,27 @@ const details = read("components/views/DetailsView.brs");
 
 test("Preferences asks for the library's languages once and draws again with them", () => {
   assert.match(body(prefs, "init"), /netCall\("listTrackLanguages", \{\}, \{\}, invalid, "onLanguages"\)/);
-  assert.match(body(prefs, "onLanguages"), /if r\.ok then m\.languages = r\.data\s+draw\(\)/);
+  const heard = body(prefs, "onLanguages");
+  assert.match(heard, /if r\.ok then m\.languages = r\.data/);
+  assert.match(heard, /draw\(\)/);
 });
 
 test("Preferences hands the profile's languages and the library's to its rows", () => {
   const draw = body(prefs, "draw");
-  assert.match(draw, /audioLanguage: profileLanguage\(m\.profile\.audioLanguage\), subtitleLanguage: profileLanguage\(m\.profile\.subtitleLanguage\), languages: m\.languages/);
+  for (const field of ["audioLanguage: profileLanguage(m.profile.audioLanguage)", "subtitleLanguage: profileLanguage(m.profile.subtitleLanguage)", "languages: m.languages"])
+    assert.ok(draw.includes(field), field);
 });
 
 test("a saved language is kept on the profile as a skip amount is, and says why a save failed", () => {
-  assert.match(body(prefs, "onSkipSaved"), /p\.Append\(s\.body\)/);
+  const saved = body(prefs, "onSkipSaved");
+  assert.match(saved, /profileSaved\(who\.profiles, m\.profile\.id, s\.body\)/);
+  assert.match(saved, /m\.errors\[s\.label\] = r\.message/);
   assert.match(body(prefs, "choose"), /m\.skipSave = save[\s\S]*?"onSkipSaved"/);
 });
 
 test("the Audio row and menu name the track that plays, by the profile's language", () => {
   assert.match(body(details, "audioPlaying"), /playerAudioPlaying\(m\.audio, m\.audioTrackId, profileLanguage\(profileActive\(m\.global\.me, m\.global\.profileId\)\.audioLanguage\)\)/);
-  assert.match(body(details, "mediaRows"), /playing = audioPlaying\(\)[\s\S]*?formatAudio\(playing\)/);
-  assert.match(body(details, "openAudio"), /checked: playing <> invalid and t\.id = playing\.id/);
-  for (const lib of ["player", "profile"]) assert.match(read("components/views/DetailsView.xml"), new RegExp(`lib/${lib}\\.brs`));
+  assert.match(body(details, "mediaRows"), /playing = audioPlaying\(\)[\s\S]*?qualityMediaRows\(m\.file, playing, /);
+  assert.match(body(details, "openAudio"), /libraryAudioOptions\(m\.audio, audioPlaying\(\)\)/);
+  for (const lib of ["library", "player", "profile", "quality"]) assert.match(read("components/views/DetailsView.xml"), new RegExp(`lib/${lib}\\.brs`), lib);
 });

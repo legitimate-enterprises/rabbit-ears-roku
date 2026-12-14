@@ -107,11 +107,9 @@ end sub
 function menuAct(id as string, t as object) as boolean
     profileId = m.global.profileId
     itemId = t.item.id
-    audience = controlsAudienceOf(id)
-    if audience = "rating"
-        netCall("clearAudience", { itemId: t.markId }, {}, invalid, "onItemMenuDone")
-    else if audience <> invalid
-        netCall("setAudience", { itemId: t.markId }, {}, { audience: audience }, "onItemMenuDone")
+    audience = controlsAudienceCall(id, t.markId)
+    if audience <> invalid
+        netCall(audience.op, audience.params, {}, audience.body, "onItemMenuDone")
     else if id = "play" and t.container <> invalid
         containerPlay(t.container, false)
     else if id = "play" and t.kind = "song"
@@ -185,10 +183,7 @@ end sub
 ' A For the adult has names the audience of holder, the movie or show a title
 ' follows, or the channel; choosing marks that, and By rating clears it.
 sub itemMenuFor(t as object, holder as object)
-    t.forKind = controlsForKind(t.kind)
-    if not libraryAdult(m.global.me.profiles, m.global.profileId) then t.forKind = invalid
-    t.mark = holder.audience
-    t.markId = holder.id
+    t.Append(controlsForOf(t.kind, holder, libraryAdult(m.global.me.profiles, m.global.profileId)))
     t.holderLoad = invalid
 end sub
 

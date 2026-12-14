@@ -43,6 +43,16 @@ function controlsPlayTarget(episodes as object, states as object) as dynamic
     return { index: i, resuming: resuming, label: controlsPlayLabel(resuming), span: controlsEpisodeSpan(episodes[i]) }
 end function
 
+' The ids of a show, season or channel page's button row, in focus order:
+' Play and Shuffle where it has them, then Watched, Favorite and More.
+function controlsButtonIds(plays as boolean, shuffles as boolean) as object
+    ids = []
+    if plays then ids.Push("play")
+    if shuffles then ids.Push("shuffle")
+    ids.Append(["watched", "favorite", "more"])
+    return ids
+end function
+
 ' The title a play-order row, or a collection's movie, names.
 function controlsRowTitle(row as object) as string
     if row.video <> invalid then return row.video.title
@@ -96,6 +106,14 @@ function controlsForRows(forKind as string, mark as dynamic) as object
     end for
     if forKind = "title" then rows.Push({ id: "audience:rating", label: "By rating", indent: true, checked: mark = invalid })
     return rows
+end function
+
+' A title's For as an adult sees it, from holder, the movie, show or
+' channel it marks: { forKind, mark, markId }; a kid's has no forKind.
+function controlsForOf(kind as string, holder as object, adult as boolean) as object
+    forKind = controlsForKind(kind)
+    if not adult then forKind = invalid
+    return { forKind: forKind, mark: holder.audience, markId: holder.id }
 end function
 
 ' A menu as { id, label } rows, whose sections are set apart by rule on the
@@ -178,6 +196,16 @@ end function
 function controlsAudienceOf(id as string) as dynamic
     if Left(id, 9) <> "audience:" then return invalid
     return id.Mid(9)
+end function
+
+' The call a For row makes on the holder markId, as { op, params, body }:
+' By rating clears its audience, the others set it; invalid for a row that
+' is no For choice.
+function controlsAudienceCall(id as string, markId as dynamic) as dynamic
+    audience = controlsAudienceOf(id)
+    if audience = invalid then return invalid
+    if audience = "rating" then return { op: "clearAudience", params: { itemId: markId }, body: invalid }
+    return { op: "setAudience", params: { itemId: markId }, body: { audience: audience } }
 end function
 
 ' Where Play goes for a playlist of movies or tv whose play order is rows,

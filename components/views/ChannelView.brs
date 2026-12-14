@@ -49,24 +49,19 @@ sub onChannel(event as object)
     end for
     uiFacts(m.page, parts, x, 192)
     row = []
-    m.layout = [[]]
+    m.layout = [controlsButtonIds(m.videos.Count() > 0, m.videos.Count() > 0)]
     if m.videos.Count() > 0
         m.controls.play = uiButton(m.page, "play", "Play", "p", 0, 0, false, "play")
         row.Push(m.controls.play)
-        m.layout[0].Push("play")
         m.controls.shuffle = uiButton(m.page, "shuffle", "", "s", 0, 0, false, "shuffle")
         row.Push(m.controls.shuffle)
-        m.layout[0].Push("shuffle")
     end if
     overall = libraryChannelStatus(c)
     m.allWatched = overall = "WATCHED"
     row.Push(watchedControl(m.page, overall))
-    m.layout[0].Push("watched")
     row.Push(favoriteControl(m.page))
-    m.layout[0].Push("favorite")
     m.controls.more = uiButton(m.page, "more", "", "s", 0, 0, false, "more")
     row.Push(m.controls.more)
-    m.layout[0].Push("more")
     uiRow(row, x, 250, 24)
     if overview <> invalid
         l = uiLabel(m.page, overview, 28, false, "sub", x, 360, 1100)

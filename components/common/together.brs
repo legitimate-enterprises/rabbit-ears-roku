@@ -257,10 +257,7 @@ end sub
 
 ' The rows of Watch together in More's menu at this TV's stage.
 function togetherRows() as object
-    stage = togetherStage(m.tg, m.global.profileId)
-    if stage = "none" then return [{ id: "together", label: "Watch together" }]
-    if stage = "join" then return [{ id: "join", label: "Join " + togetherName(m.tg.members[0], m.global.profileId) }]
-    return [{ id: "leave", label: "Leave" }]
+    return togetherMenuRows(m.tg, m.global.profileId)
 end function
 
 ' More's menu over the view.

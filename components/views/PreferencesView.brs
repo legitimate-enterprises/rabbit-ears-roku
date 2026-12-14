@@ -263,9 +263,7 @@ sub onSkipSaved(event as object)
     m.errors.Delete(s.label)
     if r.ok
         who = m.global.me
-        for each p in who.profiles
-            if p.id = m.profile.id then p.Append(s.body)
-        end for
+        profileSaved(who.profiles, m.profile.id, s.body)
         m.global.me = who
     else
         m.errors[s.label] = r.message

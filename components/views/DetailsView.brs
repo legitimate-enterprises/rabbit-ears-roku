@@ -32,7 +32,7 @@ end sub
 ' Subtitles and Written by, and rows that would pass bottom.
 function facts(rows as object, x as integer, y as integer, bottom as integer, short as boolean) as integer
     for each r in rows
-        menu = (r[0] = "Audio" and m.audio.Count() > 1) or r[0] = "Edition"
+        menu = libraryFactMenu(r[0], m.audio.Count())
         h = 46
         if menu then h = 64
         if short and y + h > bottom then exit for
@@ -83,26 +83,10 @@ end function
 ' Audio tracks of the file, Subtitles listed by language, and the video
 ' line with this device's verdict.
 function mediaRows() as object
-    m.audio = []
-    subs = ""
-    audioLabel = ""
-    if m.file <> invalid
-        for each t in m.file.tracks
-            if t.kind = "audio" then m.audio.Push(t)
-        end for
-        playing = audioPlaying()
-        if playing <> invalid then audioLabel = formatAudio(playing)
-        subs = formatSubtitles(m.file.tracks)
-    end if
-    verdict = invalid
-    tone = "ok"
-    if m.d.playability <> invalid
-        verdict = qualityVerdict(m.d.playability.verdict)
-        if m.d.playability.verdict <> "direct_play" then tone = "accent"
-    end if
-    video = formatVideo(m.file)
-    if verdict <> invalid then video = video + " · "
-    return [["Audio", audioLabel], ["Subtitles", subs], ["Video", video, verdict, tone]]
+    m.audio = libraryAudioTracks(m.file)
+    playing = invalid
+    if m.file <> invalid then playing = audioPlaying()
+    return qualityMediaRows(m.file, playing, m.d.playability)
 end function
 
 ' A row of people, label over their photos, names and field, which holds
@@ -263,8 +247,7 @@ function collectionsRow(item as object, x as integer, y as integer) as integer
     ids = []
     for i = 0 to item.collections.Count() - 1
         id = "col" + i.ToStr()
-        icon = { UNWATCHED: "dot", PARTIAL: "dot-half" }[libraryCollectionStatus(item.collections[i])]
-        if icon = invalid then icon = ""
+        icon = libraryMarkIcon(libraryCollectionStatus(item.collections[i]))
         m.controls[id] = uiButton(m.top, id, item.collections[i].name, "s", 0, 0, true, icon)
         row.Push(m.controls[id])
         ids.Push(id)
@@ -300,18 +283,15 @@ sub drawShow(item as object)
         m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, false, "play")
         row.Push(m.controls.play)
     end if
-    buttons = []
-    if target <> invalid then buttons.Push("play")
+    buttons = controlsButtonIds(target <> invalid, libraryShuffles(all))
     if libraryShuffles(all)
         m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, false, "shuffle")
         row.Push(m.controls.shuffle)
-        buttons.Push("shuffle")
     end if
     row.Push(watchedControl(m.top, overall))
     row.Push(favoriteControl(m.top))
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, false, "more")
     row.Push(m.controls.more)
-    buttons.Append(["watched", "favorite", "more"])
     if target <> invalid then containerRow(m.top, row, span, x, top + 64, 24, 400) else uiRow(row, x, top + 64, 24)
     y = overview(item, x, top + 180, 1100)
     uiLabel(m.top, "Seasons", 30, true, "text", x, y)
@@ -407,14 +387,9 @@ sub closeMenu()
 end sub
 
 sub openAudio()
-    options = []
-    playing = audioPlaying()
-    for each t in m.audio
-        options.Push({ label: formatAudio(t), checked: playing <> invalid and t.id = playing.id, disabled: false })
-    end for
     m.menu = m.top.CreateChild("OptionMenu")
     m.menu.heading = "Audio"
-    m.menu.options = options
+    m.menu.options = libraryAudioOptions(m.audio, audioPlaying())
     m.menu.translation = [(1920 - 660) \ 2, 200]
     m.menu.observeFieldScoped("chosen", "onAudioChosen")
     m.menu.observeFieldScoped("cancelled", "closeMenu")

@@ -23,25 +23,22 @@ sub draw()
     m.watchStatus = libraryChildrenStatus(ids, m.d.states)
     m.allWatched = m.watchStatus = "WATCHED"
     row = []
-    m.layout = [[]]
+    m.layout = [controlsButtonIds(m.focus >= 0, libraryShuffles(m.episodes))]
     span = ""
     if m.focus >= 0
         span = target.span
         m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, true, "play")
         row.Push(m.controls.play)
-        m.layout[0].Push("play")
     end if
     if libraryShuffles(m.episodes)
         m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle")
         row.Push(m.controls.shuffle)
-        m.layout[0].Push("shuffle")
     end if
     m.favorite = m.d.favorite
     row.Push(watchedControl(m.top, m.watchStatus, true))
     row.Push(favoriteControl(m.top, true))
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
     row.Push(m.controls.more)
-    m.layout[0].Append(["watched", "favorite", "more"])
     if m.focus >= 0 then containerRow(m.top, row, span, 712, 96, 20, 380) else uiRow(row, 712, 96, 20)
     overview = overviewOf(season)
     if overview = "" then overview = overviewOf(m.d.show)

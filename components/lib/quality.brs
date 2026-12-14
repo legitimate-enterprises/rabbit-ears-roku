@@ -4,6 +4,27 @@ function qualityVerdict(verdict as string) as string
     return { direct_play: "Direct play", remux: "Remux", audio_transcode: "Audio transcode", video_transcode: "Transcode" }[verdict]
 end function
 
+' A details page's rows of its file as [label, value], the Video row with
+' this device's verdict on playability and its tone: Audio names the track
+' playing, Subtitles the languages.
+function qualityMediaRows(file as dynamic, playing as dynamic, playability as dynamic) as object
+    subs = ""
+    audioLabel = ""
+    if file <> invalid
+        if playing <> invalid then audioLabel = formatAudio(playing)
+        subs = formatSubtitles(file.tracks)
+    end if
+    verdict = invalid
+    tone = "ok"
+    if playability <> invalid
+        verdict = qualityVerdict(playability.verdict)
+        if playability.verdict <> "direct_play" then tone = "accent"
+    end if
+    video = formatVideo(file)
+    if verdict <> invalid then video = video + " · "
+    return [["Audio", audioLabel], ["Subtitles", subs], ["Video", video, verdict, tone]]
+end function
+
 ' Menu rows, top to bottom: { label, detail, verdict, tone, checked,
 ' disabled, network }, where tone is a uiColor name and network is what
 ' picking the row sends. Away from home Auto comes first; at home there is

@@ -114,6 +114,27 @@ sub testOnlyTitlesAndChannelsAreMarkedAndKidsHaveNoFor()
     end for
 end sub
 
+sub testAnAdultsForNamesItsHoldersMarkAndAKidHasNone()
+    show = { id: uid(7), kind: "show", audience: "kids" }
+    assertEqual(controlsForOf("episode", show, true), { forKind: "title", mark: "kids", markId: uid(7) }, "an episode marks its show")
+    assertEqual(controlsForOf("video", { id: uid(8) }, true), { forKind: "channel", mark: invalid, markId: uid(8) }, "a video its channel")
+    assertEqual(controlsForOf("movie", show, false).forKind, invalid, "a kid")
+    assertEqual(controlsForOf("song", show, true).forKind, invalid)
+end sub
+
+sub testAForRowSetsTheHoldersAudienceAndByRatingClearsIt()
+    assertEqual(controlsAudienceCall("audience:kids", uid(7)), { op: "setAudience", params: { itemId: uid(7) }, body: { audience: "kids" } })
+    assertEqual(controlsAudienceCall("audience:adults", uid(7)).body, { audience: "adults" })
+    assertEqual(controlsAudienceCall("audience:rating", uid(7)), { op: "clearAudience", params: { itemId: uid(7) }, body: invalid })
+    assertEqual(controlsAudienceCall("favorite", uid(7)), invalid, "no For row")
+end sub
+
+sub testAShowSeasonOrChannelRowIsPlayShuffleWatchedFavoriteThenMore()
+    assertEqual(controlsButtonIds(true, true), ["play", "shuffle", "watched", "favorite", "more"])
+    assertEqual(controlsButtonIds(true, false), ["play", "watched", "favorite", "more"], "too few to shuffle")
+    assertEqual(controlsButtonIds(false, false), ["watched", "favorite", "more"], "nothing to play")
+end sub
+
 sub testAnItemsMoreMenuHasStartOverDismissTogetherThenGoToAddThenFor()
     t = { kind: "episode", startOver: true, dismiss: true, together: true, show: {}, season: {}, addable: true, forKind: "title", mark: "everyone" }
     rows = controlsMenu(t)

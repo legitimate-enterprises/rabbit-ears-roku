@@ -241,6 +241,15 @@ function togetherAction(id as string, w as dynamic, item as dynamic) as dynamic
     return invalid
 end function
 
+' The rows of Watch together in a details page's More menu, as { id, label },
+' at this TV's stage: open one, join the opener's, or leave the one it is in.
+function togetherMenuRows(w as dynamic, me as string) as object
+    stage = togetherStage(w, me)
+    if stage = "none" then return [{ id: "together", label: "Watch together" }]
+    if stage = "join" then return [{ id: "join", label: "Join " + togetherName(w.members[0], me) }]
+    return [{ id: "leave", label: "Leave" }]
+end function
+
 ' Milliseconds until the answer's change takes effect, sinceMs after it
 ' arrived, on the server's clock less oneWayMs, half the quickest round
 ' trip, the time the answer took to arrive; zero or less once it has.

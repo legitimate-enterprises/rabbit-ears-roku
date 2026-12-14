@@ -459,6 +459,14 @@ function watchedButton(status as string) as object
     return { text: "", kind: "a", icon: icon }
 end function
 
+' The amber dot a button draws for a status: full while unwatched, half
+' while partly watched, "" once watched or unknown.
+function libraryMarkIcon(status as string) as string
+    if status = "UNWATCHED" then return "dot"
+    if status = "PARTIAL" then return "dot-half"
+    return ""
+end function
+
 ' What a browse tab of kind shows in place of an empty view's tiles, with
 ' filtered whether a filter is on; "" for a view that shows nothing.
 function libraryEmptyText(kind as string, view as string, filtered = false as boolean) as string
@@ -792,6 +800,31 @@ function libraryVideoNeighbors(videos as object, videoId as string) as object
         end if
     end for
     return out
+end function
+
+' The audio tracks of a details page's file, none without a file.
+function libraryAudioTracks(file as dynamic) as object
+    tracks = []
+    if file = invalid then return tracks
+    for each t in file.tracks
+        if t.kind = "audio" then tracks.Push(t)
+    end for
+    return tracks
+end function
+
+' Whether a details fact row opens a menu: Edition, and Audio of a file
+' with more than one track.
+function libraryFactMenu(label as string, audioCount as integer) as boolean
+    return (label = "Audio" and audioCount > 1) or label = "Edition"
+end function
+
+' The Audio menu's rows, one per track, the one playing checked.
+function libraryAudioOptions(tracks as object, playing as dynamic) as object
+    options = []
+    for each t in tracks
+        options.Push({ label: formatAudio(t), checked: playing <> invalid and t.id = playing.id, disabled: false })
+    end for
+    return options
 end function
 
 ' An episode's first three cast as its Guest stars line; none without cast.

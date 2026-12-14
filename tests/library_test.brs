@@ -500,12 +500,36 @@ sub testEditionLabelReadsNameRuntimeAndCopies()
     assertEqual(libraryEditionLabel({ name: "Theatrical", copies: [] }), "Theatrical")
 end sub
 
+sub testACollectionButtonDrawsItsDotUntilWatched()
+    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 3 })), "dot")
+    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 1 })), "dot-half")
+    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3, unwatchedCount: 0 })), "", "watched")
+    assertEqual(libraryMarkIcon(libraryCollectionStatus({ movieCount: 3 })), "", "counts unknown")
+end sub
+
 sub testEditionFileIsItsFirstCopyElseTheItemsFirst()
     files = [{ id: 301 }, { id: 303 }, { id: 302 }]
     assertEqual(libraryEditionFile(files, cuts()[1]).id, 302, "the tallest copy of the chosen cut")
     assertEqual(libraryEditionFile(files, invalid).id, 301, "no edition chosen: as before")
     assertEqual(libraryEditionFile(files, { id: 33, copies: [] }).id, 301, "a cut without files")
     assertEqual(libraryEditionFile([], cuts()[0]), invalid)
+end sub
+
+sub testAFactRowOpensAMenuForEditionsAndForMoreThanOneAudioTrack()
+    assertEqual([libraryFactMenu("Edition", 0), libraryFactMenu("Audio", 2)], [true, true])
+    assertEqual([libraryFactMenu("Audio", 1), libraryFactMenu("Subtitles", 3), libraryFactMenu("Video", 2)], [false, false, false])
+end sub
+
+sub testTheAudioMenuListsTheFilesTracksWithTheOnePlayingChecked()
+    english = { id: uid(5), kind: "audio", language: "eng", codec: "eac3", channels: 6 }
+    french = { id: uid(6), kind: "audio", language: "fre", codec: "aac", channels: 2 }
+    tracks = libraryAudioTracks({ tracks: [{ id: uid(4), kind: "video" }, english, { id: uid(7), kind: "subtitle" }, french] })
+    assertEqual(tracks, [english, french])
+    assertEqual(libraryAudioTracks(invalid), [], "no file")
+    options = libraryAudioOptions(tracks, french)
+    assertEqual(labels(options), ["English · Dolby Digital Plus 5.1", "French · AAC Stereo"])
+    assertEqual([options[0].checked, options[1].checked], [false, true])
+    assertEqual(libraryAudioOptions(tracks, invalid)[0].checked, false, "none known playing")
 end sub
 
 sub testThePlayersFileIsTheOneTheStreamNames()
