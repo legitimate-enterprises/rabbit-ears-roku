@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-14",
+    "changes": [
+      "Home shows a YouTube station on now instead of stopping the app.",
+      "Playlists, Home and the player leave alone what a newer server adds.",
+      "Menus read Watch Together, Mark as watched and Mark as unwatched, and players Next up.",
+      "Search opens a song's options menu, as Music does."
+    ]
+  },
+  {
     "date": "2026-12-13",
     "changes": [
       "More menus open on their first row.",
