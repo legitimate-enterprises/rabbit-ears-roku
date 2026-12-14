@@ -151,7 +151,6 @@ const placeholders = {
   show: tv,
   album: (x, y) => Math.min(arc(x, y, 12, 12, 9), Math.hypot(x - 12, y - 12) - 2),
   artist: (x, y) => Math.min(stroke(box(x, y, 12, 8, 3, 5, 3)), y > 11 ? arc(x, y, 12, 11, 6) : 99, lines(x, y, [[12, 17, 12, 21], [8, 21, 16, 21]])),
-  song: (x, y) => Math.min(Math.hypot(x - 8, y - 17) - 3.5, lines(x, y, [[11, 17, 11, 5], [11, 5, 19, 7]])),
   channel: (x, y) => Math.min(tv(x, y), convex([[10, 10], [10, 18], [16, 14]])(x, y)),
   video: (x, y) => Math.min(stroke(box(x, y, 12, 12, 9, 7, 2)), convex([[10, 9], [10, 15], [15, 12]])(x, y)),
   playlist: (x, y) => lines(x, y, [[4, 7, 20, 7], [4, 12, 20, 12], [4, 17, 14, 17]]),
