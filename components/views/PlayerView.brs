@@ -79,7 +79,7 @@ sub init()
     m.quickGone = timer(1, false, "onQuickGone")
     m.quickGone.duration = 0.6
     m.hide = timer(5, false, "onHide")
-    m.report = timer(10, true, "onReport")
+    m.report = timer(limitSeconds("report"), true, "onReport")
     m.watch = CreateObject("roSGNode", "DeviceWatchTask")
     m.watch.observeFieldScoped("changed", "onChanged")
     m.top.observeField("focusedChild", "uiRestore")

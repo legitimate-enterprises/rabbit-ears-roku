@@ -3,6 +3,7 @@
 <component name="PlayerView" extends="Group">
     <script type="text/brightscript" uri="PlayerView.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/limits.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/focus.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/localcheck.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />

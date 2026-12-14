@@ -21,15 +21,15 @@ sub work()
     end for
     for each host in targets
         target = CreateObject("roSocketAddress")
-        target.SetAddress(host + ":8477")
+        target.SetAddress(host + ":" + limitPort().ToStr())
         socket.SetSendToAddress(target)
         socket.SendStr(discoveryProbe())
     end for
     found = []
     seen = {}
     deadline = CreateObject("roTimespan")
-    while deadline.TotalMilliseconds() < 2000
-        msg = Wait(2000 - deadline.TotalMilliseconds(), port)
+    while deadline.TotalMilliseconds() < limitWaitMs("discovery")
+        msg = Wait(limitWaitMs("discovery") - deadline.TotalMilliseconds(), port)
         if Type(msg) = "roSocketEvent" and socket.IsReadable()
             reply = discoveryReply(socket.ReceiveStr(512), socket.GetReceivedFromAddress().GetHostName())
             if reply <> invalid and seen[reply.address] = invalid
@@ -47,7 +47,7 @@ sub work()
     WriteAsciiFile(trustFile(), m.global.serverCert)
     for each s in found
         base = "https://" + s.address
-        if trustSame(trustHealth(base, "pin", 3000), m.top.serverId)
+        if trustSame(trustHealth(base, "pin", limitWaitMs("discovered")), m.top.serverId)
             m.top.found = base
             return
         end if

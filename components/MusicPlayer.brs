@@ -33,7 +33,7 @@ sub init()
     m.audio.observeFieldScoped("position", "onPosition")
     m.audio.observeFieldScoped("duration", "onPosition")
     m.report = m.top.CreateChild("Timer")
-    m.report.duration = 10
+    m.report.duration = limitSeconds("report")
     m.report.repeat = true
     m.report.observeFieldScoped("fire", "onReport")
     m.ends = m.top.CreateChild("Timer")

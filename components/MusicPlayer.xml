@@ -3,6 +3,7 @@
 <component name="MusicPlayer" extends="Group">
     <script type="text/brightscript" uri="MusicPlayer.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/limits.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/net.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/localcheck.brs" />

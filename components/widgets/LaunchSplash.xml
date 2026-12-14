@@ -5,6 +5,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/launch.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/limits.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <interface>

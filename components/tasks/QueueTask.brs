@@ -142,14 +142,14 @@ function replay(batch as object) as object
     t.request = { op: "replaySyncActions", params: {}, query: {}, body: batch }
     t.control = "run"
     r = { ok: false, status: 0, data: invalid, code: "network", message: "" }
-    msg = Wait(60000, m.port)
+    msg = Wait(limitWaitMs("replay"), m.port)
     while msg <> invalid
         if Type(msg) = "roSGNodeEvent" and msg.getField() = "response"
             r = msg.getData()
             exit while
         end if
         handle(msg)
-        msg = Wait(60000, m.port)
+        msg = Wait(limitWaitMs("replay"), m.port)
     end while
     t.unobserveField("response")
     return r

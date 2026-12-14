@@ -100,7 +100,7 @@ function apiServerBase(text as string) as string
     if base = "" then return ""
     if Instr(1, base, "://") = 0
         base = "http://" + base
-        if Instr(Len("http://") + 1, base, ":") = 0 then base = base + ":8477"
+        if Instr(Len("http://") + 1, base, ":") = 0 then base = base + ":" + limitPort().ToStr()
     end if
     while Mid(base, Len(base)) = "/"
         base = Left(base, Len(base) - 1)
@@ -346,9 +346,9 @@ end function
 ' out of reach. The server holds a poll up to 25 seconds; the check for the
 ' title playing on another device gives up within 3, so it plays unasked.
 function apiWaitMs(op as string, query as object) as integer
-    if query.DoesExist("after") then return 35000
-    if op = "listPlaybackSessions" then return 3000
-    return 20000
+    if query.DoesExist("after") then return limitWaitMs("poll")
+    if op = "listPlaybackSessions" then return limitWaitMs("sessions")
+    return limitWaitMs("request")
 end function
 
 ' Whether a reply found the device locked at Who's watching, which then

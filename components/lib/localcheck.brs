@@ -8,7 +8,7 @@
 ' server forgets a confirmation after 15.
 function homeDue(server as string, home as object, nowSeconds as integer) as boolean
     if apiLocal(server) then return false
-    return home.at = 0 or nowSeconds - home.at >= 600
+    return home.at = 0 or nowSeconds - home.at >= limitSeconds("localCheck")
 end function
 
 ' The check a startLocalCheck reply r starts, its addresses only those that

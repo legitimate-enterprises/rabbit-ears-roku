@@ -1,0 +1,55 @@
+' The numbers the app's requests agree on, by name.
+
+' The port a server listens on when its address names none.
+function limitPort() as integer
+    return 8477
+end function
+
+' roUrlTransfer's failure codes, cURL's own negated: noHost, no such host;
+' refused, refused or no route; handshake, the port answers but not with
+' TLS; peerCert and caCert, a certificate not trusted; noCertFile, the
+' certificate file to trust is missing.
+function limitCode(name as string) as integer
+    return {
+        noHost: -6
+        refused: -7
+        timeout: -28
+        handshake: -35
+        peerCert: -51
+        caCert: -60
+        noCertFile: -77
+    }[name]
+end function
+
+' How long a wait on an answer lasts before it counts as none: a request;
+' a poll, which the server holds up to 25 seconds; the check for the title
+' playing on another device, which gives up so it plays unasked; a health
+' probe before an address is chosen, and at one discovery found; the
+' discovery broadcast's and the local check's replies; the scene's search
+' for a lost server; the write queue keeping a write, sending what it
+' holds, and the server answering one of its batches.
+function limitWaitMs(name as string) as integer
+    return {
+        request: 20000
+        poll: 35000
+        sessions: 3000
+        probe: 5000
+        discovered: 3000
+        discovery: 2000
+        localCheck: 2000
+        rediscover: 20000
+        queueWrite: 10000
+        queueSettle: 30000
+        replay: 60000
+    }[name]
+end function
+
+' How often what repeats repeats: a local check stands 10 minutes,
+' whatever it found, as the server forgets a confirmation after 15; a
+' player reports its position or throughput every 10 seconds.
+function limitSeconds(name as string) as integer
+    return {
+        localCheck: 600
+        report: 10
+    }[name]
+end function

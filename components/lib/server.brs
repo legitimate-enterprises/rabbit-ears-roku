@@ -47,7 +47,7 @@ function serverCheck(a as object, stored as string, replies as object) as object
     stored = LCase(stored)
     secure = "https://" + serverText(a)
     port = a.port
-    if port = 0 then port = 8477
+    if port = 0 then port = limitPort()
     plain = "http://" + a.host + ":" + port.ToStr()
     first = "https://" + a.host + ":" + port.ToStr()
     if replies.Count() = 0 then return { probe: secure, trust: "" }
@@ -125,9 +125,9 @@ function serverReply(r as object) as string
         if Type(r.data) = "roAssociativeArray" and serverString(r.data.status) = "ok" then return "ok"
         return "other"
     end if
-    if r.status = -6 then return "notfound"
-    if r.status = -51 or r.status = -60 then return "certificate"
-    if r.status = -35 then return "handshake"
+    if r.status = limitCode("noHost") then return "notfound"
+    if r.status = limitCode("peerCert") or r.status = limitCode("caCert") then return "certificate"
+    if r.status = limitCode("handshake") then return "handshake"
     if r.status > 0 then return "other"
     return "silent"
 end function
@@ -148,7 +148,7 @@ function serverShown(base as string) as string
     if scheme = 0 then return ""
     shown = base.Mid(scheme + 2)
     port = ":443"
-    if serverPlain(base) then port = ":8477"
+    if serverPlain(base) then port = ":" + limitPort().ToStr()
     if Right(shown, Len(port)) = port then shown = Left(shown, Len(shown) - Len(port))
     return shown
 end function

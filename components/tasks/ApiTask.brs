@@ -106,7 +106,7 @@ end sub
 function loadProbe(a as object) as object
     mode = ""
     if a.trust <> invalid then mode = a.trust
-    return trustHealth(a.base, mode, 5000)
+    return trustHealth(a.base, mode, limitWaitMs("probe"))
 end function
 
 ' Whether a.base presents a.key's certificate and is its server: the
@@ -485,7 +485,7 @@ end function
 function loadBif(a as object) as object
     file = bifFile(a.sessionId)
     xfer = transfer(a.url)
-    reply = finish(xfer, xfer.AsyncGetToFile(file))
+    reply = finish(xfer, xfer.AsyncGetToFile(file), limitWaitMs("request"))
     if reply.code <> 200 then return apiResult(reply.code, "")
     head = CreateObject("roByteArray")
     head.ReadFile(file, 0, 64)

@@ -37,7 +37,7 @@ function trustHealth(base as string, mode as string, waitMs as integer) as objec
     if xfer.AsyncGetToString() then msg = Wait(waitMs, port)
     if Type(msg) <> "roUrlEvent"
         xfer.AsyncCancel()
-        return apiResult(-28, "")
+        return apiResult(limitCode("timeout"), "")
     end if
     return apiResult(msg.GetResponseCode(), msg.GetString())
 end function
@@ -66,9 +66,9 @@ end function
 ' (-35); "bug" for a missing certificate file (-77); "" for anything
 ' else, every HTTP status among them.
 function trustLost(code as integer, mode as string) as string
-    if code = -77 then return "bug"
-    if code = -6 or code = -7 or code = -28 then return "lost"
-    if mode = "pin" and (code = -60 or code = -35) then return "lost"
+    if code = limitCode("noCertFile") then return "bug"
+    if code = limitCode("noHost") or code = limitCode("refused") or code = limitCode("timeout") then return "lost"
+    if mode = "pin" and (code = limitCode("caCert") or code = limitCode("handshake")) then return "lost"
     return ""
 end function
 

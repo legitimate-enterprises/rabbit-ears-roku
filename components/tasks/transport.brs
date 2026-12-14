@@ -32,8 +32,8 @@ function homeFound() as string
     end for
     found = ""
     clock = CreateObject("roTimespan")
-    while found = "" and tries.Count() > 0 and clock.TotalMilliseconds() < 2000
-        msg = Wait(2000 - clock.TotalMilliseconds(), port)
+    while found = "" and tries.Count() > 0 and clock.TotalMilliseconds() < limitWaitMs("localCheck")
+        msg = Wait(limitWaitMs("localCheck") - clock.TotalMilliseconds(), port)
         if Type(msg) <> "roUrlEvent" then exit while
         id = msg.GetSourceIdentity().ToStr()
         t = tries[id]
@@ -78,12 +78,12 @@ end function
 
 ' The reply of a started transfer, or a timeout as roUrlTransfer's own
 ' code for one.
-function finish(xfer as object, started as boolean, waitMs = 20000 as integer) as object
+function finish(xfer as object, started as boolean, waitMs as integer) as object
     msg = invalid
     if started then msg = Wait(waitMs, xfer.GetMessagePort())
     if Type(msg) <> "roUrlEvent"
         xfer.AsyncCancel()
-        return { code: -28, text: "", type: "", retryAfter: "" }
+        return { code: limitCode("timeout"), text: "", type: "", retryAfter: "" }
     end if
     headers = msg.GetResponseHeaders()
     retry = ""
@@ -98,8 +98,8 @@ end function
 ' ask first. A queued write answers once the queue keeps it, and a
 ' sign-out or a lock waits for the queue to be sent.
 function send(op as string, params = {} as object, query = {} as object, body = invalid as dynamic) as object
-    if m.global.queue <> invalid and queueOps().DoesExist(op) then return queueSubmit({ op: op, params: params, query: query, body: body }, 10000)
-    if m.global.queue <> invalid and queueSettles(op) then queueSubmit({ op: "settle" }, 30000)
+    if m.global.queue <> invalid and queueOps().DoesExist(op) then return queueSubmit({ op: op, params: params, query: query, body: body }, limitWaitMs("queueWrite"))
+    if m.global.queue <> invalid and queueSettles(op) then queueSubmit({ op: "settle" }, limitWaitMs("queueSettle"))
     req = apiRequest(op, params, query, body)
     req.waitMs = apiWaitMs(op, query)
     if req.method = "GET"
@@ -168,9 +168,9 @@ function rediscover(since as integer) as boolean
     found = m.global.rediscovered
     if found.gen = since
         m.global.rediscover = { since: since }
-        msg = Wait(20000, port)
+        msg = Wait(limitWaitMs("rediscover"), port)
         while msg <> invalid and msg.getData().gen = since
-            msg = Wait(20000, port)
+            msg = Wait(limitWaitMs("rediscover"), port)
         end while
         found = { found: false }
         if msg <> invalid then found = msg.getData()
@@ -185,7 +185,7 @@ function attempt(req as object) as object
     xfer.SetRequest(req.method)
     if req.method = "POST" or req.method = "PUT"
         xfer.AddHeader("Content-Type", "application/json")
-        reply = finish(xfer, xfer.AsyncPostFromString(req.body))
+        reply = finish(xfer, xfer.AsyncPostFromString(req.body), limitWaitMs("request"))
     else
         reply = finish(xfer, xfer.AsyncGetToString(), req.waitMs)
     end if
