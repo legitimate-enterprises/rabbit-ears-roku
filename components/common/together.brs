@@ -65,7 +65,7 @@ end sub
 sub togetherPoll()
     if m.tgBusy then return
     if togetherMine()
-        togetherAsk("one", "getWatchTogether", { watchTogetherId: m.tg.id }, { "after": m.tg.version })
+        togetherAsk("one", "getWatchTogether", { watchTogetherId: m.tg.id }, { "afterVersion": m.tg.version })
     else
         togetherAsk("list", "listWatchTogethers", {}, { itemId: m.tgItem.id })
     end if

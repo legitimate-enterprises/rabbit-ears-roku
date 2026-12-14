@@ -276,6 +276,7 @@ end sub
 sub testTheHandoffCheckWaitsThreeSecondsAndAHeldPollItsHold()
     assertEqual(apiWaitMs("listPlaybackSessions", { itemId: 20 }), 3000, "a late answer plays the title unasked")
     assertEqual(apiWaitMs("listEvents", { after: "c1" }), 35000, "the server holds a poll 25 seconds")
+    assertEqual(apiWaitMs("getWatchTogether", { afterVersion: 4 }), 35000, "a Watch together poll is held too")
     assertEqual(apiWaitMs("getItem", {}), 20000)
 end sub
 

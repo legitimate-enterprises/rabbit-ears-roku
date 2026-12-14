@@ -395,8 +395,8 @@ sub testTheAppAlwaysWaitsForEveryoneAndReportsItsStatus()
         q = apiRequest(op, { watchTogetherId: 3 })
         assertTrue(Instr(1, q.path, "waits=true") > 0, op + " opts in: " + q.path)
     end for
-    q = apiRequest("getWatchTogether", { watchTogetherId: 3 }, { "after": 4, "rttMs": 20 })
-    assertTrue(Instr(1, q.path, "after=4") > 0 and Instr(1, q.path, "waits=true") > 0, q.path)
+    q = apiRequest("getWatchTogether", { watchTogetherId: 3 }, { "afterVersion": 4, "rttMs": 20 })
+    assertTrue(Instr(1, q.path, "afterVersion=4") > 0 and Instr(1, q.path, "waits=true") > 0, q.path)
     assertEqual(apiRequest("listWatchTogethers", {}, {}).path, "/api/v2/watch-together", "a list asks nothing")
     r = apiRequest("reportWatchTogetherReadiness", { watchTogetherId: 3 }, {}, { "holdId": uid(60), "status": "ready" })
     assertEqual(r.method, "PUT")
@@ -535,7 +535,7 @@ end sub
 ' The report is not a held poll: no round trip or floor rides on it.
 sub testOnlyAPollOrAnActionCarriesTheRoundTrip()
     assertEqual(togetherAskQuery("reportWatchTogetherReadiness", {}, 35), {})
-    assertEqual(togetherAskQuery("getWatchTogether", { "after": 4 }, 35), { "after": 4, "rttMs": 35, "floorMs": 600 })
+    assertEqual(togetherAskQuery("getWatchTogether", { "afterVersion": 4 }, 35), { "afterVersion": 4, "rttMs": 35, "floorMs": 600 })
     assertEqual(togetherAskQuery("setWatchTogetherState", {}, -1), {}, "before a round trip")
 end sub
 

@@ -44,7 +44,7 @@ sub syncPoll()
         m.tgSamples = m.tgSamples + 1
         syncAsk("getWatchTogether", invalid, {})
     else
-        syncAsk("getWatchTogether", invalid, { "after": m.tg.version })
+        syncAsk("getWatchTogether", invalid, { "afterVersion": m.tg.version })
     end if
 end sub
 
@@ -52,7 +52,7 @@ end sub
 ' is then never read.
 sub syncAsk(op as string, body as dynamic, query = {} as object)
     m.syncBusy = true
-    m.syncQuick = not query.DoesExist("after")
+    m.syncQuick = not query.DoesExist("afterVersion")
     m.tgSent.Mark()
     netCall(op, { watchTogetherId: m.tg.id }, togetherAskQuery(op, query, m.tgTrip), body, "onSync")
 end sub

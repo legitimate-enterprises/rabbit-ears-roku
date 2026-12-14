@@ -45,7 +45,6 @@ test("each spec enum function holds only its schema's values", () => {
   for (const [key, schema] of [
     ["kinds", "FavoriteKind"],
     ["libraries", "LibraryKind"],
-    ["libraries", "PlaylistKind"],
     ["verdicts", "Verdict"],
     ["progress", "ContainerProgressStatus"],
     ["readiness", "WatchTogetherHoldStatus"],

@@ -258,7 +258,7 @@ function apiNames() as object
         "measuredBitrateBps", "pauseChangedAt", "rungBitrateBps", "serverId", "showTitle", "stationName", "telemetryAt"
         "videoCodec", "videoHeight", "videoWidth", "driftMs", "holdId"
         "friendsSince", "serverKey", "spkiSha256"
-        "afterVersion", "hasClientSecret", "hasPassword", "hasTmdbKey", "videoEncoder"
+        "afterVersion", "hasClientSecret", "hasPassword", "hasTmdbKey", "mediaCookie", "ownerAccountId", "ownerHouseholdId", "videoEncoder"
     ]
     for each name in names
         m.apiNames[LCase(name)] = name
@@ -372,7 +372,7 @@ end function
 ' out of reach. The server holds a poll up to 25 seconds; the check for the
 ' title playing on another device gives up within 3, so it plays unasked.
 function apiWaitMs(op as string, query as object) as integer
-    if query.DoesExist("after") then return limitWaitMs("poll")
+    if query.DoesExist("after") or query.DoesExist("afterVersion") then return limitWaitMs("poll")
     if op = "listPlaybackSessions" then return limitWaitMs("sessions")
     return limitWaitMs("request")
 end function
