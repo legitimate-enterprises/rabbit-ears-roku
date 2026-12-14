@@ -84,6 +84,10 @@ sub testAudioTrack()
     assertEqual(formatAudio({ language: "eng", title: "Dolby Atmos 7.1", codec: "truehd", channels: 8 }), "English · Dolby Atmos 7.1")
     assertEqual(formatAudio({ language: "eng", codec: "eac3", channels: 6 }), "English · Dolby Digital Plus 5.1")
     assertEqual(formatAudio({ language: "fre", codec: "aac", channels: 2 }), "French · AAC Stereo")
+    assertEqual(formatAudio({ language: "und", codec: "aac", channels: 2 }), "Stereo", "no language shows the sound type alone")
+    assertEqual(formatAudio({ codec: "eac3", channels: 6 }), "5.1")
+    assertEqual(formatAudio({ language: "", title: "Commentary", codec: "aac", channels: 2 }), "Commentary")
+    assertEqual(formatAudio({ codec: "aac" }), "AAC", "a sound type the app has no name for falls back to the codec")
 end sub
 
 sub testSubtitleTrack()
@@ -342,7 +346,7 @@ sub testFormatLineDropsMissingParts()
     audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: false, language: "jpn", channels: 2 }]))
     assertEqual(audio, [{ icon: "speaker", text: "Japanese · Stereo" }], "first audio when none is default; layout from the channel count")
     audio = formatFormatLine(fileOf([{ kind: "audio", isDefault: true, language: "und", channelLayout: "stereo" }]))
-    assertEqual(audio, [{ icon: "speaker", text: "Unknown · stereo" }], "an undetermined language reads Unknown, as on the Audio line")
+    assertEqual(audio, [{ icon: "speaker", text: "stereo" }], "an undetermined language leaves only the sound type")
 end sub
 
 sub testFormatLineResolutionBands()

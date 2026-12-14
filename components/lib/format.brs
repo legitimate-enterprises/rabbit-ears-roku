@@ -121,15 +121,25 @@ function formatCodec(codec as dynamic) as string
 end function
 
 ' English · Dolby Atmos 7.1: the track's title when it has one, else its
-' codec and channels.
+' codec and channels. A track with no language is only that title, or its
+' channels (Stereo), or its codec.
 function formatAudio(track as object) as string
+    language = formatAudioLanguage(track.language)
     detail = track.title
+    channels = { "1": "Mono", "2": "Stereo", "6": "5.1", "8": "7.1" }[apiText(track.channels)]
     if detail = invalid or detail = ""
-        channels = { "1": "Mono", "2": "Stereo", "6": "5.1", "8": "7.1" }[apiText(track.channels)]
         detail = formatCodec(track.codec)
-        if channels <> invalid then detail = detail + " " + channels
+        if channels <> invalid
+            if language = "" then detail = channels else detail = detail + " " + channels
+        end if
     end if
-    return formatLanguage(track.language) + " · " + detail
+    return formatParts([language, detail])
+end function
+
+' The language's name, or "" when the track has none.
+function formatAudioLanguage(code as dynamic) as string
+    if code = invalid or code = "" or code = "und" then return ""
+    return formatLanguage(code)
 end function
 
 function formatSubtitle(track as object) as string
@@ -460,7 +470,7 @@ function formatPlayAudio(file as object) as string
         end if
     end for
     if chosen = invalid then return ""
-    language = formatLanguage(chosen.language)
+    language = formatAudioLanguage(chosen.language)
     layout = ""
     if chosen.channelLayout <> invalid
         layout = chosen.channelLayout
