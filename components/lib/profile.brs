@@ -50,6 +50,13 @@ function profileSections(p as object) as object
     return rows
 end function
 
+' The view a section opens in place of settings, "" for one with settings.
+function profileSectionView(section as string) as string
+    if section = "What's new" then return "WhatsNewView"
+    if section = "Troubleshooting" then return "TroubleshootingView"
+    return ""
+end function
+
 ' A section's settings as OptionMenu rows, each with the key it saves by:
 ' Browsing's Hide kids' content over Home's rows, Playback's skip amounts,
 ' This Roku's Remember profile with Skip PIN under it while it is on, and

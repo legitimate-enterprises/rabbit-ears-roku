@@ -146,11 +146,10 @@ end sub
 ' their own, and a setting its list, the list focused on its checked
 ' choice, else its first.
 sub enter()
-    if m.level = 0 and m.rows[m.sectionAt].label = "What's new"
-        m.top.navigate = { to: "details", view: "WhatsNewView" }
-        return
-    else if m.level = 0 and m.rows[m.sectionAt].label = "Troubleshooting"
-        m.top.navigate = { to: "details", view: "TroubleshootingView" }
+    view = ""
+    if m.level = 0 then view = profileSectionView(m.rows[m.sectionAt].label)
+    if view <> ""
+        m.top.navigate = { to: "details", view: view }
         return
     else if m.level = 0
         m.level = 1

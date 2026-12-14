@@ -1,7 +1,7 @@
 ' Back is the router's, which gives focus back to Preferences on What's new.
 sub init()
     uiLabel(m.top, "What's new", 48, true, "text", 96, 62)
-    entries = changelogEntries(ReadAsciiFile("pkg:/changelog-roku.json"))
+    entries = changelogRead()
     if entries.Count() = 0
         uiLabel(m.top, "Nothing here yet.", 30, false, "dim", 96, 200)
         return

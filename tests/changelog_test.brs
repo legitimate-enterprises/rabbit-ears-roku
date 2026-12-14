@@ -42,3 +42,7 @@ end sub
 sub testTheShippedChangelogIsWellFormed()
     assertTrue(changelogParse(ReadAsciiFile("pkg:/changelog-roku.json")) <> invalid, "changelog-roku.json is an array, newest first, of { date: YYYY-MM-DD, changes: [sentence] }")
 end sub
+
+sub testWhatsNewReadsTheShippedChangelog()
+    assertTrue(changelogRead().Count() > 0, "the entries of pkg:/changelog-roku.json")
+end sub

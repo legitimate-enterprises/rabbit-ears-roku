@@ -5,14 +5,20 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
 
-test("the package carries the root changelog where What's new reads it", () => {
+// changelog_test.brs checks what changelogRead() reads from the package root.
+test("the package carries the root changelog, which What's new reads", () => {
   assert.match(read("../Makefile"), /^\tzip -qr build\/rabbit-ears\.zip [^\n]*\bchangelog-roku\.json\b/m);
-  assert.match(read("../components/views/WhatsNewView.brs"), /changelogEntries\(ReadAsciiFile\("pkg:\/changelog-roku\.json"\)\)/);
+  assert.match(read("../components/views/WhatsNewView.brs"), /changelogRead\(\)/);
 });
 
-test("What's new in Preferences opens its view, which Back leaves", () => {
-  const prefs = read("../components/views/PreferencesView.brs");
-  assert.match(body(prefs, "enter"), /"What's new"[\s\S]*?m\.top\.navigate = \{ to: "details", view: "WhatsNewView" \}/);
-  assert.match(body(prefs, "draw"), /version: CreateObject\("roAppInfo"\)\.GetVersion\(\)/);
+// profile_test.brs checks which sections profileSectionView() opens a view for.
+test("a Preferences section opens the view profileSectionView names", () => {
+  const enter = body(read("../components/views/PreferencesView.brs"), "enter");
+  assert.match(enter, /profileSectionView\(/);
+  assert.match(enter, /m\.top\.navigate = \{ to: "details", view: \w+ \}/);
+});
+
+test("What's new shows the installed version, and Back leaves it through the router", () => {
+  assert.match(body(read("../components/views/PreferencesView.brs"), "draw"), /version: CreateObject\("roAppInfo"\)\.GetVersion\(\)/);
   assert.doesNotMatch(body(read("../components/views/WhatsNewView.brs"), "onKeyEvent"), /"back"/);
 });

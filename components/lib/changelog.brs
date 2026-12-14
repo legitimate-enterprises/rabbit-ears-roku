@@ -26,6 +26,11 @@ function changelogEntries(text as string) as object
     return entries
 end function
 
+' What's new as the package carries it.
+function changelogRead() as object
+    return changelogEntries(ReadAsciiFile("pkg:/changelog-roku.json"))
+end function
+
 ' "2026-12-05" as "December 5, 2026", from its digits alone: no time zone
 ' can move the day.
 function changelogDate(day as string) as string

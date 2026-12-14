@@ -20,6 +20,9 @@ sub testPreferencesAreBrowsingPlaybackAndThisRokuEachSayingItsSetting()
     assertEqual(labels(rows), ["Browsing", "Playback", "This Roku", "Household", "What's new", "Troubleshooting"])
     assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content hidden", "30 s ahead, 10 s back", "Remember profile off"])
     assertEqual([rows[0].more, rows[1].more, rows[2].more], [true, true, true], "each opens its settings")
+    for i = 0 to 3
+        assertEqual(profileSectionView(rows[i].label), "", rows[i].label + " opens no view")
+    end for
     rows = profileSections(prefs(false, 10, 60, true, false))
     assertEqual([rows[0].detail, rows[1].detail, rows[2].detail], ["Kids' content shown", "10 s ahead, 60 s back", "Remember profile on"])
 end sub
@@ -29,6 +32,7 @@ sub testWhatsNewIsLastWithTheInstalledVersionAndNoSettings()
     row = profileSections(p)[4]
     assertEqual([row.label, row.verdict, row.tone, row.more], ["What's new", "1.0.250", "dim", true])
     assertEqual(profilePreferences("What's new", p), [])
+    assertEqual(profileSectionView(row.label), "WhatsNewView")
 end sub
 
 sub testTroubleshootingIsLastAndOpensAViewOfItsOwn()
@@ -36,6 +40,7 @@ sub testTroubleshootingIsLastAndOpensAViewOfItsOwn()
     row = profileSections(p).Peek()
     assertEqual([row.label, row.more], ["Troubleshooting", true])
     assertEqual(profilePreferences("Troubleshooting", p), [])
+    assertEqual(profileSectionView(row.label), "TroubleshootingView")
 end sub
 
 sub testHouseholdSaysItsNameAndListsItsMembers()
