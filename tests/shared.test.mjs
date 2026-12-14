@@ -16,8 +16,8 @@ const tasks = sources("components/tasks")
 
 // Every view that makes a playlist's tile captions it with playlistCaption(x).
 test("every playlist tile tells TileItem whether it is shared", () => {
-  const views = sources("components/views").filter(([, source]) => source.includes("playlistCaption(x)"));
-  assert.ok(views.length > 0, "the views that make playlist tiles");
+  const views = [...sources("components/views"), ...sources("components/common")].filter(([, source]) => source.includes("playlistCaption(x)"));
+  assert.ok(views.length > 0, "the scripts that make playlist tiles");
   for (const [file, source] of views) assert.match(source, /shared: [^,}]*x\.shared/, file);
 });
 
@@ -98,7 +98,7 @@ test("every sort menu has Reverse order, stored next to the sort", () => {
     assert.match(source, /\+ "\.reversed"/, file);
   }
   assert.match(read("components/views/GridView.brs"), /librarySort\([^\n]*m\.reversed\)/);
-  assert.match(read("components/views/MediaView.brs"), /libraryMediaSorts\(m\.chip\)/);
+  assert.match(read("components/views/MediaView.brs"), /libraryMediaSorts\(m\.view\)/);
   const load = body(tasks, "loadMedia");
   assert.match(load, /libraryMediaQuery\(a\.sort, a\.reversed = true, /);
   assert.match(load, /libraryReversed\(data\.items, a\.sort\)/);

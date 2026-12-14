@@ -74,7 +74,6 @@ end sub
 ' Posters, or wide tiles four across with two caption lines for stations.
 sub makeGrid(wide as boolean)
     if m.grid <> invalid and m.wide = wide then return
-    if m.grid <> invalid then m.top.removeChild(m.grid)
     m.wide = wide
     columns = m.columns
     if wide then columns = 4
@@ -85,17 +84,7 @@ sub makeGrid(wide as boolean)
         m.artHeight = Int(m.width * 9 / 16)
         extra = 112
     end if
-    m.grid = m.top.CreateChild("MarkupGrid")
-    m.grid.itemComponentName = "TileItem"
-    m.grid.numColumns = columns
-    m.grid.numRows = 2
-    uiGridLayout(m.grid, m.x, 260, m.width, m.artHeight + extra, 28, 36)
-    ' Focus stays on the top row, whole on screen, with the next row peeking
-    ' below; the last row too comes up to the top.
-    m.grid.vertFocusAnimationStyle = "fixedFocus"
-    m.grid.drawFocusFeedback = false
-    m.grid.observeFieldScoped("itemSelected", "onPick")
-    m.controls.grid = m.grid
+    listingGrid(columns, m.artHeight + extra)
 end sub
 
 ' A reload after playback refreshes what the stations have on, too.
@@ -144,34 +133,9 @@ sub loadPlaylists()
     netLoad("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onPlaylists")
 end sub
 
-' A kid has Playlists once one of this kind is shared with them.
-sub loadShared()
-    if profileIsAdult(m.global.me.profiles, m.global.profileId) then return
-    kind = libraryKindOf(m.top.params.kind)
-    netCall("listPlaylists", { profileId: m.global.profileId }, { kind: kind, limit: 1 }, invalid, "onShared")
-end sub
-
-sub onShared(event as object)
-    r = event.getData()
-    if not r.ok then return
-    m.shared = r.data.items.Count() > 0
-    if not m.shared and m.current = "playlists" then m.current = "library"
-    if not m.shared and m.view = "playlists"
-        batchStop()
-        m.view = "library"
-        fill()
-    else
-        drawBar()
-    end if
-end sub
-
 sub loadStations()
     netLoad("list", { op: "listStations", params: {}, query: { kind: libraryKindOf(m.top.params.kind) } }, "onStations")
 end sub
-
-function barTabs() as object
-    return libraryBar(m.top.params.kind, profileIsAdult(m.global.me.profiles, m.global.profileId), m.view, m.shared)
-end function
 
 function barSorts() as object
     if m.view <> "library" then return []
@@ -300,13 +264,6 @@ sub fillListing(items as object)
     if at > 0 and at < m.items.Count() then m.grid.jumpToItem = at
 end sub
 
-' m.items is the view's own list, so the batch joins it too.
-sub batchRows(rows as object)
-    m.items.Append(rows)
-    addTiles(m.grid.content, rows)
-    countNote()
-end sub
-
 sub countNote()
     noun = libraryTileKinds()[m.view].noun
     m.note = formatCountOfTotal(m.totals[m.view], m.items.Count(), noun, batchMore())
@@ -318,19 +275,7 @@ sub addTiles(root as object, rows as object)
         if m.view = "stations"
             root.appendChild(stationTile(x, m.width, m.artHeight))
         else if m.view = "playlists"
-            c = root.CreateChild("ContentNode")
-            c.title = x.name
-            c.shortDescriptionLine1 = playlistCaption(x)
-            ' A playlist with no art keeps its placeholder block.
-            c.hdPosterUrl = ""
-            colorId = x.id
-            if x.imageUrl <> invalid
-                c.hdPosterUrl = m.global.server + x.imageUrl
-            else if x.artItemId <> invalid
-                c.hdPosterUrl = uiArtUrl(x, "poster")
-                colorId = x.artItemId
-            end if
-            c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStatus: "", glyph: "playlist", shared: x.shared, smart: x.smart = true })
+            listingPlaylistTile(root, x)
         else
             c = root.CreateChild("ContentNode")
             c.title = x.name
@@ -367,11 +312,6 @@ sub listed(view as string, r as object)
     fill()
 end sub
 
-sub onFocus()
-    uiBlur()
-    if m.top.hasFocus() and m.current <> invalid then uiFocus(m.current)
-end sub
-
 sub onPick(event as object)
     x = m.items[event.getData()]
     if m.view = "stations"
@@ -396,29 +336,20 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    if itemMenuKey(key) then return true
-    if key = "options" and m.current = "grid" and m.grid.content <> invalid and m.items.Count() > 0
-        x = m.items[m.grid.itemFocused]
-        if m.listed = ""
-            t = itemMenuTitle(x, m.data.states, m.data.progress, m.data.favorites.DoesExist(x.id.ToStr()))
-        else
-            t = itemMenuOf(m.view, x)
-        end if
-        if t <> invalid
-            itemMenu(t)
-            return true
-        end if
-    end if
+    if listingMenuKey(key) then return true
     if barKey(key) then return true
     if key = "OK" and m.current <> "grid"
-        if m.current = m.view then return true
-        batchStop()
-        m.view = m.current
-        if m.view = "playlists" then loadPlaylists()
-        if m.view = "collections" then netLoad("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
-        if m.view = "stations" then loadStations()
-        fill()
+        if m.current <> m.view then choose(m.current)
         return true
     end if
     return uiArrow(key)
 end function
+
+sub choose(view as string)
+    batchStop()
+    m.view = view
+    if m.view = "playlists" then loadPlaylists()
+    if m.view = "collections" then netLoad("list", { op: "listCollections", params: {}, query: {} }, "onCollections")
+    if m.view = "stations" then loadStations()
+    fill()
+end sub

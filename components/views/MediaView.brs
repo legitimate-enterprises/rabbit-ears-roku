@@ -33,7 +33,7 @@ sub onParams()
     stored = r.Read(storeKey("chip"))
     ' A kid's remembered Playlists stays until the server says none is shared.
     m.shared = stored = "playlists"
-    m.chip = libraryStoredView(m.top.params.kind, stored, profileIsAdult(m.global.me.profiles, m.global.profileId) or m.shared)
+    m.view = libraryStoredView(m.top.params.kind, stored, profileIsAdult(m.global.me.profiles, m.global.profileId) or m.shared)
     ' A sort no longer offered falls back in its default direction; a stored
     ' Oldest is Newest reversed, as on tvOS.
     for each chip in m.sorts
@@ -46,7 +46,7 @@ sub onParams()
         end for
         if chip = "videos" and stored = "oldest" then m.reversed.videos = true
     end for
-    m.current = m.chip
+    m.current = m.view
     m.bar = m.top.CreateChild("Group")
     m.bar.translation = [0, 172]
     if m.music
@@ -80,7 +80,7 @@ sub nowRow()
     if m.global.music.now.song <> invalid
         m.above = [["chip"]]
     else if m.current = "chip"
-        m.current = m.chip
+        m.current = m.view
     end if
     drawBar()
 end sub
@@ -93,25 +93,10 @@ sub onListingVersion(event as object)
         return
     end if
     if event.getField() = "playlistVersion" then loadShared()
-    if m.grid <> invalid and event.getField() = { stations: "stationVersion", playlists: "playlistVersion" }[m.chip]
+    if m.grid <> invalid and event.getField() = { stations: "stationVersion", playlists: "playlistVersion" }[m.view]
         m.keep = m.grid.itemFocused
         load()
     end if
-end sub
-
-' A kid has Playlists once a music one is shared with them.
-sub loadShared()
-    if not profileIsAdult(m.global.me.profiles, m.global.profileId) then netCall("listPlaylists", { profileId: m.global.profileId }, { kind: m.top.params.kind, limit: 1 }, invalid, "onShared")
-end sub
-
-sub onShared(event as object)
-    r = event.getData()
-    if not r.ok then return
-    m.shared = r.data.items.Count() > 0
-    first = "albums"
-    if not m.music then first = "videos"
-    if not m.shared and m.current = "playlists" then m.current = first
-    if not m.shared and m.chip = "playlists" then choose(first) else drawBar()
 end sub
 
 sub onStateVersion()
@@ -124,7 +109,7 @@ end sub
 
 sub load()
     batchStop()
-    args = { kind: m.top.params.kind, chip: m.chip, sort: m.sorts[m.chip], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, on: m.on }
+    args = { kind: m.top.params.kind, chip: m.view, sort: m.sorts[m.view], reversed: barReversed(), profileId: m.global.profileId, genres: m.genres.Count() = 0, on: m.on }
     if m.pick <> invalid then args.filterId = m.pick.id
     netLoad("media", args, "onMedia")
 end sub
@@ -145,10 +130,6 @@ sub onMedia(event as object)
     fill(r.data.rest)
 end sub
 
-function barTabs() as object
-    return libraryBar(m.top.params.kind, profileIsAdult(m.global.me.profiles, m.global.profileId), m.chip, m.shared)
-end function
-
 function storeKey(name as string) as string
     return "media." + m.top.params.kind + "." + name
 end function
@@ -164,22 +145,22 @@ sub store(key as string, value as string)
 end sub
 
 function barSorts() as object
-    return libraryMediaSorts(m.chip)
+    return libraryMediaSorts(m.view)
 end function
 
 function barSorted() as string
-    return m.sorts[m.chip]
+    return m.sorts[m.view]
 end function
 
 function barReversed() as boolean
-    return m.reversed[m.chip] = true
+    return m.reversed[m.view] = true
 end function
 
 sub barSort(sort as string, reversed as boolean)
-    m.sorts[m.chip] = sort
-    m.reversed[m.chip] = reversed
-    store(sortKey(m.chip), sort)
-    store(sortKey(m.chip) + ".reversed", uiPick(reversed, "true", "false"))
+    m.sorts[m.view] = sort
+    m.reversed[m.view] = reversed
+    store(sortKey(m.view), sort)
+    store(sortKey(m.view) + ".reversed", uiPick(reversed, "true", "false"))
     load()
 end sub
 
@@ -211,47 +192,30 @@ function shapeOf(chip as string) as string
 end function
 
 sub makeGrid(shape as string)
-    if m.grid <> invalid then m.top.removeChild(m.grid)
     m.shape = shape
     columns = 7
     if shape = "wide" then columns = 4
     m.width = (1920 - 2 * m.x - (columns - 1) * 28) \ columns
     m.artHeight = m.width
     if shape = "wide" then m.artHeight = Int(m.width * 9 / 16)
-    m.grid = m.top.CreateChild("MarkupGrid")
-    m.grid.itemComponentName = "TileItem"
-    m.grid.numColumns = columns
-    m.grid.numRows = 2
     ' Station tiles have a second caption line.
-    uiGridLayout(m.grid, m.x, 260, m.width, m.artHeight + 112, 28, 36)
-    ' Focus stays on the top row, whole on screen, with the next row peeking
-    ' below; the last row too comes up to the top.
-    m.grid.vertFocusAnimationStyle = "fixedFocus"
-    m.grid.drawFocusFeedback = false
-    m.grid.observeFieldScoped("itemSelected", "onPick")
-    m.controls.grid = m.grid
+    listingGrid(columns, m.artHeight + 112)
 end sub
 
 sub fill(rest as dynamic)
-    if shapeOf(m.chip) <> m.shape then makeGrid(shapeOf(m.chip))
+    if shapeOf(m.view) <> m.shape then makeGrid(shapeOf(m.view))
     batchStart(m.grid, rest)
     root = CreateObject("roSGNode", "ContentNode")
     addTiles(root, m.items)
     m.grid.content = root
     if m.keep <> invalid and m.keep > 0 and m.keep < m.items.Count() then m.grid.jumpToItem = m.keep
     m.keep = invalid
-    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.chip, barOn()), "")
-    countNote()
-end sub
-
-sub batchRows(rows as object)
-    m.items.Append(rows)
-    addTiles(m.grid.content, rows)
+    m.empty.text = uiPick(m.items.Count() = 0, libraryEmptyText(m.top.params.kind, m.view, barOn()), "")
     countNote()
 end sub
 
 sub countNote()
-    noun = libraryTileKinds()[m.chip].noun
+    noun = libraryTileKinds()[m.view].noun
     m.note = formatCountOfTotal(m.total, m.items.Count(), noun, batchMore())
     shown = m.items.Count()
     if m.total <> invalid then shown = m.total
@@ -261,78 +225,70 @@ end sub
 
 sub addTiles(root as object, rows as object)
     today = formatToday()
-    if m.chip = "stations"
+    if m.view = "stations"
         for each x in rows
             root.appendChild(stationTile(x, m.width, m.artHeight))
         end for
         return
     end if
+    if m.view = "playlists"
+        for each x in rows
+            listingPlaylistTile(root, x)
+        end for
+        return
+    end if
     for each x in rows
         t = { title: x.title, caption: "", artId: x.id, watchStatus: "" }
-        if m.chip = "albums" or m.chip = "songs" then t.caption = x.artistName
-        if m.chip = "songs" then t.artId = x.albumId
-        if m.chip = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, watchStatus: "" }
-        if m.chip = "channels" then t.caption = formatChannelCaption(x)
-        if m.chip = "playlists" then t = { title: x.name, caption: playlistCaption(x), artId: x.artItemId, watchStatus: "" }
-        if m.chip = "videos"
+        if m.view = "albums" or m.view = "songs" then t.caption = x.artistName
+        if m.view = "songs" then t.artId = x.albumId
+        if m.view = "artists" then t = { title: x.name, caption: formatCountOf(x.albumCount, "album"), artId: x.id, watchStatus: "" }
+        if m.view = "channels" then t.caption = formatChannelCaption(x)
+        if m.view = "videos"
             t.caption = formatVideoSubline(x, today, true)
             t.watchStatus = libraryStateStatus(x)
         end if
         c = root.CreateChild("ContentNode")
         c.title = t.title
         c.shortDescriptionLine1 = t.caption
-        ' A playlist with no art keeps its placeholder block.
         c.hdPosterUrl = ""
         colorId = x.id
-        if m.chip = "playlists" and x.imageUrl <> invalid
-            c.hdPosterUrl = m.global.server + x.imageUrl
-        else if t.artId <> invalid
+        if t.artId <> invalid
             c.hdPosterUrl = uiArtUrl(x, "poster")
             colorId = t.artId
         end if
-        c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStatus: t.watchStatus, glyph: m.chip, round: shapeOf(m.chip) = "round", shared: m.chip = "playlists" and x.shared, smart: m.chip = "playlists" and x.smart = true })
-        if m.chip = "videos"
+        c.addFields({ itemId: colorId, artWidth: m.width, artHeight: m.artHeight, watchStatus: t.watchStatus, glyph: m.view, round: shapeOf(m.view) = "round" })
+        if m.view = "videos"
             done = libraryResumeFraction({ item: x, state: x, video: true })
             if done <> invalid then c.addFields({ progress: done })
         end if
     end for
 end sub
 
-sub onFocus()
-    uiBlur()
-    if m.top.hasFocus() and m.current <> invalid then uiFocus(m.current)
-end sub
-
 sub onPick(event as object)
     i = event.getData()
     x = m.items[i]
-    route = libraryTileRoute(m.chip, x)
+    route = libraryTileRoute(m.view, x)
     if route <> invalid
         m.top.navigate = route
-    else if m.chip = "songs"
+    else if m.view = "songs"
         ' A copy: the player appends the rows it loads as the queue plays.
         songs = []
         songs.Append(m.items)
         more = invalid
         if batchMore() then more = m.batch.rest
         playSongs(songs, i, "Songs", false, invalid, more)
-    else if m.chip = "stations"
+    else if m.view = "stations"
         stationTuneIn(x)
     end if
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    if itemMenuKey(key) then return true
-    if key = "options" and m.current = "grid" and m.grid <> invalid and m.items.Count() > 0
-        t = itemMenuOf(m.chip, m.items[m.grid.itemFocused])
-        if t <> invalid then itemMenu(t)
-        return true
-    end if
+    if listingMenuKey(key) then return true
     if barKey(key) then return true
     if key = "OK" and m.current = "chip"
         openNowPlaying()
-    else if key = "OK" and m.current = m.chip
+    else if key = "OK" and m.current = m.view
         ' The view showing stays as it is.
     else if key = "OK" and m.current <> "grid"
         choose(m.current)
@@ -343,13 +299,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
 end function
 
 sub choose(chip as string)
-    m.kept[m.chip] = { on: m.on, pick: m.pick }
-    m.chip = chip
-    kept = m.kept[m.chip]
+    m.kept[m.view] = { on: m.on, pick: m.pick }
+    m.view = chip
+    kept = m.kept[m.view]
     if kept = invalid then kept = { on: {}, pick: invalid }
     m.on = kept.on
     m.pick = kept.pick
-    store(storeKey("chip"), m.chip)
+    store(storeKey("chip"), m.view)
     m.items = []
     m.total = invalid
     m.all = invalid

@@ -20,6 +20,7 @@
     <script type="text/brightscript" uri="pkg:/components/common/stations.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/music.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/bar.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/listing.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/favorite.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/menu.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
