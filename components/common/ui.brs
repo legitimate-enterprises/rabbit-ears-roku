@@ -20,7 +20,6 @@ function uiColor(name as string) as string
         muted: "0xFFFFFF99"
         shade: "0x00000099"
         ' The playing entry's row, and the Watch Together banner.
-        accentWash: "0xF2B33D26"
         accentTint: "0xF2B33D29"
     }[name]
 end function
