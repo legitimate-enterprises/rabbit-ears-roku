@@ -223,13 +223,6 @@ function ids(items as object) as object
     return out
 end function
 
-sub testEachProfileKeepsItsOwnSortOfEachList()
-    assertEqual(librarySortKey("movie", uid(1), "library"), "sort." + uid(1) + ".movie.library")
-    assertTrue(librarySortKey("movie", uid(1), "library") <> librarySortKey("movie", uid(2), "library"), "another profile")
-    assertTrue(librarySortKey("music", uid(1), "albums") <> librarySortKey("music", uid(1), "songs"), "another list")
-    assertTrue(librarySortKey("movie", uid(1), "library") <> librarySortKey("show", uid(1), "library"), "another screen")
-end sub
-
 function labels(rows as object) as object
     out = []
     for each r in rows

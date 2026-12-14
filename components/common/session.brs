@@ -7,8 +7,8 @@
 ' hint, is reached with that certificate (pinned).
 
 function sessionRead() as object
-    r = CreateObject("roRegistrySection", registrySection())
-    return { server: r.Read("server"), serverName: r.Read("serverName"), token: r.Read("token"), discovered: r.Read("discovered") = "1", serverId: r.Read("serverId"), serverCert: r.Read("serverCert"), pinned: r.Read("pinned") = "1" }
+    r = registryOpen()
+    return { server: r.Read("server"), serverName: r.Read("serverName"), token: r.Read("token"), discovered: registryFlag(r.Read("discovered")), serverId: r.Read("serverId"), serverCert: r.Read("serverCert"), pinned: registryFlag(r.Read("pinned")) }
 end function
 
 sub sessionSave(server as string, token as string)
@@ -19,21 +19,21 @@ end sub
 ' Keeps the server in use as the hint, with all that goes with it.
 sub sessionStore()
     m.global.hint = m.global.server
-    r = CreateObject("roRegistrySection", registrySection())
+    r = registryOpen()
     r.Write("server", m.global.server)
     r.Write("serverName", m.global.serverName)
     r.Write("token", m.global.token)
-    if m.global.discovered then r.Write("discovered", "1") else r.Delete("discovered")
+    registryWriteFlag(r, "discovered", m.global.discovered)
     r.Write("serverId", m.global.serverId)
     r.Write("serverCert", m.global.serverCert)
-    if m.global.trust = "pin" then r.Write("pinned", "1") else r.Delete("pinned")
+    registryWriteFlag(r, "pinned", m.global.trust = "pin")
     r.Flush()
 end sub
 
 sub sessionDiscovered()
     m.global.discovered = true
-    r = CreateObject("roRegistrySection", registrySection())
-    r.Write("discovered", "1")
+    r = registryOpen()
+    registryWriteFlag(r, "discovered", true)
     r.Flush()
 end sub
 
@@ -92,7 +92,7 @@ end function
 ' The writes still queued are the signed-out device's, and go with it.
 sub sessionClear()
     m.global.queue.command = { op: "drop" }
-    r = CreateObject("roRegistrySection", registrySection())
+    r = registryOpen()
     r.Delete("token")
     r.Flush()
     sessionUse(m.global.server, "")
@@ -150,8 +150,8 @@ end sub
 ' The kinds of library this server last said it has, or invalid before it has
 ' said; kept so a launch does not show tabs it then removes.
 function sectionsRead() as dynamic
-    r = CreateObject("roRegistrySection", registrySection())
-    key = "sections." + trustIdentity(m.global.server, m.global.serverId)
+    r = registryOpen()
+    key = registrySectionsKey(trustIdentity(m.global.server, m.global.serverId))
     if not r.Exists(key) then return invalid
     kinds = []
     for each k in r.Read(key).Split(",")
@@ -161,36 +161,36 @@ function sectionsRead() as dynamic
 end function
 
 sub sectionsSave(kinds as object)
-    r = CreateObject("roRegistrySection", registrySection())
+    r = registryOpen()
     joined = ""
     for each k in kinds
         if joined <> "" then joined = joined + ","
         joined = joined + k
     end for
-    r.Write("sections." + trustIdentity(m.global.server, m.global.serverId), joined)
+    r.Write(registrySectionsKey(trustIdentity(m.global.server, m.global.serverId)), joined)
     r.Flush()
 end sub
 
 ' Forgets the kinds of library kept for the server in use.
 sub sectionsForget()
-    r = CreateObject("roRegistrySection", registrySection())
-    r.Delete("sections." + trustIdentity(m.global.server, m.global.serverId))
+    r = registryOpen()
+    r.Delete(registrySectionsKey(trustIdentity(m.global.server, m.global.serverId)))
     r.Flush()
 end sub
 
 ' Remember profile and Skip PIN for the adult signed in on this device, off
 ' until set.
 function rememberRead(me as object) as object
-    r = CreateObject("roRegistrySection", registrySection())
+    r = registryOpen()
     id = me.account.id.ToStr()
-    return { remember: r.Read("remember." + id) = "1", skipPin: r.Read("skipPin." + id) = "1" }
+    return { remember: registryFlag(r.Read(registryAccountKey("remember", id))), skipPin: registryFlag(r.Read(registryAccountKey("skipPin", id))) }
 end function
 
 sub rememberSave(me as object, settings as object)
-    r = CreateObject("roRegistrySection", registrySection())
+    r = registryOpen()
     id = me.account.id.ToStr()
     for each k in ["remember", "skipPin"]
-        if settings[k] then r.Write(k + "." + id, "1") else r.Delete(k + "." + id)
+        registryWriteFlag(r, registryAccountKey(k, id), settings[k])
     end for
     r.Flush()
 end sub

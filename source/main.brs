@@ -3,7 +3,7 @@
 sub Main(args as dynamic)
     ' A server trusted by its pin is trusted through this file, trustFile in
     ' components/lib/trust.brs, written before the scene sends anything.
-    cert = CreateObject("roRegistrySection", registrySection()).Read("serverCert")
+    cert = registryOpen().Read("serverCert")
     if cert <> "" then WriteAsciiFile("tmp:/server.pem", cert)
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")

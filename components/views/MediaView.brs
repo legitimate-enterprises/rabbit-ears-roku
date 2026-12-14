@@ -29,8 +29,8 @@ sub onParams()
     m.music = m.top.params.kind = "music"
     ' The view is this device's and each list's sort the profile's, kept
     ' across launches.
-    r = CreateObject("roRegistrySection", registrySection())
-    stored = r.Read(storeKey("chip"))
+    r = registryOpen()
+    stored = r.Read(registryViewKey(m.top.params.kind))
     ' A kid's remembered Playlists stays until the server says none is shared.
     m.shared = stored = "playlists"
     m.view = libraryStoredView(m.top.params.kind, stored, profileIsAdult(m.global.me.profiles, m.global.profileId) or m.shared)
@@ -41,7 +41,7 @@ sub onParams()
         for each s in libraryMediaSorts(chip)
             if s[0] = stored
                 m.sorts[chip] = stored
-                m.reversed[chip] = r.Read(sortKey(chip) + ".reversed") = "true"
+                m.reversed[chip] = registryFlag(r.Read(sortKey(chip) + ".reversed"))
             end if
         end for
         if chip = "videos" and stored = "oldest" then m.reversed.videos = true
@@ -130,19 +130,9 @@ sub onMedia(event as object)
     fill(r.data.rest)
 end sub
 
-function storeKey(name as string) as string
-    return "media." + m.top.params.kind + "." + name
-end function
-
 function sortKey(chip as string) as string
-    return librarySortKey(m.top.params.kind, m.global.profileId, chip)
+    return registrySortKey(m.top.params.kind, m.global.profileId, chip)
 end function
-
-sub store(key as string, value as string)
-    r = CreateObject("roRegistrySection", registrySection())
-    r.Write(key, value)
-    r.Flush()
-end sub
 
 function barSorts() as object
     return libraryMediaSorts(m.view)
@@ -159,8 +149,7 @@ end function
 sub barSort(sort as string, reversed as boolean)
     m.sorts[m.view] = sort
     m.reversed[m.view] = reversed
-    store(sortKey(m.view), sort)
-    store(sortKey(m.view) + ".reversed", uiPick(reversed, "true", "false"))
+    listingSortSave(sortKey(m.view), sort, reversed)
     load()
 end sub
 
@@ -305,7 +294,9 @@ sub choose(chip as string)
     if kept = invalid then kept = { on: {}, pick: invalid }
     m.on = kept.on
     m.pick = kept.pick
-    store(storeKey("chip"), m.view)
+    r = registryOpen()
+    r.Write(registryViewKey(m.top.params.kind), m.view)
+    r.Flush()
     m.items = []
     m.total = invalid
     m.all = invalid

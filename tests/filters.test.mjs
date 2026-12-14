@@ -43,7 +43,7 @@ test("Favorites keeps only the list's own kind, from every page", () => {
 test("each list's sort is kept per profile, and no filter is kept", () => {
   assert.ok(sorted.length > 0);
   for (const [view, source] of sorted) {
-    assert.match(source, /librarySortKey\(m\.top\.params\.kind, m\.global\.profileId, /, view);
+    assert.match(source, /registrySortKey\(m\.top\.params\.kind, m\.global\.profileId, /, view);
     assert.doesNotMatch(source, /Write\([^)]*(m\.on|m\.pick)/, view);
   }
   assert.doesNotMatch(read("../components/views/GridView.brs"), /\.Write\(chip/);

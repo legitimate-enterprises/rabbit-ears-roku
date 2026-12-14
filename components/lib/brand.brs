@@ -40,7 +40,7 @@ sub onBrandHealth(event as object)
     if Type(name) <> "roString" and Type(name) <> "String" then return
     if name.Trim() = "" then return
     m.global.serverName = name
-    reg = CreateObject("roRegistrySection", registrySection())
+    reg = registryOpen()
     if reg.Read("server") <> m.global.server then return
     reg.Write("serverName", name)
     reg.Flush()

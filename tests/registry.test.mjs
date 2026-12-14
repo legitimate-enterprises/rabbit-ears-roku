@@ -12,13 +12,16 @@ const sources = ["source", "components"].flatMap((d) =>
     .map((f) => join(d, f)),
 );
 
-test("every registry access names the section through registrySection", () => {
+test("only registryOpen opens the section, and only through registrySection", () => {
   for (const file of sources.filter((f) => f !== "source/registry.brs")) {
     const text = readFileSync(join(root, file), "utf8");
-    for (const m of text.matchAll(/"roRegistrySection",[^\n]*/g)) assert.match(m[0], /^"roRegistrySection", registrySection\(\)\)/, file);
+    assert.doesNotMatch(text, /roRegistrySection/, file);
     for (const m of text.matchAll(/(?<![.\w])registry\.Delete\([^\n]*/g)) assert.match(m[0], /^registry\.Delete\(registrySection\(\)\)/, file);
     assert.doesNotMatch(text, /"RabbitEars/, file);
   }
+  const registry = readFileSync(join(root, "source/registry.brs"), "utf8");
+  assert.equal(registry.match(/roRegistrySection/g).length, 1);
+  assert.match(registry, /^function registryOpen\(\) as object\n    return CreateObject\("roRegistrySection", registrySection\(\)\)\nend function$/m);
 });
 
 test("the section defaults to RabbitEars and follows the manifest's registry_section", () => {

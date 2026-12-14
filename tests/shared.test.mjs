@@ -96,7 +96,9 @@ test("every sort menu has Reverse order, stored next to the sort", () => {
     assert.match(source, /^function barReversed\(\) as boolean/m, file);
     assert.match(source, /^sub barSort\(sort as string, reversed as boolean\)/m, file);
     assert.match(source, /\+ "\.reversed"/, file);
+    assert.match(body(source, "barSort"), /listingSortSave\(/, file);
   }
+  assert.match(body(read("components/common/listing.brs"), "listingSortSave"), /r\.Write\(key, sort\)\s+registryWriteFlag\(r, key \+ "\.reversed", reversed\)/);
   assert.match(read("components/views/GridView.brs"), /librarySort\([^\n]*m\.reversed\)/);
   assert.match(read("components/views/MediaView.brs"), /libraryMediaSorts\(m\.view\)/);
   const load = body(tasks, "loadMedia");

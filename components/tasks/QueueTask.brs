@@ -17,7 +17,7 @@ sub work()
     m.top.observeField("command", m.port)
     m.global.observeField("token", m.port)
     m.clock = CreateObject("roTimespan")
-    m.registry = CreateObject("roRegistrySection", registrySection())
+    m.registry = registryOpen()
     m.unsupported = false
     m.settles = []
     m.due = -1

@@ -581,7 +581,7 @@ end function
 
 ' Deletes what rememberStale names from the registry.
 sub rememberDropStale()
-    r = CreateObject("roRegistrySection", registrySection())
+    r = registryOpen()
     stale = rememberStale(r.GetKeyList())
     for each key in stale
         r.Delete(key)

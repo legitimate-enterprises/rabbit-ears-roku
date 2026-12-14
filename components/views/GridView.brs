@@ -28,12 +28,12 @@ sub init()
 end sub
 
 sub onParams()
-    m.sortKey = librarySortKey(m.top.params.kind, m.global.profileId, "library")
-    r = CreateObject("roRegistrySection", registrySection())
+    m.sortKey = registrySortKey(m.top.params.kind, m.global.profileId, "library")
+    r = registryOpen()
     stored = r.Read(m.sortKey)
     m.sort = libraryStoredSort(stored)
     ' A sort no longer offered falls back in its default direction.
-    m.reversed = (m.sort = stored and r.Read(m.sortKey + ".reversed") = "true")
+    m.reversed = (m.sort = stored and registryFlag(r.Read(m.sortKey + ".reversed")))
     m.x = 96
     m.columns = 7
     makeGrid(false)
@@ -157,10 +157,7 @@ end function
 sub barSort(sort as string, reversed as boolean)
     m.sort = sort
     m.reversed = reversed
-    r = CreateObject("roRegistrySection", registrySection())
-    r.Write(m.sortKey, m.sort)
-    r.Write(m.sortKey + ".reversed", uiPick(reversed, "true", "false"))
-    r.Flush()
+    listingSortSave(m.sortKey, sort, reversed)
     fill()
 end sub
 

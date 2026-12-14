@@ -1,5 +1,5 @@
 // Runs every tests/*_test.brs under the brs interpreter with the pure
-// libraries in components/lib. brs exits 0 even on a runtime error and only
+// libraries in components/lib and source/registry.brs. brs exits 0 even on a runtime error and only
 // abandons the sub that raised it, so a run passes only when it reaches the
 // RAN line with no FAIL line and no located error on stderr.
 import { test } from "node:test";
@@ -9,7 +9,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } fro
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const lib = readdirSync(join(root, "components/lib")).map((f) => join(root, "components/lib", f));
+const lib = [...readdirSync(join(root, "components/lib")).map((f) => join(root, "components/lib", f)), join(root, "source/registry.brs")];
 const out = join(root, "build/tests");
 mkdirSync(out, { recursive: true });
 // pkg:/ is the working directory, which holds the changelog as the package does.

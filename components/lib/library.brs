@@ -217,10 +217,6 @@ function librarySorts() as object
     return ["added", "title", "year", "watched"]
 end function
 
-function librarySortKey(screen as string, profileId as string, view as string) as string
-    return "sort." + profileId + "." + screen + "." + view
-end function
-
 ' Music's and YouTube's sorts of a view as [value, name], first the
 ' default; [] for none. Videos have no Oldest: it is Newest reversed.
 function libraryMediaSorts(view as string) as object
