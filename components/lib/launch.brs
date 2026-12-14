@@ -43,6 +43,12 @@ function launchPace() as object
     }
 end function
 
+' Where and as large as splash_fhd.png draws the logo, so Roku's own splash
+' hands over to the app's without a jump.
+function launchLogo() as object
+    return { x: 840, y: 420, w: 240, h: 240 }
+end function
+
 ' Each stage's row, by stage: the work a launch names on its splash.
 function launchLabels() as object
     return { account: "Checking your account", profile: "Opening your profile", home: "Getting Home ready" }

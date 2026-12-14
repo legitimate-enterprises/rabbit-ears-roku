@@ -5,11 +5,13 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
+import { brsValues } from "./brs-eval.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const source = readFileSync(join(root, "components/widgets/LaunchSplash.brs"), "utf8");
 const out = mkdtempSync(join(tmpdir(), "roku-images-"));
 execFileSync("node", [join(root, "scripts/images.mjs"), out]);
+const app = brsValues({ logo: "launchLogo()", ground: 'uiColor("ground")' }, ["components/common/ui.brs"]);
 
 // RGBA rows as images.mjs writes them: one IDAT, filter 0 on every row.
 function decode(name) {
@@ -28,9 +30,9 @@ function decode(name) {
 }
 
 test("the in-app logo lands on the manifest splash's logo, pixel for pixel", () => {
-  const placed = /uiImage\(m\.top, "logo\.png", (\d+), (\d+), (\d+), (\d+)\)/.exec(source);
-  assert.ok(placed, "LaunchSplash draws logo.png");
-  const [x, y, w, h] = placed.slice(1).map(Number);
+  assert.match(source, /uiImage\(m\.top, "logo\.png",/, "LaunchSplash draws logo.png");
+  assert.match(source, /launchLogo\(\)/, "where launchLogo() places it");
+  const { x, y, w, h } = app.logo;
   const logo = decode("logo.png");
   const splash = decode("splash_fhd.png");
   assert.deepEqual([logo.w, logo.h], [w, h], "drawn at its own size");
@@ -49,8 +51,7 @@ test("the splash's ground is the manifest's splash color", () => {
   const color = /^splash_color=#(\w{6})$/m.exec(manifest)[1];
   const ground = decode("splash_fhd.png").at(0, 0);
   assert.equal(ground.slice(0, 3).map((c) => c.toString(16).padStart(2, "0")).join("").toUpperCase(), color);
-  const ui = readFileSync(join(root, "components/common/ui.brs"), "utf8");
-  assert.equal(/ground: "0x(\w{6})FF"/.exec(ui)[1], color, "uiColor's ground");
+  assert.equal(app.ground, `0x${color}FF`, "uiColor's ground");
   assert.match(source, /uiColor\("ground"\)/);
 });
 
@@ -61,16 +62,29 @@ test("the splash names only images images.mjs draws", () => {
 const body = (text, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(text)?.[0] ?? "";
 const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
 
-test("views go under the splash and take focus only once it lifts", () => {
-  // The Join banner sits between them, over the views and under the splash.
-  assert.match(body(scene, "init"), /m\.screens = m\.top\.CreateChild\("Group"\)\s+m\.banner = m\.top\.CreateChild\("Group"\)[^]*?m\.splash = m\.top\.CreateChild\("LaunchSplash"\)/);
-  assert.match(body(scene, "push"), /m\.screens\.appendChild\(v\)\s+m\.stack\.Push\(v\)\s+bannerDraw\(\)\s+if m\.splash <> invalid then return\s+v\.setFocus\(true\)/);
-  assert.match(body(scene, "drop"), /m\.screens\.removeChild\(v\)/);
+// a is in text before the first b.
+function before(text, a, b) {
+  const i = text.search(a);
+  const j = text.search(b);
+  assert.ok(i >= 0 && j >= 0 && i < j, `${a} before ${b}`);
+}
+
+test("views go under the Join banner, both under the splash", () => {
+  const init = body(scene, "init");
+  before(init, /m\.screens = m\.top\.CreateChild\(/, /m\.banner = m\.top\.CreateChild\(/);
+  before(init, /m\.banner = m\.top\.CreateChild\(/, /m\.splash = m\.top\.CreateChild\("LaunchSplash"\)/);
+  assert.match(body(scene, "push"), /m\.screens\.appendChild\(/);
+  assert.match(body(scene, "drop"), /m\.screens\.removeChild\(/);
+});
+
+test("a view takes focus only once the splash lifts", () => {
+  before(body(scene, "push"), /m\.splash <> invalid/, /\.setFocus\(true\)/);
   assert.match(body(scene, "onLifted"), /m\.stack\.Peek\(\)\.setFocus\(true\)/);
 });
 
+// Set before Home draws or returns, so a failed answer hands off too.
 test("Home's answer hands the launch off", () => {
   const home = readFileSync(join(root, "components/views/HomeView.brs"), "utf8");
-  assert.match(body(home, "onHome"), /^sub onHome\(event as object\)\s+r = event\.getData\(\)\s+(?:'.*\s+)?m\.global\.homeLoaded = true/);
+  before(body(home, "onHome"), /m\.global\.homeLoaded = true/, /\breturn\b|uiClear\(/);
   assert.match(body(scene, "onHomeLoaded"), /m\.splash\.handOff = true/);
 });

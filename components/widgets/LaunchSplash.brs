@@ -9,9 +9,9 @@ sub init()
     m.redraw = false
     m.top.id = "launchSplash"
     uiRect(m.top, 0, 0, 1920, 1080, uiColor("ground"))
-    ' Where and as large as splash_fhd.png draws it, and never faded, so
-    ' Roku's own splash hands over without a jump.
-    uiImage(m.top, "logo.png", 840, 420, 240, 240)
+    ' Never faded, so Roku's own splash hands over without a jump.
+    logo = launchLogo()
+    uiImage(m.top, "logo.png", logo.x, logo.y, logo.w, logo.h)
     m.details = m.top.CreateChild("Group")
     m.details.id = "launchDetails"
     m.details.opacity = 0
