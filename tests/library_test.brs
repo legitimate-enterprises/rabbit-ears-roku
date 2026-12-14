@@ -871,3 +871,15 @@ sub testOnlyTheSpecsItemKindsAreKnown()
     end for
     assertTrue(not libraryKnownItemKind("short"), "a kind a later server adds")
 end sub
+
+' The audio list is the file's tracks, which the subtitle rule and the Audio row read.
+sub testAFilesFactsAreItsAudioItsFirstVideoAndItsPickableSubtitles()
+    tracks = [{ kind: "video", codec: "hevc", hdrFormat: "hdr10" }, { kind: "audio", language: "en" }, { kind: "video", codec: "h264" }, { kind: "audio", language: "fr" }]
+    tracks.Append([{ kind: "subtitle", subtitleIsText: true, isForced: false, id: 1 }, { kind: "subtitle", subtitleIsText: true, isForced: true, id: 2 }, { kind: "subtitle", subtitleIsText: false, isForced: false, id: 3 }])
+    f = libraryFileFacts({ container: "mkv", chapters: [{ startMs: 0 }], tracks: tracks })
+    assertEqual([f.container, f.chapters.Count()], ["mkv", 1])
+    assertEqual(f.audio, [tracks[1], tracks[3]])
+    assertEqual(f.source, { codec: "hevc", hdrFormat: "hdr10" })
+    assertEqual(f.subtitles, [tracks[4]], "full text tracks only")
+    assertEqual(libraryFileFacts({ tracks: [] }), { container: invalid, chapters: invalid, source: {}, subtitles: [], audio: [] })
+end sub

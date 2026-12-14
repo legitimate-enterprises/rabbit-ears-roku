@@ -69,8 +69,7 @@ function artFetch(url as string, port as object) as object
     xfer.SetMessagePort(port)
     xfer.SetUrl(url)
     trustSetup(xfer, m.global.trust)
-    headers = apiClientHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"))
-    if m.global.token <> "" and m.global.trust <> "first" then headers["Authorization"] = "Bearer " + m.global.token
+    headers = trustHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"), m.global.token, m.global.trust)
     for each name in headers
         xfer.AddHeader(name, headers[name])
     end for

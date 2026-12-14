@@ -24,6 +24,15 @@ sub trustSetup(xfer as object, mode as string)
     end if
 end sub
 
+' The headers of a request to the server reached in mode: the client's,
+' and the token, which nothing reached on first use, before the
+' certificate is known, gets.
+function trustHeaders(app as object, device as object, token as string, mode as string) as object
+    headers = apiClientHeaders(app, device)
+    if token <> "" and mode <> "first" then headers["Authorization"] = "Bearer " + token
+    return headers
+end function
+
 ' { serverId, certificate } from a Me's serverKey; invalid when it has none.
 function trustKey(me as dynamic) as dynamic
     if Type(me) <> "roAssociativeArray" or Type(me.serverKey) <> "roAssociativeArray" then return invalid
@@ -43,6 +52,25 @@ function trustLost(code as integer, mode as string) as string
     if code = -6 or code = -7 or code = -28 then return "lost"
     if mode = "pin" and (code = -60 or code = -35) then return "lost"
     return ""
+end function
+
+' Whether a request trustLost found lost looks for the server: only one
+' signed in to a server whose certificate is kept, which names it.
+function trustRediscovers(lost as string, cert as string, token as string) as boolean
+    return lost = "lost" and cert <> "" and token <> ""
+end function
+
+' Whether a sign-in at base in mode checks the server's key before
+' keeping anything: on first use, or at a plain HTTP base it then moves
+' to https, when the server gave a key.
+function trustChecks(key as dynamic, mode as string, base as string) as boolean
+    return key <> invalid and (mode = "first" or serverPlain(base))
+end function
+
+' Whether a sign-in in mode whose key was not checked, or failed its check,
+' is kept: never on first use, which verified nothing.
+function trustKeepsUnchecked(mode as string) as boolean
+    return mode <> "first"
 end function
 
 ' Whether a health reply, asked with the pin, names the server id.

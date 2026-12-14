@@ -167,9 +167,7 @@ function transfer(path as string) as object
     xfer.RetainBodyOnError(true)
     ' Asks for gzip, which the server sends for JSON, and inflates it.
     xfer.EnableEncodings(true)
-    headers = apiClientHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"))
-    ' Nothing reached on first use, before the certificate is known, gets the token.
-    if m.global.token <> "" and m.global.trust <> "first" then headers["Authorization"] = "Bearer " + m.global.token
+    headers = trustHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo"), m.global.token, m.global.trust)
     for each name in headers
         xfer.AddHeader(name, headers[name])
     end for
@@ -286,7 +284,7 @@ function deliver(req as object) as object
     reply = attempt(req)
     lost = trustLost(reply.code, m.global.trust)
     if lost = "bug" then reportError("The server's certificate file is missing.", trustFile())
-    if lost = "lost" and m.global.serverCert <> "" and m.global.token <> "" and rediscover(since) then reply = attempt(req)
+    if trustRediscovers(lost, m.global.serverCert, m.global.token) and rediscover(since) then reply = attempt(req)
     ' The scene answers by showing Who's watching, from whichever view asked.
     if reply.code = 403 and apiLocked(apiResult(reply.code, reply.text)) then m.global.locked = true
     ' And by signing in again once the server forgets a device that had a token.
@@ -651,13 +649,7 @@ sub describeFile(p as object, item as object, editionId as dynamic, playing as d
     if editionId <> invalid then edition = libraryEdition(item.editions, editionId)
     file = firstFile(item.id, edition, playing)
     if file = invalid then return
-    p.container = file.container
-    p.chapters = file.chapters
-    for each t in file.tracks
-        if t.kind = "audio" then p.audio.Push(t)
-        if t.kind = "video" and p.source.codec = invalid then p.source = { codec: t.codec, hdrFormat: t.hdrFormat }
-        if t.kind = "subtitle" and t.subtitleIsText = true and not t.isForced then p.subtitles.Push(t)
-    end for
+    p.Append(libraryFileFacts(file))
 end sub
 
 ' Tunes in with a fresh snapshot: the stream and what is on, with a video

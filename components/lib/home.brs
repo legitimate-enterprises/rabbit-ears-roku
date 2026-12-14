@@ -53,7 +53,13 @@ end function
 ' is plain http.
 function homeStreamAgent() as object
     agent = CreateObject("roHttpAgent")
-    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    agent.SetHeaders(apiClientHeaders(CreateObject("roAppInfo"), CreateObject("roDeviceInfo")))
+    homeStreamSetup(agent, CreateObject("roAppInfo"), CreateObject("roDeviceInfo"))
     return agent
 end function
+
+' Sets up the stream agent with the stock certificates and the client's
+' headers alone, never the token.
+sub homeStreamSetup(agent as object, app as object, device as object)
+    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    agent.SetHeaders(apiClientHeaders(app, device))
+end sub

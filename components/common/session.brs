@@ -60,12 +60,12 @@ end sub
 function sessionSignedIn(base as string, data as object, handler as string) as string
     key = trustKey(data.me)
     m.signedIn = { base: base, target: base, token: data.token, key: key }
-    if key <> invalid and (m.global.trust = "first" or serverPlain(base))
+    if trustChecks(key, m.global.trust, base)
         if serverPlain(base) then m.signedIn.target = trustUpgrade(base, key)
         netLoad("trust", { base: m.signedIn.target, key: key }, handler)
         return "checking"
     end if
-    if m.global.trust = "first" then return "refused"
+    if not trustKeepsUnchecked(m.global.trust) then return "refused"
     sessionKeep(key)
     sessionSave(base, data.token)
     return "saved"
@@ -83,7 +83,7 @@ function sessionTrusted(r as object) as boolean
         sessionStore()
         return true
     end if
-    if m.global.trust = "first" then return false
+    if not trustKeepsUnchecked(m.global.trust) then return false
     sessionKeep(s.key)
     sessionSave(s.base, s.token)
     return true

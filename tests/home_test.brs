@@ -47,3 +47,19 @@ sub testOnlyAReplyCarryingTheProofConfirms()
     assertTrue(not homeProves({ ok: true, status: 200, data: { proof: 7 } }, "ab"), "a proof that is not text")
     assertTrue(not homeProves({ ok: false, status: 404, data: { proof: "ab" } }, "ab"), "refused")
 end sub
+
+' A stream may come from the server's plain-http home address, and carries
+' its own authorization.
+sub testStreamsCarryTheClientHeadersWithoutTheToken()
+    agent = {
+        calls: []
+        SetCertificatesFile: function(f) : m.calls.Push(f) : return true : end function
+        SetHeaders: function(h) : m.headers = h : return true : end function
+    }
+    app = { GetVersion: function() as string : return "1.4.312" : end function }
+    device = { GetModelDisplayName: function() as string : return "Roku Ultra" : end function }
+    homeStreamSetup(agent, app, device)
+    assertEqual(agent.calls, ["common:/certs/ca-bundle.crt"])
+    assertEqual(agent.headers, apiClientHeaders(app, device))
+    assertEqual(agent.headers["Authorization"], invalid)
+end sub

@@ -91,3 +91,41 @@ sub testQueuedWritesFollowTheServerNotItsAddress()
     assertEqual(trustIdentity("https://192.168.1.20:8477", uid(9)), uid(9))
     assertEqual(trustIdentity("https://media.example.com", ""), "https://media.example.com", "before its id is known")
 end sub
+
+function fakeApp() as object
+    return { GetVersion: function() as string : return "1.4.312" : end function }
+end function
+
+function fakeDevice() as object
+    return { GetModelDisplayName: function() as string : return "Roku Ultra" : end function }
+end function
+
+' Nothing reached on first use, before the certificate is known, gets the token.
+sub testEveryRequestCarriesTheClientAndTheTokenOnlyOnceTrusted()
+    h = trustHeaders(fakeApp(), fakeDevice(), "t0k", "pin")
+    assertEqual([h["X-Client-Version"], h["X-Device-Model"], h["Authorization"]], ["1.4.312", "Roku Ultra", "Bearer t0k"])
+    assertEqual(trustHeaders(fakeApp(), fakeDevice(), "t0k", "")["Authorization"], "Bearer t0k", "a public server")
+    assertEqual(trustHeaders(fakeApp(), fakeDevice(), "t0k", "first")["Authorization"], invalid, "first use")
+    assertEqual(trustHeaders(fakeApp(), fakeDevice(), "", "pin").Count(), 2, "signed out")
+end sub
+
+sub testOnlyASignedInServerWithAKeptCertificateIsLookedFor()
+    assertTrue(trustRediscovers("lost", pem(), "t0k"))
+    assertTrue(not trustRediscovers("", pem(), "t0k"), "an answer")
+    assertTrue(not trustRediscovers("bug", pem(), "t0k"), "a missing file")
+    assertTrue(not trustRediscovers("lost", "", "t0k"), "no certificate names it")
+    assertTrue(not trustRediscovers("lost", pem(), ""), "signed out")
+end sub
+
+' Sign-in on first use keeps nothing until the server's key checks out.
+sub testSignInOnFirstUseKeepsNothingUntilTheKeyChecksOut()
+    key = { serverId: uid(9), certificate: pem() }
+    assertTrue(trustChecks(key, "first", "https://192.168.1.20:8477"), "first use checks the key")
+    assertTrue(not trustChecks(invalid, "first", "https://192.168.1.20:8477"), "no key to check")
+    assertTrue(not trustKeepsUnchecked("first"), "so first use keeps nothing, and neither does a failed check")
+    assertTrue(trustChecks(key, "", "http://192.168.1.20:8477"), "a plain base checks before it moves to https")
+    assertTrue(not trustChecks(key, "", "https://media.example.com"), "a public server")
+    assertTrue(not trustChecks(key, "pin", "https://192.168.1.20:8477"), "one already pinned")
+    assertTrue(trustKeepsUnchecked(""), "a plain base whose check failed stays as it was")
+    assertTrue(trustKeepsUnchecked("pin"))
+end sub
