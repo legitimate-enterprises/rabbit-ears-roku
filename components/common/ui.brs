@@ -15,6 +15,13 @@ function uiColor(name as string) as string
         warn: "0xFF9F0AFF"
         glass: "0xFFFFFF1F"
         tag: "0xFFFFFF29"
+        rule: "0xFFFFFF1A"
+        track: "0xFFFFFF40"
+        muted: "0xFFFFFF99"
+        shade: "0x00000099"
+        ' The playing entry's row, and the Watch Together banner.
+        accentWash: "0xF2B33D26"
+        accentTint: "0xF2B33D29"
     }[name]
 end function
 
@@ -73,7 +80,7 @@ end function
 ' over a dim track, as libraryResumeFraction answers it; none for invalid.
 sub uiProgress(parent as object, x as integer, y as integer, w as integer, done as dynamic)
     if done = invalid then return
-    uiRect(parent, x, y, w, 6, "0xFFFFFF40")
+    uiRect(parent, x, y, w, 6, uiColor("track"))
     uiRect(parent, x, y, Int(w * done), 6, uiColor("accent"))
 end sub
 
@@ -171,7 +178,7 @@ sub uiGlyph(parent as object, kind as dynamic, w as integer, h as integer)
     side = Int(side * 0.4)
     if side < 32 then side = 32
     if side > 96 then side = 96
-    uiImage(parent, "ph-" + names[name] + ".png", (w - side) \ 2, (h - side) \ 2, side, side, "0xFFFFFF99")
+    uiImage(parent, "ph-" + names[name] + ".png", (w - side) \ 2, (h - side) \ 2, side, side, uiColor("muted"))
 end sub
 
 ' A Poster for server artwork: clear until its image is ready, then faded

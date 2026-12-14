@@ -44,13 +44,13 @@ sub draw()
     end if
     uiProgress(g, 0, h - 6, w, c.progress)
     if c.plays <> invalid and c.plays
-        uiImage(g, "disc.png", (w - 80) \ 2, (h - 80) \ 2, 80, 80, "0x00000099")
+        uiImage(g, "disc.png", (w - 80) \ 2, (h - 80) \ 2, 80, 80, uiColor("shade"))
         uiImage(g, "play.png", (w - 40) \ 2, (h - 40) \ 2, 40, 40, uiColor("text"))
     end if
     uiWatchMark(g, c.watchStatus, 0, 0, w)
     x = w - 54
     for each icon in tileBadges(c.shared, c.smart)
-        uiImage(g, "disc.png", x, h - 54, 40, 40, "0x00000099")
+        uiImage(g, "disc.png", x, h - 54, 40, 40, uiColor("shade"))
         uiImage(g, icon, x + 6, h - 48, 28, 28, uiColor("text"))
         x = x - 46
     end for

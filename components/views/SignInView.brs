@@ -115,7 +115,7 @@ sub form()
     uiClear(m.top)
     m.controls = {}
     m.rings = {}
-    uiImage(m.top, "brand.png", 96, 72, 40, 40)
+    brandLogo(m.top)
     shown = shownBase()
     brandLabel(m.top, shown, 150, 74, 1674)
     heading = uiLabel(m.top, "Sign in to " + brandName(shown, m.global.server, m.global.serverName), 64, true, "text", 192, 200)
@@ -171,7 +171,7 @@ sub chooser(keep = false as boolean)
     uiClear(m.top)
     m.controls = {}
     m.rings = {}
-    uiImage(m.top, "brand.png", 96, 72, 40, 40)
+    brandLogo(m.top)
     shown = shownBase()
     brandLabel(m.top, shown, 150, 74, 1674)
     uiLabel(m.top, "Choose your server", 64, true, "text", 192, 200)
@@ -246,7 +246,7 @@ sub warning()
     uiClear(m.top)
     m.controls = {}
     m.rings = {}
-    uiImage(m.top, "brand.png", 96, 72, 40, 40)
+    brandLogo(m.top)
     name = brandName(m.offer, m.offer, m.name)
     brand = uiLabel(m.top, name, 30, true, "text", 150, 74)
     uiLabel(m.top, "Not encrypted", 26, false, "bad", 174 + brand.boundingRect().width, 78)
@@ -266,7 +266,7 @@ sub homes()
     uiClear(m.top)
     m.controls = {}
     m.rings = {}
-    uiImage(m.top, "brand.png", 96, 72, 40, 40)
+    brandLogo(m.top)
     brandLabel(m.top, m.global.server, 150, 74, 1674)
     uiLabel(m.top, "Which household is this Roku in?", 64, true, "text", 192, 200)
     m.layout = []

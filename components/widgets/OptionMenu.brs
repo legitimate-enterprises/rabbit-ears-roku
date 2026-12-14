@@ -39,7 +39,7 @@ sub draw()
             uiLabel(m.rows, o.label, 24, true, "dim", 70, y + 10)
             y = y + 52
             if o.rule = true
-                uiRect(m.rows, 22, y + 2, w - 44, 1, "0xFFFFFF1A")
+                uiRect(m.rows, 22, y + 2, w - 44, 1, uiColor("rule"))
                 y = y + 8
             end if
         else
@@ -97,7 +97,7 @@ sub draw()
             y = y + h + 4
             ' Auto stands apart from the rungs, as a rule's row from the next.
             if o.label = "Auto" or o.rule = true
-                uiRect(m.rows, 22, y + 2, w - 44, 1, "0xFFFFFF1A")
+                uiRect(m.rows, 22, y + 2, w - 44, 1, uiColor("rule"))
                 y = y + 8
             end if
             if o.under <> invalid

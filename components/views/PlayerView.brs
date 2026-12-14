@@ -427,7 +427,7 @@ sub drawOverlay()
     m.bar = m.overlay.CreateChild("Group")
     m.bar.translation = [232, 904]
     m.barWidth = 1456
-    uiRect(m.bar, 0, 0, m.barWidth, 8, "0xFFFFFF40")
+    uiRect(m.bar, 0, 0, m.barWidth, 8, uiColor("track"))
     m.fill = uiRect(m.bar, 0, 0, 0, 8, uiColor("accent"))
     m.gaps = m.bar.CreateChild("Group")
     drawGaps()
@@ -945,7 +945,7 @@ function scrubBadge(g as object, x as integer, text as string, amber as boolean,
     right = x + 20 + Int(l.boundingRect().width)
     if stage > 0
         for i = 1 to 4
-            uiImage(g, "disc.png", right + 10, 17, 14, 14, uiPick(i <= stage, "0x1C1C1EFF", "0x1C1C1E4D"))
+            uiImage(g, "disc.png", right + 10, 17, 14, 14, uiPick(i <= stage, uiColor("ground"), Left(uiColor("ground"), 8) + "4D"))
             right = right + 24
         end for
     end if

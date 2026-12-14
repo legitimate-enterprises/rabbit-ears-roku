@@ -13,7 +13,7 @@ sub draw()
     w = c.rowWidth
     m.bg = uiShape(g, 16, 0, 0, w, 96, uiColor("raised"))
     isCurrent = c.current <> invalid and c.current
-    if isCurrent then uiShape(g, 16, 0, 0, w, 96, "0xF2B33D26")
+    if isCurrent then uiShape(g, 16, 0, 0, w, 96, uiColor("accentWash"))
     uiRect(g, 8, 8, 80, 80, uiArtColor(c.itemId))
     art = g.CreateChild("Group")
     art.translation = [8, 8]

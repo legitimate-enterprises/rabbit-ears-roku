@@ -8,6 +8,11 @@ function brandName(shown as string, server as string, name as string) as string
     return name
 end function
 
+' The sign-in screens' logo, top left, with brandLabel beside it.
+sub brandLogo(parent as object)
+    uiImage(parent, "brand.png", 96, 72, 40, 40)
+end sub
+
 ' Cut short with an ellipsis past maxWidth. shown is as for brandName.
 function brandLabel(parent as object, shown as string, x as integer, y as integer, maxWidth as integer) as object
     m.brandShown = shown

@@ -134,7 +134,7 @@ sub draw()
     m.bar = m.top.CreateChild("Group")
     m.bar.translation = [182, 780]
     m.barWidth = 826
-    uiRect(m.bar, 0, 0, m.barWidth, 8, "0xFFFFFF40")
+    uiRect(m.bar, 0, 0, m.barWidth, 8, uiColor("track"))
     m.fill = uiRect(m.bar, 0, 0, 0, 8, uiColor("accent"))
     if now.station <> invalid
         uiLabel(m.top, "On " + now.station + ". The station sets the order; songs cannot be skipped.", 26, false, "sub", 96, 824, 1012)

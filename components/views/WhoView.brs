@@ -46,7 +46,7 @@ sub draw()
     uiClear(m.top)
     m.controls = {}
     m.rings = {}
-    uiImage(m.top, "brand.png", 96, 72, 40, 40)
+    brandLogo(m.top)
     brandLabel(m.top, m.global.server, 150, 74, 1674)
     title = uiLabel(m.top, "Who's watching?", 64, true, "text", 0, 300)
     title.width = 1920

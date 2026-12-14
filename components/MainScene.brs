@@ -314,7 +314,7 @@ sub bannerDraw()
         return
     end if
     uiRect(m.banner, 0, 0, 1920, 120, uiColor("ground"))
-    uiRect(m.banner, 0, 0, 1920, 120, Left(uiColor("accent"), 8) + "29")
+    uiRect(m.banner, 0, 0, 1920, 120, uiColor("accentTint"))
     m.join = uiButton(m.banner, "join", "Join", "p", 0, 28, true)
     m.dismiss = uiButton(m.banner, "dismiss", "Dismiss", "s", 0, 28, true)
     right = 1824 - Int(m.dismiss.boundingRect().width)

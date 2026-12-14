@@ -348,9 +348,14 @@ function formatToday() as string
     return Left(d.ToISOString(), 10)
 end function
 
+' The server's eight profile and person colors, the first its default.
+function formatServerColors() as object
+    return ["0x3C4170FF", "0x2E6B5BFF", "0x6B3A2EFF", "0x5B4A8AFF", "0x8A5A2BFF", "0x2E5B8AFF", "0x6B2E5AFF", "0x4A6B2EFF"]
+end function
+
 ' A profile's color as the server states it, #RRGGBB, for a node's color.
 function formatProfileColor(hex as dynamic) as string
-    if hex = invalid then return "0x3C4170FF"
+    if hex = invalid then return formatServerColors()[0]
     return "0x" + Mid(hex, 2) + "FF"
 end function
 
@@ -364,8 +369,7 @@ end function
 
 ' A cast member's placeholder disc, one of the server's eight colors.
 function formatPersonColor(id as string) as string
-    colors = ["0x3C4170FF", "0x2E6B5BFF", "0x6B3A2EFF", "0x5B4A8AFF", "0x8A5A2BFF", "0x2E5B8AFF", "0x6B2E5AFF", "0x4A6B2EFF"]
-    return colors[apiIdPick(id, 8)]
+    return formatServerColors()[apiIdPick(id, 8)]
 end function
 
 ' A YouTube channel tile's caption: its unwatched videos while there are

@@ -50,7 +50,7 @@ sub draw(status as string)
     uiClear(m.top)
     m.controls = {}
     m.rings = {}
-    uiImage(m.top, "brand.png", 96, 72, 40, 40)
+    brandLogo(m.top)
     brandLabel(m.top, m.global.server, 150, 74, 1674)
     uiLabel(m.top, "Link this Roku", 64, true, "text", 192, 210)
     steps = [openStep(), "Sign in as an adult in your household", "Enter this code"]
