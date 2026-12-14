@@ -23,7 +23,7 @@ sub onContainerRows(event as object)
     if place = invalid then return
     index = place.index
     if m.containerRestart then index = 0
-    if c.kind = "playlist"
+    if c.kind = enumKinds().playlist
         route = controlsPlaylistRoute(c, r.data.rows, index)
     else
         route = controlsCollectionRoute(c, r.data.rows, index)
@@ -40,7 +40,7 @@ end sub
 sub containerMove(c as object, body as object)
     op = "putCollectionProgress"
     params = { profileId: m.global.profileId, collectionId: c.id }
-    if c.kind = "playlist"
+    if c.kind = enumKinds().playlist
         op = "putPlaylistProgress"
         params = { profileId: m.global.profileId, playlistId: c.id }
     end if
@@ -70,7 +70,7 @@ sub containerProgress(c as object, action as string)
     else if action = "clear"
         op = "deleteCollectionProgress"
         params = { profileId: m.global.profileId, collectionId: c.id }
-        if c.kind = "playlist"
+        if c.kind = enumKinds().playlist
             op = "deletePlaylistProgress"
             params = { profileId: m.global.profileId, playlistId: c.id }
         end if

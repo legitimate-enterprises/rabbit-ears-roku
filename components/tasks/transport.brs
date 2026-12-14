@@ -124,7 +124,7 @@ function queueSubmit(submit as object, waitMs as integer) as object
     port = CreateObject("roMessagePort")
     q.observeFieldScoped("ack", port)
     submit.id = CreateObject("roDeviceInfo").GetRandomUUID()
-    result = { ok: false, status: 0, data: invalid, code: "network", message: "The change could not be kept." }
+    result = { ok: false, status: 0, data: invalid, code: enumAppErrors().network, message: "The change could not be kept." }
     if submit.op = "settle"
         q.command = submit
     else

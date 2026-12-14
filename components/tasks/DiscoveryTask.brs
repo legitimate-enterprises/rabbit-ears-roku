@@ -47,7 +47,7 @@ sub work()
     WriteAsciiFile(trustFile(), m.global.serverCert)
     for each s in found
         base = "https://" + s.address
-        if trustSame(trustHealth(base, "pin", limitWaitMs("discovered")), m.top.serverId)
+        if trustSame(trustHealth(base, enumTrustModes().pin, limitWaitMs("discovered")), m.top.serverId)
             m.top.found = base
             return
         end if

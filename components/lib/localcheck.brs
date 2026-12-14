@@ -44,7 +44,7 @@ end function
 ' reached with its pin serves them over plain HTTP at the same host and
 ' port, which the players reach without trusting its certificate.
 function homeMediaBase(server as string, trust as string) as string
-    if trust = "pin" then return "http://" + server.Mid(8)
+    if trust = enumTrustModes().pin then return "http://" + server.Mid(8)
     return server
 end function
 

@@ -221,7 +221,7 @@ end function
 ' and set p's uri once it lands.
 sub uiServerImage(p as object, url as string)
     server = m.global.server
-    if url <> "" and m.global.trust <> "" and Left(url, Len(server)) = server
+    if url <> "" and m.global.trust <> enumTrustModes().stock and Left(url, Len(server)) = server
         m.global.art.want = { url: url, poster: p }
     else
         p.uri = url

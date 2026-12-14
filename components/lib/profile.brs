@@ -22,7 +22,7 @@ end function
 ' marks an audience.
 function profileIsAdult(profiles as object, profileId as string) as boolean
     for each p in profiles
-        if p.id = profileId then return p.kind = "adult"
+        if p.id = profileId then return p.kind = enumAccounts().adult
     end for
     return false
 end function
@@ -30,7 +30,7 @@ end function
 ' Whether profileId is an adult of profiles who hides kids' content.
 function profileHidesKids(profiles as object, profileId as string) as boolean
     for each p in profiles
-        if p.id = profileId then return p.kind = "adult" and p.hideKidsContent = true
+        if p.id = profileId then return p.kind = enumAccounts().adult and p.hideKidsContent = true
     end for
     return false
 end function
@@ -118,7 +118,7 @@ function profileHousehold(household as object, profiles as object) as object
         if p.revokedAt = invalid
             row = { key: "household", label: p.name, avatar: p, checked: false, disabled: false }
             if p.pending = true then row.Append({ verdict: "Invited", tone: "dim" })
-            if p.kind = "kid" then kids.Push(row) else rows.Push(row)
+            if p.kind = enumAccounts().kid then kids.Push(row) else rows.Push(row)
         end if
     end for
     if kids.Count() > 0 then rows.Peek().under = "Kids"
@@ -252,8 +252,8 @@ end function
 ' What Who's watching says when unlockProfile, r, fails: a 403 without a
 ' code of its own is a wrong PIN.
 function profileUnlockError(r as object) as string
-    if r.code = "pin_locked" then return "Too many tries. Try again in 15 minutes."
-    if r.code = "pin_required" then return "This profile needs its PIN."
+    if r.code = enumErrors().pinLocked then return "Too many tries. Try again in 15 minutes."
+    if r.code = enumErrors().pinRequired then return "This profile needs its PIN."
     if r.status = 403 then return "Wrong PIN."
     return r.message
 end function

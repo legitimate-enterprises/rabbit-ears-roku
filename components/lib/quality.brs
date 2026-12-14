@@ -5,7 +5,7 @@ function qualityVerdict(verdict as string) as string
 end function
 
 function qualityDirectPlay(verdict as dynamic) as boolean
-    return verdict = "direct_play"
+    return verdict = enumVerdicts().directPlay
 end function
 
 ' A details page's rows of its file as [label, value], the Video row with
@@ -57,7 +57,7 @@ function qualityOptions(stream as object, choice as object, source as object, in
         else
             o.network = { maxBitrate: rung.bitrate }
             o.detail = formatMbps(rung.bitrate)
-            if rung.verdict = "video_transcode" then o.detail = "H.264 · " + o.detail
+            if rung.verdict = enumVerdicts().videoTranscode then o.detail = "H.264 · " + o.detail
             o.checked = choice.maxBitrate = rung.bitrate
         end if
         if qualityDirectPlay(rung.verdict) then o.tone = "ok"

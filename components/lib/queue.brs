@@ -94,10 +94,10 @@ end function
 ' refused alone being dropped; "unsupported" when it replays nothing from
 ' this build; "refused" when it refused the device.
 function queueAnswer(actions as object, r as object) as object
-    out = { remove: [], tell: [], stop: "" }
+    out = { remove: [], tell: [], stop: enumQueueStops().done }
     if r.status = 400 or r.status = 413
         if actions.Count() > 1
-            out.stop = "single"
+            out.stop = enumQueueStops().single
         else
             out.remove.Push(actions[0].id)
             out.tell.Push({ op: actions[0].operationId, code: r.code })
@@ -105,14 +105,14 @@ function queueAnswer(actions as object, r as object) as object
         return out
     end if
     if not r.ok or Type(r.data) <> "roAssociativeArray" or Type(r.data.results) <> "roArray"
-        out.stop = "offline"
-        if r.status = 401 then out.stop = "refused"
+        out.stop = enumQueueStops().offline
+        if r.status = 401 then out.stop = enumQueueStops().refused
         return out
     end if
     answered = {}
     for each x in r.data.results
         if x.code <> invalid and x.code = "unsupported_version"
-            out.stop = "unsupported"
+            out.stop = enumQueueStops().unsupported
             return out
         end if
         answered[LCase(x.id)] = x
@@ -121,7 +121,7 @@ function queueAnswer(actions as object, r as object) as object
         x = answered[LCase(a.id)]
         ' A result this build does not know waits, as unanswered, in order.
         if x = invalid or (x.result <> "accepted" and x.result <> "rejected")
-            out.stop = "offline"
+            out.stop = enumQueueStops().offline
             return out
         end if
         out.remove.Push(a.id)

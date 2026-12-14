@@ -12,11 +12,11 @@ end function
 
 ' The certificate names no host, so the host is never checked against it.
 sub trustSetup(xfer as object, mode as string)
-    if mode = "pin"
+    if mode = enumTrustModes().pin
         xfer.SetCertificatesFile(trustFile())
         xfer.EnablePeerVerification(true)
         xfer.EnableHostVerification(false)
-    else if mode = "first"
+    else if mode = enumTrustModes().first
         xfer.EnablePeerVerification(false)
         xfer.EnableHostVerification(false)
     else
@@ -31,7 +31,7 @@ end function
 
 ' The failure of a check whose key the server at status did not prove.
 function trustUnconfirmed(status as integer) as object
-    return { ok: false, status: status, data: invalid, code: "trust", message: "This server's identity couldn't be confirmed, so nothing was kept. Try again." }
+    return { ok: false, status: status, data: invalid, code: enumAppErrors().trust, message: "This server's identity couldn't be confirmed, so nothing was kept. Try again." }
 end function
 
 ' Whether base is a Rabbit Ears server: its health, asked in mode with no
@@ -57,7 +57,7 @@ end function
 ' certificate is known, gets.
 function trustHeaders(app as object, device as object, token as string, mode as string) as object
     headers = apiClientHeaders(app, device)
-    if token <> "" and mode <> "first" then headers["Authorization"] = "Bearer " + token
+    if token <> "" and mode <> enumTrustModes().first then headers["Authorization"] = "Bearer " + token
     return headers
 end function
 
@@ -78,7 +78,7 @@ end function
 function trustLost(code as integer, mode as string) as string
     if code = limitCode("noCertFile") then return "bug"
     if code = limitCode("noHost") or code = limitCode("refused") or code = limitCode("timeout") then return "lost"
-    if mode = "pin" and (code = limitCode("caCert") or code = limitCode("handshake")) then return "lost"
+    if mode = enumTrustModes().pin and (code = limitCode("caCert") or code = limitCode("handshake")) then return "lost"
     return ""
 end function
 
@@ -92,13 +92,13 @@ end function
 ' keeping anything: on first use, or at a plain HTTP base it then moves
 ' to https, when the server gave a key.
 function trustChecks(key as dynamic, mode as string, base as string) as boolean
-    return key <> invalid and (mode = "first" or serverPlain(base))
+    return key <> invalid and (mode = enumTrustModes().first or serverPlain(base))
 end function
 
 ' Whether a sign-in in mode whose key was not checked, or failed its check,
 ' is kept: never on first use, which verified nothing.
 function trustKeepsUnchecked(mode as string) as boolean
-    return mode <> "first"
+    return mode <> enumTrustModes().first
 end function
 
 ' Whether a health reply, asked with the pin, names the server id.

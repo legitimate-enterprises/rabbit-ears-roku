@@ -29,7 +29,7 @@ function libraryProgressLine(e as object) as string
         return line
     end if
     left = formatLeft(runtime, e.state.positionMs)
-    if e.item.kind <> "episode" then return left
+    if e.item.kind <> enumKinds().episode then return left
     line = formatEpisodeLine(e.item)
     if left <> "" then line = line + " · " + left
     return line
@@ -352,7 +352,7 @@ end function
 ' counts for nothing.
 function libraryStanding(item as object, states as object, progress as object) as object
     out = { unwatched: 0, inProgress: false, lastPlayedAt: "" }
-    if item.kind = "show"
+    if item.kind = enumKinds().show
         p = progress[item.id.ToStr()]
         if p = invalid then return out
         out.unwatched = p.unwatched
@@ -371,8 +371,8 @@ end function
 ' formatEpisodeOut give it. progress is ShowProgress keyed by show id; show
 ' is an episode's show name, or invalid when unknown.
 function libraryCaption(item as object, progress as object, showName = invalid as dynamic) as string
-    if item.kind = "episode" then return formatEpisodeOut(item, showName)
-    if item.kind = "show"
+    if item.kind = enumKinds().episode then return formatEpisodeOut(item, showName)
+    if item.kind = enumKinds().show
         seasons = invalid
         p = progress[item.id.ToStr()]
         if p <> invalid then seasons = p.seasons
@@ -437,12 +437,12 @@ end function
 ' A title tile's status; "" for a kind with none and a show whose progress
 ' is unknown.
 function libraryStatus(item as object, states as object, progress as object) as string
-    if item.kind = "show"
+    if item.kind = enumKinds().show
         p = progress[item.id.ToStr()]
         if p = invalid then return ""
         return watchStatus(p.episodes, p.episodes - p.unwatched, p.inProgress)
     end if
-    if item.kind <> "movie" and item.kind <> "episode" then return ""
+    if item.kind <> enumKinds().movie and item.kind <> enumKinds().episode then return ""
     return libraryStateStatus(states[item.id.ToStr()])
 end function
 
@@ -475,7 +475,7 @@ end function
 
 ' Whether kind is one of the spec's ItemKind values this build shows.
 function libraryKnownItemKind(kind as string) as boolean
-    return kind = "movie" or kind = "show" or kind = "season" or kind = "episode"
+    return kind = enumKinds().movie or kind = enumKinds().show or kind = enumKinds().season or kind = enumKinds().episode
 end function
 
 ' Each kind of tile a listing view or a Search section shows: view and
@@ -529,7 +529,7 @@ end function
 function libraryTabView(id as string) as object
     if id = "home" then return { view: "HomeView", kind: invalid }
     if id = "search" then return { view: "SearchView", kind: invalid }
-    if id = "music" or id = "youtube" then return { view: "MediaView", kind: id }
+    if id = enumLibraries().music or id = enumLibraries().youtube then return { view: "MediaView", kind: id }
     for each kind in ["movie", "show"]
         if libraryKindOf(kind) = id then return { view: "GridView", kind: kind }
     end for
@@ -564,7 +564,7 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
     filters = []
     pick = ""
     audience = false
-    if screen = "music"
+    if screen = enumLibraries().music
         views = [{ id: "albums", text: "Albums" }, { id: "artists", text: "Artists" }, { id: "songs", text: "Songs" }]
         if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
@@ -572,7 +572,7 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
             filters = [favorites]
             pick = "genre"
         end if
-    else if screen = "youtube"
+    else if screen = enumLibraries().youtube
         views = [{ id: "videos", text: "Videos" }, { id: "channels", text: "Channels" }]
         if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
@@ -583,7 +583,7 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
         if view = "channels" then filters = [unwatched, favorites]
     else
         views = [{ id: "library", text: { movie: "Movies", show: "Shows" }[screen] }]
-        if screen = "movie" then views.Push({ id: "collections", text: "Collections" })
+        if screen = enumKinds().movie then views.Push({ id: "collections", text: "Collections" })
         if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
         if view = "library"
@@ -600,7 +600,7 @@ end function
 ' their library.
 function libraryStoredView(screen as string, stored as string, playlists = true as boolean) as string
     views = libraryBar(screen, playlists, "").views
-    if screen = "music" or screen = "youtube"
+    if screen = enumLibraries().music or screen = enumLibraries().youtube
         for each v in views
             if v.id = stored then return stored
         end for
@@ -690,7 +690,7 @@ function libraryResumeFraction(e as object, edition = invalid as dynamic) as dyn
     ms = invalid
     if e.video
         ms = e.item.durationMs
-    else if e.item.kind <> "movie" and e.item.kind <> "episode"
+    else if e.item.kind <> enumKinds().movie and e.item.kind <> enumKinds().episode
         return invalid
     else if edition <> invalid and edition.runtimeMs <> invalid
         ms = edition.runtimeMs
@@ -797,7 +797,7 @@ function libraryNeighbors(related as dynamic, today as string) as object
             else
                 n.title = itemTitle(item)
                 if item.metadata <> invalid and item.metadata.overview <> invalid then n.text = item.metadata.overview
-                if item.kind = "movie"
+                if item.kind = enumKinds().movie
                     n.heading = side[1] + " film"
                     n.line = formatMovie(item)
                     n.artWidth = 90

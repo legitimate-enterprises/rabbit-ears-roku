@@ -46,7 +46,7 @@ sub addProgressRow(rows as object, title as string, entries as object, progress 
         else
             name = itemTitle(e.item)
             if e.show <> invalid and not nextUp then name = itemTitle(e.show)
-            if e.item.kind = "episode" then kind = "poster"
+            if e.item.kind = enumKinds().episode then kind = "poster"
         end if
         line = libraryProgressLine(e)
         if nextUp then line = libraryNextUpLine(e, progress, today)

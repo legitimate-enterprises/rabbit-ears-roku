@@ -346,7 +346,7 @@ sub onStation(event as object)
         if r.ok and r.data.stream <> invalid then netCall("endPlayback", { sessionId: r.data.stream.sessionId }, {}, invalid, "onReported")
         return
     end if
-    plan = stationTuneStep("music", r, CreateObject("roDateTime").AsSeconds())
+    plan = stationTuneStep(enumLibraries().music, r, CreateObject("roDateTime").AsSeconds())
     if plan.mode = "failed"
         stopStation()
         alert(r.message)
@@ -359,7 +359,7 @@ sub onStation(event as object)
     end if
     m.onAir = { song: invalid, lines: plan.lines, upNext: [] }
     if r.ok then m.onAir.upNext = stationUpNext(r.data.onAir)
-    if plan.mode = "on_air"
+    if plan.mode = enumOnAir().onAir
         m.onAir.song = r.data.onAir.now.song
         play(r.data.stream, m.onAir.song.title)
     else

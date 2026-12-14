@@ -14,7 +14,7 @@ function reportWorth(op as string, r as object) as boolean
     if { signin: true, createdevicelink: true, polldevicelink: true, reportclienterrors: true }.DoesExist(name) then return false
     ' No watch state yet, Watch together ended, and a PIN missing, wrong or locked.
     if { getwatchstate: 404, getwatchtogether: 404, unlockprofile: 403 }[name] = r.status then return false
-    return not (name = "startstationplayback" and r.code = "off_air")
+    return not (name = "startstationplayback" and r.code = enumErrors().offAir)
 end function
 
 ' reportClientErrors' body for e, { context, message, detail }, at the RFC

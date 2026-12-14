@@ -134,7 +134,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "favorite"
-        favoriteToggle("artist", m.artist.id)
+        favoriteToggle(enumKinds().artist, m.artist.id)
         return true
     end if
     if itemMenuKey(key) then return true
@@ -143,7 +143,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "more"
-        itemMenu({ item: m.artist, kind: "artist", addable: itemMenuAdds() })
+        itemMenu({ item: m.artist, kind: enumKinds().artist, addable: itemMenuAdds() })
         return true
     end if
     moved = uiArrow(key)

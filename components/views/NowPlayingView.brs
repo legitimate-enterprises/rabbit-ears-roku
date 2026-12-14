@@ -53,7 +53,7 @@ end function
 ' A star toggled anywhere, here too, has the song's asked again.
 sub onStateVersion()
     if gone() or m.favoriteOf = "" then return
-    netLoad("favorite", { profileId: m.global.profileId, kind: "song", itemId: m.favoriteOf }, "onFavoriteState")
+    netLoad("favorite", { profileId: m.global.profileId, kind: enumKinds().song, itemId: m.favoriteOf }, "onFavoriteState")
 end sub
 
 ' Asks whether the song is starred whenever the song changes; until the
@@ -325,7 +325,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "favorite"
-        favoriteToggle("song", now.song.id)
+        favoriteToggle(enumKinds().song, now.song.id)
         return true
     end if
     op = musicKeyOp(key, m.current)

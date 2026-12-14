@@ -98,7 +98,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "OK" and m.current = "more"
         t = itemMenuSeason(m.d.item, m.episodes, m.d.states)
         t.top = false
-        t.show = { id: m.d.show.id, kind: "show" }
+        t.show = { id: m.d.show.id, kind: enumKinds().show }
         t.season = invalid
         itemMenuFor(t, m.d.show)
         itemMenu(t)
@@ -117,7 +117,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "favorite"
-        favoriteToggle("season", m.d.item.id)
+        favoriteToggle(enumKinds().season, m.d.item.id)
         return true
     end if
     return uiArrow(key)

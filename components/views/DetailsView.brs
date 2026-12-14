@@ -17,10 +17,10 @@ sub draw()
     m.people = {}
     m.edition = invalid
     m.favorite = m.d.favorite
-    if item.kind <> "show" then togetherStart(m.top.params.item)
-    if item.kind = "episode"
+    if item.kind <> enumKinds().show then togetherStart(m.top.params.item)
+    if item.kind = enumKinds().episode
         drawEpisode(item)
-    else if item.kind = "show"
+    else if item.kind = enumKinds().show
         drawShow(item)
     else
         drawMovie(item)
@@ -152,7 +152,7 @@ sub drawMovie(item as object)
     m.layout = [["play"]]
     ' In a Watch together, Play plays for every member from where it stands.
     after = [watchedControl(m.top, libraryStateStatus(m.d.state)), favoriteControl(m.top)]
-    more = itemMenuPage(item, "movie", resumes and not togetherMine(), item)
+    more = itemMenuPage(item, enumKinds().movie, resumes and not togetherMine(), item)
     more.dismiss = libraryInProgress(m.d.state)
     more.play = { to: "player", item: item }
     extra = togetherRow(row, x, top + 64, 1100, after, more)
@@ -344,9 +344,9 @@ sub drawEpisode(item as object)
     row = [m.controls.play]
     m.layout[0] = ["play"]
     after = [watchedControl(m.top, libraryStateStatus(state)), favoriteControl(m.top)]
-    more = itemMenuPage(item, "episode", resumes, m.d.show)
+    more = itemMenuPage(item, enumKinds().episode, resumes, m.d.show)
     more.dismiss = libraryInProgress(state)
-    more.show = { id: m.d.show.id, kind: "show" }
+    more.show = { id: m.d.show.id, kind: enumKinds().show }
     more.season = { to: "details", item: m.d.season }
     more.play = { to: "player", item: item }
     extra = togetherRow(row, x, top + 66, 1000, after, more)
@@ -412,7 +412,7 @@ end sub
 
 sub onSelect(id as string)
     item = m.d.item
-    if id = "play" and item.kind = "show"
+    if id = "play" and item.kind = enumKinds().show
         play(m.playEpisode)
     else if id = "shuffle"
         shuffle(m.episodes, item)
@@ -420,15 +420,15 @@ sub onSelect(id as string)
         togetherPlay(invalid)
     else if id = "favorite"
         favoriteToggle(item.kind, item.id)
-    else if id = "more" and item.kind = "show"
-        t = itemMenuPage(item, "show", false, item)
+    else if id = "more" and item.kind = enumKinds().show
+        t = itemMenuPage(item, enumKinds().show, false, item)
         t.together = true
         t.togetherItem = m.playEpisode
         itemMenu(t)
     else if togetherSelect(id)
         return
     else if id = "watched"
-        if item.kind = "show"
+        if item.kind = enumKinds().show
             markAll(m.d.item, not m.allWatched)
         else
             markWatched(item, libraryStateStatus(m.d.state) <> "WATCHED")
@@ -455,7 +455,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.d = invalid then return false
     if itemMenuKey(key) then return true
     ' A season's tile on its show, and a next or previous card, have menus.
-    if key = "options" and m.current <> invalid and m.d.item.kind = "show" and m.current <> "shuffle" and Left(m.current, 1) = "s"
+    if key = "options" and m.current <> invalid and m.d.item.kind = enumKinds().show and m.current <> "shuffle" and Left(m.current, 1) = "s"
         s = m.d.seasons[m.current.Mid(1).ToInt()]
         t = itemMenuSeason(s, m.d.episodes[s.id.ToStr()], m.d.states)
         t.show = invalid
@@ -466,7 +466,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "options" and m.current <> invalid and (m.current = "previous" or m.current = "next")
         t = itemMenuTitle(m.neighbors[m.current].item, m.d.states, {})
         t.show = invalid
-        if t.kind = "episode" then itemMenuFor(t, m.d.show)
+        if t.kind = enumKinds().episode then itemMenuFor(t, m.d.show)
         itemMenu(t)
         return true
     end if

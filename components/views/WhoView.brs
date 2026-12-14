@@ -151,7 +151,7 @@ sub onUnlocked(event as object)
         return
     end if
     ' The server has the last word: a PIN set since the list loaded asks for it.
-    if m.pinFor = invalid and r.code = "pin_required"
+    if m.pinFor = invalid and r.code = enumErrors().pinRequired
         ask(m.choosing)
         return
     end if
@@ -160,7 +160,7 @@ sub onUnlocked(event as object)
         m.error = profileUnlockError(r)
     else
         m.pinError = profileUnlockError(r)
-        m.pinLocked = r.code = "pin_locked"
+        m.pinLocked = r.code = enumErrors().pinLocked
     end if
     draw()
 end sub

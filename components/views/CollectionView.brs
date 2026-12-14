@@ -12,7 +12,7 @@ sub init()
 end sub
 
 sub load()
-    netLoad("container", { kind: "collection", id: m.top.params.collection.id, profileId: m.global.profileId, music: false }, "onContainer")
+    netLoad("container", { kind: enumKinds().collection, id: m.top.params.collection.id, profileId: m.global.profileId, music: false }, "onContainer")
 end sub
 
 sub onContainer(event as object)
@@ -120,14 +120,14 @@ end sub
 
 function container() as object
     c = m.top.params.collection
-    return { kind: "collection", id: c.id, name: c.name, progress: m.progress }
+    return { kind: enumKinds().collection, id: c.id, name: c.name, progress: m.progress }
 end function
 
 ' More's menu: the place, Watch together on the movie Play starts, Add to.
 function moreTarget() as object
     togetherItem = invalid
     if m.place <> invalid then togetherItem = m.movies[m.place.index]
-    return { item: m.top.params.collection, kind: "collection", container: container(), progress: controlsProgressOpen(m.progress), together: true, togetherItem: togetherItem, addable: itemMenuAdds() }
+    return { item: m.top.params.collection, kind: enumKinds().collection, container: container(), progress: controlsProgressOpen(m.progress), together: true, togetherItem: togetherItem, addable: itemMenuAdds() }
 end function
 
 ' A shuffle keeps no place: it plays the movies by id, not inside the collection.
@@ -154,7 +154,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "favorite"
-        favoriteToggle("collection", m.top.params.collection.id)
+        favoriteToggle(enumKinds().collection, m.top.params.collection.id)
         return true
     end if
     if key = "OK" and m.current = "watched"

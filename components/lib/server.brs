@@ -50,13 +50,13 @@ function serverCheck(a as object, stored as string, replies as object) as object
     if port = 0 then port = limitPort()
     plain = "http://" + a.host + ":" + port.ToStr()
     first = "https://" + a.host + ":" + port.ToStr()
-    if replies.Count() = 0 then return { probe: secure, trust: "" }
-    if replies[0] = "ok" then return { base: secure, warn: false, trust: "" }
+    if replies.Count() = 0 then return { probe: secure, trust: enumTrustModes().stock }
+    if replies[0] = "ok" then return { base: secure, warn: false, trust: enumTrustModes().stock }
     local = apiLocal(plain)
     if replies[0] = "notfound" or stored = secure or (replies[0] = "certificate" and not local) then return { fail: serverKind(replies[0]) }
     if local
-        if replies.Count() = 1 then return { probe: first, trust: "first" }
-        if replies[1] = "ok" then return { base: first, warn: false, trust: "first" }
+        if replies.Count() = 1 then return { probe: first, trust: enumTrustModes().first }
+        if replies[1] = "ok" then return { base: first, warn: false, trust: enumTrustModes().first }
         if replies[1] <> "handshake" or stored = first then return { fail: serverKind(replies[0]) }
         ' What follows is as for any host, the TLS probe left out.
         rest = [replies[0]]
@@ -65,10 +65,10 @@ function serverCheck(a as object, stored as string, replies as object) as object
         end for
         replies = rest
     end if
-    if replies.Count() = 1 then return { probe: plain, trust: "" }
+    if replies.Count() = 1 then return { probe: plain, trust: enumTrustModes().stock }
     if replies[1] <> "ok" then return { fail: serverKind(replies[0]) }
     if not local then return { fail: "insecure" }
-    return { base: plain, warn: stored <> plain, trust: "" }
+    return { base: plain, warn: stored <> plain, trust: enumTrustModes().stock }
 end function
 
 ' A handshake that failed is worded as anything else that is not a Rabbit
@@ -111,7 +111,7 @@ end function
 function serverMove(move as object, public as string, stored as string, reply as string) as object
     if public = "" or move.base = public then return move
     if reply = "" then return { probe: public }
-    if reply = "ok" then return { base: public, warn: false, trust: "" }
+    if reply = "ok" then return { base: public, warn: false, trust: enumTrustModes().stock }
     if LCase(stored) = public and serverPlain(move.base) then return { fail: reply }
     return move
 end function

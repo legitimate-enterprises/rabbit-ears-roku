@@ -94,7 +94,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK" and m.current = "shuffle" and m.songs.Count() > 0
         playSongs(m.songs, Rnd(m.songs.Count()) - 1, m.album.title, true)
     else if key = "OK" and m.current = "favorite"
-        favoriteToggle("album", m.album.id)
+        favoriteToggle(enumKinds().album, m.album.id)
     else if key = "OK" and m.current = "chip"
         openNowPlaying()
     else

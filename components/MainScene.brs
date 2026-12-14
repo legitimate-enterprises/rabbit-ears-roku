@@ -10,7 +10,7 @@ sub init()
     ' serverCert are its key. An ApiTask that finds the server lost sets
     ' rediscover to { since }, and the scene answers each search it runs on
     ' rediscovered, { gen, found }.
-    m.global.addFields({ trust: "", hint: "", serverId: "", serverCert: "" })
+    m.global.addFields({ trust: enumTrustModes().stock, hint: "", serverId: "", serverCert: "" })
     m.global.addField("rediscover", "assocarray", true)
     m.global.addField("rediscovered", "assocarray", true)
     m.global.rediscovered = { gen: 0, found: false }
@@ -63,7 +63,7 @@ sub init()
     m.global.serverName = s.serverName
     m.global.serverId = s.serverId
     m.global.serverCert = s.serverCert
-    if s.pinned and s.serverCert <> "" then m.global.trust = "pin"
+    if s.pinned and s.serverCert <> "" then m.global.trust = enumTrustModes().pin
     if s.server <> "" then brandRefresh()
     m.discovery = CreateObject("roSGNode", "DiscoveryTask")
     m.discovery.observeFieldScoped("servers", "onServers")
@@ -128,7 +128,7 @@ end sub
 ' Drops the plain HTTP opt-in kept with the old base.
 sub onUpgraded(event as object)
     if not event.getData().ok or m.global.server <> m.global.hint then return
-    sessionMove(m.upgrade.base, "pin")
+    sessionMove(m.upgrade.base, enumTrustModes().pin)
     sessionKeep(m.upgrade.key)
     sessionStore()
 end sub
@@ -151,7 +151,7 @@ sub onFound(event as object)
     m.finding = false
     if base <> ""
         public = trustPublic(m.global.hint, sessionRead().pinned)
-        sessionMove(base, "pin")
+        sessionMove(base, enumTrustModes().pin)
         if not public then sessionStore()
     end if
     m.global.rediscovered = { gen: m.global.rediscovered.gen + 1, found: base <> "" }
@@ -482,7 +482,7 @@ end sub
 function make(name as string, params as object) as object
     if name = "details"
         name = "DetailsView"
-        if params.item <> invalid and params.item.kind = "season" then name = "SeasonView"
+        if params.item <> invalid and params.item.kind = enumKinds().season then name = "SeasonView"
         if params.view <> invalid then name = params.view
     else if name = "player"
         name = "PlayerView"

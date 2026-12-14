@@ -22,7 +22,7 @@ test("the address probe asks only for health and carries no token", () => {
   const health = body(read("../components/lib/trust.brs"), "trustHealth");
   assert.match(health, /apiRequest\("getHealth"\)\.path/);
   assert.doesNotMatch(health, /token|Authorization|transfer\(|send\(|deliver\(/i);
-  assert.match(read("../components/tasks/DiscoveryTask.brs"), /trustHealth\(base, "pin"/);
+  assert.match(read("../components/tasks/DiscoveryTask.brs"), /trustHealth\(base, enumTrustModes\(\)\.pin,/);
 });
 
 test("finding public addresses asks through the probe alone", () => {

@@ -61,6 +61,6 @@ test("sign-in keeps nothing until the lib's trust rules allow it", () => {
   assert.match(signedIn, /if not trustKeepsUnchecked\(m\.global\.trust\) then return "refused"\s+sessionKeep/);
   assert.ok(body(session, "sessionTrusted").includes("if not trustKeepsUnchecked(m.global.trust) then return false"));
   const trust = body(read("../components/tasks/ApiTask.brs"), "loadTrust");
-  assert.ok(trust.indexOf("WriteAsciiFile(trustFile(), a.key.certificate)") < trust.indexOf('trust: "pin"'));
-  assert.match(trust, /loadProbe\(\{ base: a\.base, trust: "pin" \}\)\s+if trustSame\(r, a\.key\.serverId\)/);
+  assert.ok(trust.indexOf("WriteAsciiFile(trustFile(), a.key.certificate)") < trust.indexOf("trust: enumTrustModes().pin"));
+  assert.match(trust, /loadProbe\(\{ base: a\.base, trust: enumTrustModes\(\)\.pin \}\)\s+if trustSame\(r, a\.key\.serverId\)/);
 });

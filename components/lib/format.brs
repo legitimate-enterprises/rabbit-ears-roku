@@ -392,12 +392,12 @@ end function
 ' firstEpisode's, when given.
 function formatDetailTitle(item as object, firstEpisode = invalid as dynamic) as string
     year = formatYear(item)
-    if item.kind = "season" and year = "" and firstEpisode <> invalid then year = formatYear(firstEpisode)
-    if item.kind = "episode"
+    if item.kind = enumKinds().season and year = "" and firstEpisode <> invalid then year = formatYear(firstEpisode)
+    if item.kind = enumKinds().episode
         if item.episodeNumber <> invalid then return item.episodeNumber.ToStr() + ". " + itemTitle(item)
         return itemTitle(item)
     end if
-    if item.kind = "season" then name = formatSeasonName(item) else name = itemTitle(item)
+    if item.kind = enumKinds().season then name = formatSeasonName(item) else name = itemTitle(item)
     if year <> "" then name = name + " (" + year + ")"
     return name
 end function
@@ -405,7 +405,7 @@ end function
 ' The rating badge's text: a season's and an episode's is its show's.
 function formatDetailRating(item as object, series as dynamic) as string
     source = item
-    if item.kind = "season" or item.kind = "episode" then source = series
+    if item.kind = enumKinds().season or item.kind = enumKinds().episode then source = series
     if source = invalid or source.metadata = invalid or source.metadata.contentRating = invalid then return ""
     return source.metadata.contentRating
 end function
@@ -415,8 +415,8 @@ end function
 function formatDetailEyebrow(item as object, series as dynamic, seasonItem as dynamic) as object
     out = []
     if series = invalid then return out
-    if item.kind = "season" or item.kind = "episode" then out.Push({ ref: "show", text: itemTitle(series) })
-    if item.kind = "episode" and seasonItem <> invalid then out.Push({ ref: "season", text: formatSeasonName(seasonItem) })
+    if item.kind = enumKinds().season or item.kind = enumKinds().episode then out.Push({ ref: "show", text: itemTitle(series) })
+    if item.kind = enumKinds().episode and seasonItem <> invalid then out.Push({ ref: "season", text: formatSeasonName(seasonItem) })
     return out
 end function
 
@@ -424,15 +424,15 @@ end function
 ' and a season its episodes count; an episode ends in its air date.
 function formatDetailLine(item as object, genres as string, seasons as dynamic, episodes as dynamic) as string
     runtime = formatItemRuntime(item)
-    if item.kind = "show"
+    if item.kind = enumKinds().show
         count = ""
         if seasons <> invalid and seasons > 0 then count = formatCountOf(seasons, "season")
         return formatParts([runtime, count, genres])
-    else if item.kind = "season"
+    else if item.kind = enumKinds().season
         count = ""
         if episodes <> invalid and episodes > 0 then count = formatCountOf(episodes, "episode")
         return formatParts([runtime, count])
-    else if item.kind = "episode"
+    else if item.kind = enumKinds().episode
         return formatParts([runtime, formatAired(item)])
     end if
     return formatParts([runtime, genres])

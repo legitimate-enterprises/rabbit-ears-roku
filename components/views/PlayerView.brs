@@ -283,7 +283,7 @@ sub onTuned(event as object)
         m.ends.control = "start"
     end if
     uiClear(m.waiting)
-    if plan.mode <> "on_air"
+    if plan.mode <> enumOnAir().onAir
         m.loading.visible = false
         waiting(plan.lines)
         return

@@ -68,7 +68,7 @@ sub redraw()
     m.layout = [["play"]]
     m.favorite = m.d.favorite
     after = [watchedControl(m.top, libraryStateStatus(v)), favoriteControl(m.top)]
-    target = itemMenuPage(v, "video", started, m.d.channel)
+    target = itemMenuPage(v, enumKinds().video, started, m.d.channel)
     target.dismiss = started
     target.play = { to: "player", item: v }
     target.channel = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
@@ -145,7 +145,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK" and togetherSelect(m.current)
         return true
     else if key = "OK" and m.current = "favorite"
-        favoriteToggle("video", v.id)
+        favoriteToggle(enumKinds().video, v.id)
     else if key = "OK" and m.current = "watched"
         netCall("putWatchState", { profileId: m.global.profileId, itemId: v.id }, {}, { watched: libraryStateStatus(v) <> "WATCHED", positionMs: 0 }, "onMarked")
     else if key = "OK" and m.current = "channel"

@@ -53,7 +53,7 @@ test("a show, a season and a channel order their row by controlsButtonIds, with 
 test("a movie, an episode and a video have More, whose menu the page composes from its target", () => {
   for (const [page, kind] of [["movie", "movie"], ["episode", "episode"], ["video", "video"]]) {
     assert.match(pages[page], /togetherRow\(/, page);
-    assert.match(pages[page], new RegExp(`itemMenuPage\\([^,]+, "${kind}"`), page);
+    assert.match(pages[page], new RegExp(`itemMenuPage\\([^,]+, enumKinds\\(\\)\\.${kind}\\b`), page);
   }
   // The page keeps Start over, Dismiss and Watch together's rows.
   assert.match(together, /\.act = togetherMore\b/);
@@ -97,7 +97,7 @@ test("a movie, an episode and a video show neighbor cards, with no Previous or N
 test("a movie, a show, a channel, an episode and a video have For in More, from the menu's one composer", () => {
   assert.match(body(menu, "itemMenuFor"), /controlsForOf\([^\n]*profileIsAdult\(m\.global\.me\.profiles, m\.global\.profileId\)\)/);
   assert.match(body(menu, "menuAct"), /controlsAudienceCall\(id, t\.markId\)/);
-  assert.match(body(details, "onSelect"), /itemMenuPage\(item, "show"/);
+  assert.match(body(details, "onSelect"), /itemMenuPage\(item, enumKinds\(\)\.show\b/);
   assert.match(body(channel, "onKeyEvent"), /itemMenuFor\(t, m\.channel\)/);
   const load = body(tasks, "loadVideo");
   assert.match(load, /"getYouTubeChannel", \{ channelId: r\.data\.channelId \}/);
@@ -114,8 +114,8 @@ test("a season's menu, a neighbor episode's and a season page's episode's end wi
 
 test("a channel's Favorite toggles the channel's star, which the channel's load reads", () => {
   assert.match(body(channel, "onChannel"), /m\.favorite = r\.data\.favorite/);
-  assert.match(body(channel, "onKeyEvent"), /favoriteToggle\("channel", m\.channel\.id\)/);
-  assert.match(body(tasks, "loadChannel"), /favorite: favoriteOf\(a\.profileId, "channel", a\.channelId\)/);
+  assert.match(body(channel, "onKeyEvent"), /favoriteToggle\(enumKinds\(\)\.channel, m\.channel\.id\)/);
+  assert.match(body(tasks, "loadChannel"), /favorite: favoriteOf\(a\.profileId, enumKinds\(\)\.channel, a\.channelId\)/);
   assert.match(read("components/views/ChannelView.xml"), /common\/favorite\.brs/);
 });
 

@@ -18,7 +18,7 @@ function musicDetails(audio as dynamic) as object
     if s.channels <> invalid then source.Push(musicDetailRow("Channels", musicChannels(s.channels)))
     if s.sizeBytes <> invalid then source.Push(musicDetailRow("Size", musicMegabytes(s.sizeBytes)))
     tone = "accent"
-    if d.verdict = "direct_play" or d.verdict = "remux" then tone = "ok"
+    if qualityDirectPlay(d.verdict) or d.verdict = enumVerdicts().remux then tone = "ok"
     delivered = [musicDetailRow("Playback", qualityVerdict(d.verdict), tone), musicDetailRow("Codec", formatCodec(d.codec))]
     if d.bitrate <> invalid then delivered.Push(musicDetailRow("Bitrate", musicKbps(d.bitrate)))
     groups = []
@@ -135,7 +135,7 @@ end function
 ' which stops the queue on the song for play to start it again; "skip" to
 ' the song at nextIndex; or "stop" at the third, or with no song after it.
 function musicAfterFailure(r as object, failures as integer, nextIndex as integer) as string
-    if r.code = "network" then return "hold"
+    if r.code = enumAppErrors().network then return "hold"
     if failures < 3 and nextIndex >= 0 then return "skip"
     return "stop"
 end function

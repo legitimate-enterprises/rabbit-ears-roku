@@ -323,8 +323,8 @@ function apiResult(status as integer, text as string, retryAfter = "" as string)
         if text = "" or data <> invalid then return { ok: true, status: status, data: data, code: "", message: "" }
         return apiUnreadable(status)
     end if
-    if status <= 0 then return { ok: false, status: status, data: invalid, code: "network", message: "Can't reach the server." }
-    r = { ok: false, status: status, data: invalid, code: "http", message: "The server answered " + status.ToStr() + "." }
+    if status <= 0 then return { ok: false, status: status, data: invalid, code: enumAppErrors().network, message: "Can't reach the server." }
+    r = { ok: false, status: status, data: invalid, code: enumAppErrors().http, message: "The server answered " + status.ToStr() + "." }
     if Type(data) = "roAssociativeArray" and data.code <> invalid then r = { ok: false, status: status, data: data, code: data.code, message: data.message }
     if status = 429
         later = "a few minutes"
@@ -338,13 +338,13 @@ end function
 
 ' A reply at status whose body is not what the app reads.
 function apiUnreadable(status as integer) as object
-    return { ok: false, status: status, data: invalid, code: "http", message: "The server's answer could not be read." }
+    return { ok: false, status: status, data: invalid, code: enumAppErrors().http, message: "The server's answer could not be read." }
 end function
 
 ' What a load answers when asked for what this build cannot do: a load it
 ' lacks, or a kind a later server added.
 function apiUnsupported() as object
-    return { ok: false, status: 0, data: invalid, code: "unsupported", message: "This app can't show this yet." }
+    return { ok: false, status: 0, data: invalid, code: enumAppErrors().unsupported, message: "This app can't show this yet." }
 end function
 
 ' How long a call to op with query waits on the server before it counts as
@@ -359,13 +359,13 @@ end function
 ' Whether a reply found the device locked at Who's watching, which then
 ' answers nothing but the picker's own calls until a profile is picked.
 function apiLocked(r as object) as boolean
-    return r.code = "device_locked"
+    return r.code = enumErrors().deviceLocked
 end function
 
 ' Whether a reply says the server no longer knows the device. Only its own
 ' code says so; a proxy's 401 does not.
 function apiSignedOut(r as object) as boolean
-    return r.code = "unauthorized"
+    return r.code = enumErrors().unauthorized
 end function
 
 ' The "list" load for the batch after one that stopped at offset, keeping

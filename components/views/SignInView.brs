@@ -490,7 +490,7 @@ sub onSignedIn(event as object)
     end if
     if r.status = 401 or r.status = 403
         m.message = "Email or password is wrong."
-    else if r.code = "network"
+    else if r.code = enumAppErrors().network
         m.message = serverUnreachable(m.values.server)
     else
         m.message = r.message
@@ -544,7 +544,7 @@ end sub
 
 sub homeFailed(r as object)
     m.message = r.message
-    if r.code = "network" then m.message = serverUnreachable(m.values.server)
+    if r.code = enumAppErrors().network then m.message = serverUnreachable(m.values.server)
     homes()
 end sub
 

@@ -32,18 +32,18 @@ end function
 ' A container says what it stands for; a single thing gives its facts, as
 ' the subline standard orders them.
 function playlistEntryCaption(e as object) as string
-    if e.kind = "movie" then return formatMovie(e.item)
-    if e.kind = "show" then return formatShow(e.item, invalid)
-    if e.kind = "season" then return formatSeason(e.item, e.itemCount, invalid)
-    if e.kind = "episode"
+    if e.kind = enumKinds().movie then return formatMovie(e.item)
+    if e.kind = enumKinds().show then return formatShow(e.item, invalid)
+    if e.kind = enumKinds().season then return formatSeason(e.item, e.itemCount, invalid)
+    if e.kind = enumKinds().episode
         showName = invalid
         if e.show <> invalid then showName = itemTitle(e.show)
         return formatEpisodeOut(e.item, showName)
     end if
-    if e.kind = "video" then return formatParts([formatLength(e.video.durationMs), e.video.channelTitle])
+    if e.kind = enumKinds().video then return formatParts([formatLength(e.video.durationMs), e.video.channelTitle])
     noun = { artist: "song", album: "song", collection: "movie", channel: "video" }[e.kind]
     if noun <> invalid then return formatParts([formatCountOf(e.itemCount, noun), formatDuration(e.durationMs)])
-    if e.kind = "song" then return formatParts([e.song.artistName, formatClock(Int(e.durationMs / 1000))])
+    if e.kind = enumKinds().song then return formatParts([e.song.artistName, formatClock(Int(e.durationMs / 1000))])
     return ""
 end function
 
@@ -62,7 +62,7 @@ end function
 function playlistEntryArtPath(e as object) as string
     if e.collectionId <> invalid then return apiArtPath(e.collection, "posterUrl")
     art = e.item
-    if e.kind = "artist" or e.kind = "album" or e.kind = "song" or e.kind = "video" or e.kind = "channel" then art = e[e.kind]
+    if e.kind = enumKinds().artist or e.kind = enumKinds().album or e.kind = enumKinds().song or e.kind = enumKinds().video or e.kind = enumKinds().channel then art = e[e.kind]
     return apiArtPath(art, "posterUrl")
 end function
 
@@ -74,8 +74,8 @@ function playOrderFrom(rows as object, entryId as dynamic) as object
     index = invalid
     for each r in rows
         p = r.item
-        if r.kind = "song" then p = r.song
-        if r.kind = "video" then p = r.video
+        if r.kind = enumKinds().song then p = r.song
+        if r.kind = enumKinds().video then p = r.video
         if p <> invalid
             if r.editionId <> invalid then p.AddReplace("editionId", r.editionId)
             if index = invalid and entryId <> invalid and r.entryId = entryId then index = playables.Count()

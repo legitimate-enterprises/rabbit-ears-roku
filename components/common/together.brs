@@ -106,7 +106,7 @@ end sub
 
 ' A new stage redraws the view, moving focus off a control it removed.
 sub togetherTake(now as dynamic)
-    if now <> invalid and now.status = "ended" then now = invalid
+    if now <> invalid and now.status = enumTogether().ended then now = invalid
     if now <> invalid and togetherStale(m.tg, now) then return
     was = m.tg
     m.tg = now

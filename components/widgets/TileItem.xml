@@ -5,6 +5,7 @@
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/limits.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/enums.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/badges.brs" />
     <interface>

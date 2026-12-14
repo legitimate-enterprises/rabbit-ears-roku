@@ -64,7 +64,7 @@ end function
 ' Whether a playlist or collection's progress, as the server gives it, is
 ' under way: there, and not complete.
 function controlsProgressOpen(progress as dynamic) as boolean
-    return progress <> invalid and progress.status <> "complete"
+    return progress <> invalid and progress.status <> enumProgress().complete
 end function
 
 ' What Play starts in a playlist or collection whose rows, in play order,
@@ -87,8 +87,8 @@ end function
 ' are marked; a season, an episode and a video follow their own show or
 ' channel.
 function controlsForKind(kind as string) as dynamic
-    if kind = "movie" or kind = "show" or kind = "season" or kind = "episode" then return "title"
-    if kind = "channel" or kind = "video" then return "channel"
+    if kind = enumKinds().movie or kind = enumKinds().show or kind = enumKinds().season or kind = enumKinds().episode then return "title"
+    if kind = enumKinds().channel or kind = enumKinds().video then return "channel"
     return invalid
 end function
 
@@ -179,7 +179,7 @@ function controlsTop(t as object) as object
     if t.shuffle = true then rows.Push({ id: "shuffle", label: "", icon: "shuffle.png" })
     if t.unwatched <> invalid
         all = ""
-        if t.kind = "show" or t.kind = "season" or t.kind = "collection" or t.kind = "playlist" or t.kind = "channel" then all = "all "
+        if t.kind = enumKinds().show or t.kind = enumKinds().season or t.kind = enumKinds().collection or t.kind = enumKinds().playlist or t.kind = enumKinds().channel then all = "all "
         if t.unwatched > 0
             rows.Push({ id: "watched", label: "Mark " + all + "as watched" })
         else
@@ -301,7 +301,7 @@ end function
 ' of several editions goes in as its default.
 function controlsEntryBody(t as object) as object
     body = {}
-    if t.kind = "collection"
+    if t.kind = enumKinds().collection
         body.AddReplace("collectionId", t.item.id)
         return body
     end if

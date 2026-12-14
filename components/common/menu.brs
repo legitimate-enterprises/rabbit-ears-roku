@@ -63,8 +63,8 @@ sub itemMenuShow()
     title = "More"
     if t.top = true
         title = t.item.title
-        if t.kind <> "video" and t.kind <> "album" and t.kind <> "channel" and t.kind <> "playlist" and t.kind <> "collection" and t.kind <> "artist" then title = itemTitle(t.item)
-        if t.kind = "playlist" or t.kind = "collection" or t.kind = "artist" then title = t.item.name
+        if t.kind <> enumKinds().video and t.kind <> enumKinds().album and t.kind <> enumKinds().channel and t.kind <> enumKinds().playlist and t.kind <> enumKinds().collection and t.kind <> enumKinds().artist then title = itemTitle(t.item)
+        if t.kind = enumKinds().playlist or t.kind = enumKinds().collection or t.kind = enumKinds().artist then title = t.item.name
     end if
     m.menuNode = m.top.CreateChild("OptionMenu")
     m.menuNode.heading = title
@@ -112,9 +112,9 @@ function menuAct(id as string, t as object) as boolean
         netCall(audience.op, audience.params, {}, audience.body, "onItemMenuDone")
     else if id = "play" and t.container <> invalid
         containerPlay(t.container, false)
-    else if id = "play" and t.kind = "song"
+    else if id = "play" and t.kind = enumKinds().song
         m.global.music.command = { op: "play", songs: [t.item], index: 0, from: t.item.albumTitle, shuffle: false, playlistId: invalid, more: invalid }
-    else if id = "play" and t.kind = "album"
+    else if id = "play" and t.kind = enumKinds().album
         netLoad("album", { albumId: itemId, profileId: profileId }, "onItemMenuAlbum")
         m.menuShuffle = false
     else if id = "shuffle"
@@ -141,9 +141,9 @@ function menuAct(id as string, t as object) as boolean
         addOpen(t, id)
     else if Left(id, 9) = "progress-"
         containerProgress(t.container, id.Mid(9))
-    else if (id = "watched" or id = "unwatched") and t.kind = "channel"
+    else if (id = "watched" or id = "unwatched") and t.kind = enumKinds().channel
         netCall("putYouTubeChannelWatchState", { profileId: profileId, channelId: itemId }, {}, { watched: id = "watched" }, "onItemMenuDone")
-    else if (id = "watched" or id = "unwatched") and (t.kind = "show" or t.kind = "season" or t.kind = "collection" or t.kind = "playlist")
+    else if (id = "watched" or id = "unwatched") and (t.kind = enumKinds().show or t.kind = enumKinds().season or t.kind = enumKinds().collection or t.kind = enumKinds().playlist)
         netLoad("markAll", { profileId: profileId, itemIds: [itemId], watched: id = "watched" }, "onItemMenuDone")
     else if id = "watched" or id = "unwatched"
         netCall("putWatchState", { profileId: profileId, itemId: itemId }, {}, { watched: id = "watched", positionMs: 0 }, "onItemMenuDone")
@@ -193,7 +193,7 @@ end sub
 
 sub onItemMenuSeason(event as object)
     r = event.getData()
-    if r.ok and r.data.parentId <> invalid then m.top.navigate = { to: "details", item: { id: r.data.parentId, kind: "show" } }
+    if r.ok and r.data.parentId <> invalid then m.top.navigate = { to: "details", item: { id: r.data.parentId, kind: enumKinds().show } }
 end sub
 
 ' An album plays from its first song, or shuffled from a random one.
@@ -212,15 +212,15 @@ end sub
 sub itemMenuHolderOf(t as object)
     kind = controlsForKind(t.kind)
     if kind = invalid or not profileIsAdult(m.global.me.profiles, m.global.profileId) then return
-    if t.kind = "movie" or t.kind = "show"
+    if t.kind = enumKinds().movie or t.kind = enumKinds().show
         itemMenuFor(t, t.item)
-    else if t.kind = "season" or t.kind = "episode"
+    else if t.kind = enumKinds().season or t.kind = enumKinds().episode
         t.forKind = kind
         if t.item.showId <> invalid then t.holderLoad = { op: "getItem", params: { itemId: t.item.showId } }
-    else if t.kind = "video"
+    else if t.kind = enumKinds().video
         t.forKind = kind
         t.holderLoad = { op: "getYouTubeChannel", params: { channelId: t.item.channelId } }
-    else if t.kind = "channel"
+    else if t.kind = enumKinds().channel
         itemMenuFor(t, t.item)
     end if
 end sub
@@ -233,31 +233,31 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     toDetails = { to: "details", item: item }
     toPlayer = { to: "player", item: item }
     togetherItem = invalid
-    if item.kind = "show"
+    if item.kind = enumKinds().show
         p = progress[item.id.ToStr()]
         toPlayer = toDetails
         if p <> invalid and p.nextEpisodeId <> invalid
             toPlayer = { to: "player", item: { id: p.nextEpisodeId } }
-            togetherItem = { id: p.nextEpisodeId, kind: "episode" }
+            togetherItem = { id: p.nextEpisodeId, kind: enumKinds().episode }
         end if
-    else if item.kind = "season"
+    else if item.kind = enumKinds().season
         toPlayer = toDetails
     end if
     standing = libraryStanding(item, states, progress)
     ' A show the progress lacks has had nothing played: all of it is unwatched.
-    if item.kind = "show" and progress[item.id.ToStr()] = invalid then standing.unwatched = 1
-    inProgress = item.kind <> "show" and item.kind <> "season" and standing.inProgress
+    if item.kind = enumKinds().show and progress[item.id.ToStr()] = invalid then standing.unwatched = 1
+    inProgress = item.kind <> enumKinds().show and item.kind <> enumKinds().season and standing.inProgress
     resuming = inProgress
     p = progress[item.id.ToStr()]
-    if item.kind = "show" and p <> invalid then resuming = p.inProgress or (p.unwatched > 0 and p.unwatched < p.episodes)
+    if item.kind = enumKinds().show and p <> invalid then resuming = p.inProgress or (p.unwatched > 0 and p.unwatched < p.episodes)
     toShow = invalid
     toSeason = invalid
-    if item.kind = "episode"
-        if item.showId <> invalid then toShow = { id: item.showId, kind: "show" }
+    if item.kind = enumKinds().episode
+        if item.showId <> invalid then toShow = { id: item.showId, kind: enumKinds().show }
         if toShow = invalid and item.parentId <> invalid then toShow = { seasonId: item.parentId }
-        if item.parentId <> invalid then toSeason = { to: "details", item: { id: item.parentId, kind: "season" } }
-    else if item.kind = "season" and item.showId <> invalid
-        toShow = { id: item.showId, kind: "show" }
+        if item.parentId <> invalid then toSeason = { to: "details", item: { id: item.parentId, kind: enumKinds().season } }
+    else if item.kind = enumKinds().season and item.showId <> invalid
+        toShow = { id: item.showId, kind: enumKinds().show }
     end if
     t = { item: item, kind: item.kind, top: true, unwatched: standing.unwatched, resuming: resuming, startOver: inProgress, dismiss: inProgress, together: true, togetherItem: togetherItem, addable: itemMenuAdds(), details: plays, play: toPlayer, open: toDetails, favorite: favorite, show: toShow, season: toSeason }
     itemMenuHolderOf(t)
@@ -284,7 +284,7 @@ function itemMenuVideo(v as object, favorite = invalid as dynamic) as object
     if v.watched then unwatched = 0
     channel = { to: "details", view: "ChannelView", channel: { id: v.channelId, title: v.channelTitle } }
     started = v.positionMs > 0
-    t = { item: v, kind: "video", top: true, unwatched: unwatched, resuming: started, startOver: started, dismiss: started, together: true, addable: itemMenuAdds(), details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite, channel: channel }
+    t = { item: v, kind: enumKinds().video, top: true, unwatched: unwatched, resuming: started, startOver: started, dismiss: started, together: true, addable: itemMenuAdds(), details: false, play: { to: "player", item: v }, open: { to: "details", view: "VideoView", video: v }, favorite: favorite, channel: channel }
     itemMenuHolderOf(t)
     return t
 end function
@@ -294,20 +294,20 @@ end function
 ' rest have nothing to play here and open their page.
 function itemMenuContainer(x as object, kind as string, favorite = invalid as dynamic) as object
     t = { item: x, kind: kind, top: true, noPlay: true, details: true, favorite: favorite, addable: false }
-    if kind = "playlist"
+    if kind = enumKinds().playlist
         t.open = { to: "details", view: "PlaylistView", list: x }
-        if x.kind <> "music"
+        if x.kind <> enumLibraries().music
             t.noPlay = false
-            t.container = { kind: "playlist", id: x.id, name: x.name, progress: invalid }
+            t.container = { kind: enumKinds().playlist, id: x.id, name: x.name, progress: invalid }
             t.unwatched = x.unwatchedCount
         end if
-    else if kind = "collection"
+    else if kind = enumKinds().collection
         t.open = { to: "details", view: "CollectionView", collection: x }
         t.addable = itemMenuAdds()
         t.noPlay = false
-        t.container = { kind: "collection", id: x.id, name: x.name, progress: invalid }
+        t.container = { kind: enumKinds().collection, id: x.id, name: x.name, progress: invalid }
         t.unwatched = x.unwatchedCount
-    else if kind = "artist"
+    else if kind = enumKinds().artist
         t.open = { to: "details", view: "ArtistView", artist: x }
         t.addable = itemMenuAdds()
     else
@@ -321,14 +321,14 @@ end function
 
 function itemMenuAlbum(album as object, favorite = invalid as dynamic) as object
     artist = { to: "details", view: "ArtistView", artist: { id: album.artistId, name: album.artistName } }
-    return { item: album, kind: "album", top: true, shuffle: true, addable: itemMenuAdds(), details: false, favorite: favorite, artist: artist }
+    return { item: album, kind: enumKinds().album, top: true, shuffle: true, addable: itemMenuAdds(), details: false, favorite: favorite, artist: artist }
 end function
 
 ' A song's target; its page names the one it is on by clearing artist or album.
 function itemMenuSong(s as object, favorite as dynamic) as object
     artist = { to: "details", view: "ArtistView", artist: { id: s.artistId, name: s.artistName } }
     album = { to: "details", view: "AlbumView", album: { id: s.albumId, title: s.albumTitle, artistId: s.albumArtistId, artistName: s.artistName } }
-    return { item: s, kind: "song", top: true, favorite: favorite, addable: itemMenuAdds(), artist: artist, album: album }
+    return { item: s, kind: enumKinds().song, top: true, favorite: favorite, addable: itemMenuAdds(), artist: artist, album: album }
 end function
 
 ' A season's target on its show's page, from its episodes: Play resumes

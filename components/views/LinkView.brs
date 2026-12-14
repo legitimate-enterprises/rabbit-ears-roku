@@ -125,14 +125,14 @@ sub onPolled(event as object)
     if m.link <> invalid then shown = m.link.id
     outcome = linkOutcome(shown, m.pollingId, r)
     m.pollingId = invalid
-    if outcome = "wait" or outcome = "stale" then return
+    if outcome = enumLinkOutcomes().wait or outcome = enumLinkOutcomes().stale then return
     stopTimers()
-    if outcome = "signIn"
+    if outcome = enumLinkOutcomes().signIn
         m.signIn = r.data.signIn
         kept = sessionSignedIn(m.global.server, m.signIn, "onTrusted")
         if kept = "saved" then signedIn()
         if kept = "refused" then draw(trustRefusedNotice())
-    else if outcome = "denied"
+    else if outcome = enumLinkOutcomes().denied
         draw("This code was turned down.")
     else
         draw("This code expired.")

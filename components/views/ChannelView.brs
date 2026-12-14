@@ -121,7 +121,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.page = invalid then return false
     if itemMenuKey(key) then return true
     if key = "OK" and m.current = "more"
-        t = { item: m.channel, kind: "channel", addable: itemMenuAdds() }
+        t = { item: m.channel, kind: enumKinds().channel, addable: itemMenuAdds() }
         if m.videos.Count() > 0
             t.together = true
             t.togetherItem = m.videos[0]
@@ -139,7 +139,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "OK" and m.current = "favorite"
-        favoriteToggle("channel", m.channel.id)
+        favoriteToggle(enumKinds().channel, m.channel.id)
         return true
     end if
     if key = "OK" and m.current = "play"

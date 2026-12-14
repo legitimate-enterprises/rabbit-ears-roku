@@ -7,7 +7,7 @@
 function togetherPick(items as object, me as string) as dynamic
     open = invalid
     for each w in items
-        if w.status <> "ended"
+        if w.status <> enumTogether().ended
             if togetherMember(w, me) <> invalid then return w
             if open = invalid then open = w
         end if
@@ -19,7 +19,7 @@ end function
 ' TV is not in and has not dismissed, keyed by id; invalid for none.
 function togetherOffer(items as object, me as string, dismissed as object) as dynamic
     for each w in items
-        if w.status <> "ended" and togetherMember(w, me) = invalid and not dismissed.DoesExist(w.id) then return w
+        if w.status <> enumTogether().ended and togetherMember(w, me) = invalid and not dismissed.DoesExist(w.id) then return w
     end for
     return invalid
 end function
@@ -75,7 +75,7 @@ end function
 
 ' Where Join goes: the title's details.
 function togetherDetails(w as object) as object
-    if w.kind = "video" then return { to: "details", view: "VideoView", video: { id: w.itemId } }
+    if w.kind = enumKinds().video then return { to: "details", view: "VideoView", video: { id: w.itemId } }
     return { to: "details", item: { id: w.itemId, kind: w.kind } }
 end function
 
@@ -203,7 +203,7 @@ end function
 ' was.
 function togetherOutcome(was as object, now as dynamic, me as string) as object
     if now = invalid then return { close: true, notice: "" }
-    if now.status = "ended"
+    if now.status = enumTogether().ended
         by = ""
         if now.endedByName <> invalid and now.endedById <> me then by = now.endedByName + " ended Watch Together"
         return { close: true, notice: by }
@@ -224,7 +224,7 @@ end function
 ' none; join while open to this TV; lobby while this TV waits in it for a
 ' play; joined once it started.
 function togetherStage(w as dynamic, me as string) as string
-    if w = invalid or w.status = "ended" then return "none"
+    if w = invalid or w.status = enumTogether().ended then return "none"
     if togetherMember(w, me) = invalid then return "join"
     if w.started then return "joined"
     return "lobby"
@@ -274,7 +274,7 @@ end function
 function togetherAllowance(stream as dynamic, held = false as boolean) as integer
     if held then return 500
     if type(stream) = "roAssociativeArray" and type(stream.entry) = "roAssociativeArray"
-        if stream.entry.verdict = "video_transcode" or stream.entry.verdict = "audio_transcode" then return 3000
+        if stream.entry.verdict = enumVerdicts().videoTranscode or stream.entry.verdict = enumVerdicts().audioTranscode then return 3000
     end if
     return 500
 end function
@@ -287,7 +287,7 @@ end function
 function togetherFollow(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer, allowMs = 500 as integer) as object
     ' Quoted keys and AddReplace keep their case; unquoted or dot-assigned ones lowercase.
     r = { "play": false, "pause": false, "seekMs": -1, "waitMs": 0, "hold": false }
-    if w.status = "ended" then return r
+    if w.status = enumTogether().ended then return r
     due = togetherDue(w, sinceMs, oneWayMs)
     if due > 0
         r.AddReplace("waitMs", due)
@@ -308,7 +308,7 @@ end function
 ' Nearer than 2 seconds, or than the drift allowance in force if wider, is
 ' the player catching up, not a seek.
 function togetherLocal(w as object, sinceMs as integer, oneWayMs as dynamic, paused as boolean, atMs as integer, allowMs = 500 as integer) as boolean
-    if w.status = "ended" or togetherDue(w, sinceMs, oneWayMs) > 0 then return false
+    if w.status = enumTogether().ended or togetherDue(w, sinceMs, oneWayMs) > 0 then return false
     seekMs = 2000
     if allowMs > seekMs then seekMs = allowMs
     return w.playing = paused or Abs(atMs - togetherExpected(w, sinceMs, oneWayMs)) > seekMs
@@ -357,9 +357,9 @@ end function
 ' stream is not yet asked for, ready once the Video node is paused, no longer
 ' held to pause, on the hold's frame, else buffering.
 function togetherStatus(open as boolean, state as string, held as boolean, atMs as integer, holdMs as integer) as string
-    if not open then return "starting"
-    if state = "paused" and not held and Abs(atMs - holdMs) <= 500 then return "ready"
-    return "buffering"
+    if not open then return enumReadiness().starting
+    if state = "paused" and not held and Abs(atMs - holdMs) <= 500 then return enumReadiness().ready
+    return enumReadiness().buffering
 end function
 
 ' The readiness this TV reports in w's hold, { key, body }, as
@@ -382,10 +382,10 @@ function togetherWaitRows(hold as object, done as boolean) as object
     rows = []
     for each d in hold.devices
         status = d.status
-        if done then status = "ready"
+        if done then status = enumReadiness().ready
         text = d.name
         if d.deviceName <> invalid then text = text + " · " + d.deviceName
-        rows.Push({ text: text, detail: details[status], mark: marks[status], dim: status = "not_responding" })
+        rows.Push({ text: text, detail: details[status], mark: marks[status], dim: status = enumReadiness().notResponding })
     end for
     return rows
 end function

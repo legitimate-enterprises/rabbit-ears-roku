@@ -5,6 +5,7 @@
     <script type="text/brightscript" uri="transport.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/limits.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/enums.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/bif.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/cache.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/capabilities.brs" />

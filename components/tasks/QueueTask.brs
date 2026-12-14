@@ -123,10 +123,10 @@ sub flush()
         for each t in out.tell
             tell(t)
         end for
-        if out.stop = "single" then limit = 1
-        if out.stop = "unsupported" then m.unsupported = true
-        if out.stop = "offline" then schedule(30000)
-        if out.stop <> "" and out.stop <> "single" then exit while
+        if out.stop = enumQueueStops().single then limit = 1
+        if out.stop = enumQueueStops().unsupported then m.unsupported = true
+        if out.stop = enumQueueStops().offline then schedule(30000)
+        if out.stop <> enumQueueStops().done and out.stop <> enumQueueStops().single then exit while
     end while
     if removed
         m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
@@ -141,7 +141,7 @@ function replay(batch as object) as object
     t.observeField("response", m.port)
     t.request = { op: "replaySyncActions", params: {}, query: {}, body: batch }
     t.control = "run"
-    r = { ok: false, status: 0, data: invalid, code: "network", message: "" }
+    r = { ok: false, status: 0, data: invalid, code: enumAppErrors().network, message: "" }
     msg = Wait(limitWaitMs("replay"), m.port)
     while msg <> invalid
         if Type(msg) = "roSGNodeEvent" and msg.getField() = "response"

@@ -104,7 +104,7 @@ end sub
 ' chosen, for no longer than 5 seconds, in a.trust's mode, the stock
 ' certificates when none is given.
 function loadProbe(a as object) as object
-    mode = ""
+    mode = enumTrustModes().stock
     if a.trust <> invalid then mode = a.trust
     return trustHealth(a.base, mode, limitWaitMs("probe"))
 end function
@@ -114,7 +114,7 @@ end function
 ' there, with it, must name the key's server.
 function loadTrust(a as object) as object
     WriteAsciiFile(trustFile(), a.key.certificate)
-    r = loadProbe({ base: a.base, trust: "pin" })
+    r = loadProbe({ base: a.base, trust: enumTrustModes().pin })
     if trustSame(r, a.key.serverId) then return done({})
     return trustUnconfirmed(r.status)
 end function
@@ -234,7 +234,7 @@ function loadGridStates(a as object) as object
     ' Favorites only feed their filter; failing them leaves it empty.
     favorites = sendAll("listFavorites", { profileId: a.profileId }, { kind: a.kind })
     if favorites.ok then data.favorites = libraryFavoriteIds(favorites.data)
-    if a.kind = "show"
+    if a.kind = enumKinds().show
         progress = progressById(a.profileId)
         if not progress.ok then return progress
         data.progress = progress.data
@@ -335,11 +335,11 @@ function loadDetails(a as object) as object
     item = r.data
     if not libraryKnownItemKind(item.kind) then return apiUnsupported()
     d = { item: item, credits: { cast: [], crew: [] }, favorite: favoriteOf(a.profileId, item.kind, item.id) }
-    if item.kind = "movie" or item.kind = "show" then d.occasions = occasionsOf(a, item)
-    if item.kind = "movie"
+    if item.kind = enumKinds().movie or item.kind = enumKinds().show then d.occasions = occasionsOf(a, item)
+    if item.kind = enumKinds().movie
         d.states = recentStates(a.profileId)
         decorate(d, a, item)
-    else if item.kind = "episode"
+    else if item.kind = enumKinds().episode
         season = send("getItem", { itemId: item.parentId })
         if not season.ok then return season
         show = send("getItem", { itemId: season.data.parentId })
@@ -349,12 +349,12 @@ function loadDetails(a as object) as object
         d.states = decorStates(a.profileId, show.data.id)
         decorate(d, a, item)
     else
-        if item.kind = "season"
+        if item.kind = enumKinds().season
             show = send("getItem", { itemId: item.parentId })
             if not show.ok then return show
             d.show = show.data
             d.seasons = [item]
-        else if item.kind = "show"
+        else if item.kind = enumKinds().show
             credits = send("getItemCredits", { itemId: item.id })
             if credits.ok then d.credits = credits.data
             seasons = sendAll("listItems", {}, { parentId: item.id })
@@ -379,7 +379,7 @@ function loadDetails(a as object) as object
         if not states.ok then return states
         d.states = states.data
         ' A show's occasion shelves hold titles outside it.
-        if item.kind = "show" then d.states.Append(recentStates(a.profileId))
+        if item.kind = enumKinds().show then d.states.Append(recentStates(a.profileId))
         d.next = invalid
         n = libraryNextEpisode(all, d.states)
         if n >= 0 then d.next = all[n]
@@ -406,7 +406,7 @@ function loadPlay(a as object) as object
         p.title = itemTitle(item)
     end if
     ' A video has no kind to compare.
-    if not a.video and item.kind = "episode"
+    if not a.video and item.kind = enumKinds().episode
         season = send("getItem", { itemId: item.parentId })
         if season.ok
             show = send("getItem", { itemId: season.data.parentId })
@@ -452,7 +452,7 @@ function loadStation(a as object) as object
         end if
         return done(p)
     end if
-    if r.code <> "off_air" then return r
+    if r.code <> enumErrors().offAir then return r
     s = send("getStation", { stationId: a.stationId })
     if not s.ok then return s
     return done({ onAir: s.data.onAir, resumesAt: r.data.resumesAt })
@@ -534,13 +534,13 @@ function loadMedia(a as object) as object
     reversed = listing.reversed
     max = listing.max
     rest = invalid
-    if a.kind = "music"
+    if a.kind = enumLibraries().music
         if a.filterId <> invalid then q.AddReplace("genreId", a.filterId)
         ops = { albums: "listMusicAlbums", artists: "listMusicArtists", songs: "listMusicSongs" }
         if a.chip = "playlists"
-            r = sendAll("listPlaylists", { profileId: a.profileId }, { kind: "music" })
+            r = sendAll("listPlaylists", { profileId: a.profileId }, { kind: enumLibraries().music })
         else if a.chip = "stations"
-            r = sendAll("listStations", {}, { kind: "music" })
+            r = sendAll("listStations", {}, { kind: enumLibraries().music })
         else
             r = sendAll(ops[a.chip], {}, q, max)
             rest = apiNextBatch(ops[a.chip], {}, q, r.nextOffset)
@@ -563,7 +563,7 @@ function loadMedia(a as object) as object
         return done(data)
     end if
     if a.chip = "playlists" or a.chip = "stations"
-        if a.chip = "playlists" then r = sendAll("listPlaylists", { profileId: a.profileId }, { kind: "youtube" }) else r = sendAll("listStations", {}, { kind: "youtube" })
+        if a.chip = "playlists" then r = sendAll("listPlaylists", { profileId: a.profileId }, { kind: enumLibraries().youtube }) else r = sendAll("listStations", {}, { kind: enumLibraries().youtube })
         if not r.ok then return r
         return done({ items: r.data, rest: invalid, genres: [], channels: [], total: r.total, all: r.total })
     end if
@@ -628,7 +628,7 @@ function loadArtist(a as object) as object
     if not popular.ok then return popular
     albums = sendAll("listMusicAlbums", {}, { artistId: a.artistId, sort: "year" })
     if not albums.ok then return albums
-    return done({ artist: artist.data, popular: popular.data.items, albums: albums.data, favorite: favoriteOf(a.profileId, "artist", a.artistId), songFavorites: songFavoriteIds(a.profileId) })
+    return done({ artist: artist.data, popular: popular.data.items, albums: albums.data, favorite: favoriteOf(a.profileId, enumKinds().artist, a.artistId), songFavorites: songFavoriteIds(a.profileId) })
 end function
 
 ' Album details: the album and its songs in disc then track order.
@@ -637,12 +637,12 @@ function loadAlbum(a as object) as object
     if not album.ok then return album
     songs = sendAll("listMusicSongs", {}, { albumId: a.albumId })
     if not songs.ok then return songs
-    return done({ album: album.data, songs: songs.data, favorite: favoriteOf(a.profileId, "album", a.albumId), songFavorites: songFavoriteIds(a.profileId) })
+    return done({ album: album.data, songs: songs.data, favorite: favoriteOf(a.profileId, enumKinds().album, a.albumId), songFavorites: songFavoriteIds(a.profileId) })
 end function
 
 ' The songs the profile starred, keyed by id; none when the list fails.
 function songFavoriteIds(profileId as string) as object
-    r = sendAll("listFavorites", { profileId: profileId }, { kind: "song" })
+    r = sendAll("listFavorites", { profileId: profileId }, { kind: enumKinds().song })
     if r.ok then return libraryFavoriteIds(r.data)
     return {}
 end function
@@ -653,7 +653,7 @@ end function
 function loadContainer(a as object) as object
     rows = { ok: true, data: [] }
     progress = invalid
-    if a.kind = "playlist"
+    if a.kind = enumKinds().playlist
         if not a.music
             rows = sendAll("listPlaylistPlayOrder", { profileId: a.profileId, playlistId: a.id }, {})
             p = send("getPlaylistProgress", { profileId: a.profileId, playlistId: a.id })
@@ -675,7 +675,7 @@ function loadChannel(a as object) as object
     q = { channelId: a.channelId, sort: "newest" }
     videos = sendAll("listYouTubeVideos", {}, q, 2000)
     if not videos.ok then return videos
-    return done({ channel: r.data, videos: videos.data, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset), favorite: favoriteOf(a.profileId, "channel", a.channelId) })
+    return done({ channel: r.data, videos: videos.data, rest: apiNextBatch("listYouTubeVideos", {}, q, videos.nextOffset), favorite: favoriteOf(a.profileId, enumKinds().channel, a.channelId) })
 end function
 
 ' Video details: the video, its file and this device's verdict, its
@@ -683,7 +683,7 @@ end function
 function loadVideo(a as object) as object
     r = send("getYouTubeVideo", { videoId: a.videoId })
     if not r.ok then return r
-    d = { video: r.data, file: firstFile(a.videoId), playability: invalid, related: invalid, more: [], channel: invalid, favorite: favoriteOf(a.profileId, "video", a.videoId) }
+    d = { video: r.data, file: firstFile(a.videoId), playability: invalid, related: invalid, more: [], channel: invalid, favorite: favoriteOf(a.profileId, enumKinds().video, a.videoId) }
     ' The channel's audience is what For names; without it More has none.
     channel = send("getYouTubeChannel", { channelId: r.data.channelId })
     if channel.ok then d.channel = channel.data

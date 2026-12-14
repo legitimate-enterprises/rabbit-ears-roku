@@ -26,7 +26,7 @@ sub init()
 end sub
 
 sub onParams()
-    m.music = m.top.params.kind = "music"
+    m.music = m.top.params.kind = enumLibraries().music
     ' The view is this device's and each list's sort the profile's, kept
     ' across launches.
     r = registryOpen()

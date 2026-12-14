@@ -5,12 +5,12 @@
 ' "expired" for anything else, such as the 404 of a link that expired or
 ' was handed over.
 function linkOutcome(shownId as dynamic, polledId as dynamic, r as object) as string
-    if r.ok and r.data.signIn <> invalid then return "signIn"
-    if shownId = invalid or shownId <> polledId then return "stale"
-    if r.code = "network" or r.status >= 500 then return "wait"
-    if r.ok and r.data.status = "pending" then return "wait"
-    if r.ok and r.data.status = "denied" then return "denied"
-    return "expired"
+    if r.ok and r.data.signIn <> invalid then return enumLinkOutcomes().signIn
+    if shownId = invalid or shownId <> polledId then return enumLinkOutcomes().stale
+    if r.code = enumAppErrors().network or r.status >= 500 then return enumLinkOutcomes().wait
+    if r.ok and r.data.status = "pending" then return enumLinkOutcomes().wait
+    if r.ok and r.data.status = "denied" then return enumLinkOutcomes().denied
+    return enumLinkOutcomes().expired
 end function
 
 ' The address a phone opens to link, as on screen: the server's https

@@ -31,7 +31,7 @@ end function
 ' A video station plays in the player; a music one in the music player,
 ' shown on Now playing.
 sub stationTuneIn(s as object)
-    if s.kind = "music"
+    if s.kind = enumLibraries().music
         m.global.music.command = { op: "station", station: s }
         m.top.navigate = { to: "details", view: "NowPlayingView" }
     else

@@ -14,6 +14,6 @@ end function
 
 ' The item decides: a link that says play but names a show opens details.
 function deepLinkView(link as object, item as object) as string
-    if link.play and (item.kind = "movie" or item.kind = "episode") then return "player"
+    if link.play and (item.kind = enumKinds().movie or item.kind = enumKinds().episode) then return "player"
     return "details"
 end function

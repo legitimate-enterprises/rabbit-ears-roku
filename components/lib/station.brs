@@ -34,12 +34,12 @@ end function
 function stationLines(kind as string, onAir as object, nowSeconds = -1 as integer) as object
     lines = []
     upcoming = onAir["next"]
-    if onAir.status = "on_air" and onAir.now <> invalid then lines.Push("On now: " + playlistEntryTitle(onAir.now))
+    if onAir.status = enumOnAir().onAir and onAir.now <> invalid then lines.Push("On now: " + playlistEntryTitle(onAir.now))
     if upcoming = invalid
-        if onAir.status <> "on_air" then lines.Push("Off the air")
+        if onAir.status <> enumOnAir().onAir then lines.Push("Off the air")
         return lines
     end if
-    if onAir.status = "off_schedule"
+    if onAir.status = enumOnAir().offSchedule
         back = stationLocal(upcoming.startsAt)
         now = CreateObject("roDateTime")
         if nowSeconds >= 0 then now.FromSeconds(nowSeconds)
@@ -47,9 +47,9 @@ function stationLines(kind as string, onAir as object, nowSeconds = -1 as intege
         day = back.GetWeekday()
         if Left(back.ToISOString(), 10) = Left(now.ToISOString(), 10) then day = "today"
         lines.Push("Back " + day + " at " + stationClock(upcoming.startsAt))
-    else if onAir.status = "between_programs"
+    else if onAir.status = enumOnAir().betweenPrograms
         lines.Push("Next up at " + stationClock(upcoming.startsAt) + ": " + playlistEntryTitle(upcoming))
-    else if kind = "music"
+    else if kind = enumLibraries().music
         lines.Push("Next: " + playlistEntryTitle(upcoming))
     else
         lines.Push("Next: " + playlistEntryTitle(upcoming) + " at " + stationClock(upcoming.startsAt))
@@ -67,7 +67,7 @@ function stationArt(onAir as object) as dynamic
     art = { id: p.itemId, path: "" }
     if p.song <> invalid
         art = { id: p.song.albumId, path: apiArtPath(p.song, "posterUrl") }
-    else if p.kind = "movie"
+    else if p.kind = enumKinds().movie
         art.path = apiArtPath(p.item, "backdropUrl")
     else
         art.path = apiArtPath(p.item, "posterUrl")
@@ -84,10 +84,10 @@ function stationNext(kind as string, d as object, nowSeconds as integer) as obje
     mode = d.onAir.status
     at = d.resumesAt
     if d.stream <> invalid
-        mode = "on_air"
+        mode = enumOnAir().onAir
         at = d.onAir.now.endsAt
-    else if mode <> "off_schedule"
-        mode = "between_programs"
+    else if mode <> enumOnAir().offSchedule
+        mode = enumOnAir().betweenPrograms
     end if
     askIn = -1
     if at <> invalid

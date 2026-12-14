@@ -26,7 +26,7 @@ sub sessionStore()
     registryWriteFlag(r, "discovered", m.global.discovered)
     r.Write("serverId", m.global.serverId)
     r.Write("serverCert", m.global.serverCert)
-    registryWriteFlag(r, "pinned", m.global.trust = "pin")
+    registryWriteFlag(r, "pinned", m.global.trust = enumTrustModes().pin)
     r.Flush()
 end sub
 
@@ -77,7 +77,7 @@ end function
 function sessionTrusted(r as object) as boolean
     s = m.signedIn
     if r.ok
-        sessionMove(s.target, "pin")
+        sessionMove(s.target, enumTrustModes().pin)
         sessionKeep(s.key)
         sessionUse(s.target, s.token)
         sessionStore()
@@ -134,7 +134,7 @@ sub sessionUse(server as string, token as string)
         m.global.discovered = false
         m.global.serverName = ""
         m.global.home = { url: "", at: 0 }
-        m.global.trust = ""
+        m.global.trust = enumTrustModes().stock
         m.global.serverId = ""
         m.global.serverCert = ""
     end if

@@ -14,9 +14,9 @@ end sub
 
 sub load()
     list = m.top.params.list
-    m.music = list.kind = "music"
+    m.music = list.kind = enumLibraries().music
     if m.music then m.global.music.observeFieldScoped("now", "onNow")
-    netLoad("container", { kind: "playlist", id: list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
+    netLoad("container", { kind: enumKinds().playlist, id: list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
 end sub
 
 ' The place, its star and the states come first: the entries are drawn over them.
@@ -144,7 +144,7 @@ sub addRows(root as object, entries as object)
         if e.channel <> invalid then glyph = "channel"
         status = ""
         ' A container's row plays its play order, whose first title the entry does not name.
-        if e.item <> invalid and (e.kind = "movie" or e.kind = "episode")
+        if e.item <> invalid and (e.kind = enumKinds().movie or e.kind = enumKinds().episode)
             done = libraryResumeFraction({ item: e.item, state: m.states[e.itemId.ToStr()], video: false })
             if done <> invalid then c.addFields({ progress: done })
             status = libraryStateStatus(m.states[e.itemId.ToStr()])
@@ -187,7 +187,7 @@ end sub
 ' The playlist as container.brs plays and moves it.
 function container() as object
     list = m.top.params.list
-    return { kind: "playlist", id: list.id, name: list.name, progress: m.progress }
+    return { kind: enumKinds().playlist, id: list.id, name: list.name, progress: m.progress }
 end function
 
 sub onOrder(event as object)
@@ -239,7 +239,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK" and m.current = "chip"
         openNowPlaying()
     else if key = "OK" and m.current = "favorite"
-        favoriteToggle("playlist", m.top.params.list.id)
+        favoriteToggle(enumKinds().playlist, m.top.params.list.id)
     else if key = "OK" and m.current = "watched"
         netLoad("markAll", { profileId: m.global.profileId, itemIds: [m.top.params.list.id], watched: controlsRowsStatus(m.rows, m.states) <> "WATCHED" }, "onMarked")
     else if key = "OK" and m.current = "more"
@@ -255,7 +255,7 @@ end function
 function moreTarget() as object
     list = m.top.params.list
     c = container()
-    t = { item: list, kind: "playlist", container: c, progress: controlsProgressOpen(m.progress), together: not m.music, togetherItem: m.placeItem }
+    t = { item: list, kind: enumKinds().playlist, container: c, progress: controlsProgressOpen(m.progress), together: not m.music, togetherItem: m.placeItem }
     return t
 end function
 
@@ -264,6 +264,6 @@ end function
 sub onStateVersion()
     if uiDropped(m.global, "stateVersion") then return
     if m.list <> invalid
-        netLoad("container", { kind: "playlist", id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
+        netLoad("container", { kind: enumKinds().playlist, id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
     end if
 end sub
