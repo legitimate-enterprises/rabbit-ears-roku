@@ -13,7 +13,7 @@ function stationTile(s as object, w as integer, h as integer, homeRow = false as
     art = stationArt(s.onAir)
     colorId = s.id
     if s.imageUrl <> invalid
-        c.hdPosterUrl = m.global.server + s.imageUrl
+        c.hdPosterUrl = uiServerArt(s.imageUrl)
     else if art <> invalid
         c.hdPosterUrl = uiServerArt(art.path)
         colorId = art.id

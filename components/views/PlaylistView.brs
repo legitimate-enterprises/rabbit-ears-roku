@@ -73,7 +73,7 @@ sub onEntries(event as object)
     art = list.artItemId
     if art = invalid then art = list.id
     url = uiArtUrl(list, "poster")
-    if list.imageUrl <> invalid then url = m.global.server + list.imageUrl
+    if list.imageUrl <> invalid then url = uiServerArt(list.imageUrl)
     uiArt(m.top, { id: art }, "poster", uiMargin(), uiMargin(), 360, 360, url, "playlist")
     title = uiLabel(m.top, list.name, 60, true, "text", uiMargin(), 476, 560)
     title.maxLines = 2

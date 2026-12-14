@@ -231,7 +231,7 @@ end sub
 sub offAir(now as object)
     uiShape(m.top, 16, uiMargin(), 225, 500, 500, uiColor("raised"))
     if now.imageUrl <> invalid
-        uiArt(m.top, { id: 0 }, "poster", uiMargin(), 225, 500, 500, m.global.server + now.imageUrl)
+        uiArt(m.top, { id: 0 }, "poster", uiMargin(), 225, 500, 500, uiServerArt(now.imageUrl))
     else
         uiImage(m.top, "brand.png", 266, 395, 160, 160)
     end if

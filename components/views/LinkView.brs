@@ -75,7 +75,7 @@ sub draw(status as string)
         qr.width = 460
         qr.height = 460
         ' The poll token rides in the query: a Poster cannot set headers.
-        uiServerImage(qr, m.global.server + apiRequest("getDeviceLinkQr", { linkId: m.link.id }, { token: m.link.pollToken }).path)
+        uiServerImage(qr, uiServerArt(apiRequest("getDeviceLinkQr", { linkId: m.link.id }, { token: m.link.pollToken }).path))
         if status = "" then status = "Waiting for approval. This code expires in " + formatClock(secondsLeft()) + "."
     end if
     m.status = uiLabel(m.top, status, 26, false, "dim", uiMargin(), 962)

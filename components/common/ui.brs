@@ -320,7 +320,7 @@ end function
 ' Poster leaves clear.
 function uiServerArt(path as string) as string
     if path = "" then return ""
-    return m.global.server + path
+    return apiJoin(m.global.server, path)
 end function
 
 ' The watch status mark in the top right corner of art w wide at x, y: an

@@ -198,7 +198,12 @@ sub play(stream as object, title as string)
     m.stream = stream
     m.failures = 0
     c = CreateObject("roSGNode", "ContentNode")
-    c.url = homeStreamBase(m.global.server, m.global.home, m.global.trust) + stream.streamUrl
+    c.url = apiJoin(homeStreamBase(m.global.server, m.global.home, m.global.trust), stream.streamUrl)
+    if c.url = ""
+        m.audio.control = "stop"
+        clientFailure("The stream's address is not on the server.")
+        return
+    end if
     c.streamFormat = musicStreamFormat(stream)
     c.title = title
     c.playStart = stream.positionMs / 1000
@@ -253,11 +258,15 @@ sub onState()
     else if state = "finished"
         jump(musicAdvance(m.index, m.queue.Count(), m.repeat, 1, true))
     else if state = "error" and m.stream <> invalid
-        ' The server moves down the plan, or answers 409 when none is left.
-        netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, { kind: "client_failure", positionMs: nowMs(), reason: Left(m.audio.errorMsg + " (" + m.audio.errorCode.ToStr() + ")", 500) }, "onFailover")
+        clientFailure(m.audio.errorMsg + " (" + m.audio.errorCode.ToStr() + ")")
     else if state = "playing" or state = "paused"
         publish()
     end if
+end sub
+
+' The server moves down the plan, or answers 409 when none is left.
+sub clientFailure(reason as string)
+    netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, { kind: "client_failure", positionMs: nowMs(), reason: Left(reason, 500) }, "onFailover")
 end sub
 
 sub onFailover(event as object)

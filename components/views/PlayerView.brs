@@ -306,7 +306,7 @@ end sub
 sub waiting(lines as object)
     uiRect(m.waiting, 0, 0, uiScreenWidth(), uiScreenHeight(), uiColor("ground"))
     if m.station.imageUrl <> invalid
-        uiArt(m.waiting, { id: 0 }, "poster", 760, 152, 400, 400, m.global.server + m.station.imageUrl)
+        uiArt(m.waiting, { id: 0 }, "poster", 760, 152, 400, 400, uiServerArt(m.station.imageUrl))
     else
         uiImage(m.waiting, "brand.png", 880, 352, 160, 160)
     end if
@@ -355,13 +355,19 @@ sub load(stream as object, hold = false as boolean)
     m.hold = hold
     m.startMs = stream.positionMs
     c = CreateObject("roSGNode", "ContentNode")
-    c.url = homeStreamBase(m.global.server, m.global.home, m.global.trust) + stream.streamUrl
+    c.url = apiJoin(homeStreamBase(m.global.server, m.global.home, m.global.trust), stream.streamUrl)
+    if c.url = ""
+        m.video.control = "stop"
+        clientFailure("The stream's address is not on the server.")
+        return
+    end if
     c.streamFormat = capabilityStreamFormat(stream.streamKind, m.info.container)
     c.title = m.info.title
     c.playStart = stream.positionMs / 1000
     tracks = []
     for each s in stream.sidecars
-        tracks.Push({ Language: s.language, TrackName: homeMediaBase(m.global.server, m.global.trust) + s.url, Description: formatLanguage(s.language) })
+        url = apiJoin(homeMediaBase(m.global.server, m.global.trust), s.url)
+        if url <> "" then tracks.Push({ Language: s.language, TrackName: url, Description: formatLanguage(s.language) })
     end for
     c.subtitleTracks = tracks
     m.sidecars = FormatJson(stream.sidecars)
@@ -377,7 +383,10 @@ end sub
 ' captions mode changes only on a pick.
 sub captions()
     c = playerCaptions(m.subtitle, m.picked, m.stream.sidecars)
-    if c.url <> invalid then m.video.subtitleTrack = homeMediaBase(m.global.server, m.global.trust) + c.url
+    if c.url <> invalid
+        url = apiJoin(homeMediaBase(m.global.server, m.global.trust), c.url)
+        if url <> "" then m.video.subtitleTrack = url
+    end if
     if c.mode <> invalid then m.video.globalCaptionMode = c.mode
 end sub
 
@@ -646,7 +655,7 @@ sub onState()
         m.stalls = m.stalls + 1
         onReport()
     else if state = "error"
-        netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, { kind: "client_failure", positionMs: nowMs(), reason: Left(m.video.errorMsg + " (" + m.video.errorCode.ToStr() + ")", 500) }, "onFailed")
+        clientFailure(m.video.errorMsg + " (" + m.video.errorCode.ToStr() + ")")
     else if state = "finished"
         atEnd = playerAtEnd(m.station <> invalid, m.tg <> invalid)
         if atEnd = "program" then onProgramEnd()
@@ -654,6 +663,11 @@ sub onState()
         if atEnd = "upNext" then askUpNext()
     end if
     syncReport()
+end sub
+
+' The server moves down the plan, or answers 409 when none is left.
+sub clientFailure(reason as string)
+    netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, { kind: "client_failure", positionMs: nowMs(), reason: Left(reason, 500) }, "onFailed")
 end sub
 
 sub askUpNext()

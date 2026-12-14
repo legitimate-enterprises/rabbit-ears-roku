@@ -74,7 +74,7 @@ sub listingPlaylistTile(root as object, x as object)
     c.hdPosterUrl = ""
     colorId = x.id
     if x.imageUrl <> invalid
-        c.hdPosterUrl = m.global.server + x.imageUrl
+        c.hdPosterUrl = uiServerArt(x.imageUrl)
     else if x.artItemId <> invalid
         c.hdPosterUrl = uiArtUrl(x, "poster")
         colorId = x.artItemId

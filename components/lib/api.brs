@@ -178,6 +178,26 @@ function apiClientHeaders(app as object, device as object) as object
     return { "X-Client-Version": app.GetVersion(), "X-Device-Model": device.GetModelDisplayName() }
 end function
 
+' The address of path, from server data, on base, the server's or its home
+' address; "" unless path is one on that host: a single leading /, no @ or
+' \, no control character. Every request or image that carries the token
+' or reaches the server joins its address through here.
+function apiJoin(base as string, path as string) as string
+    if Left(path, 1) <> "/" or Mid(path, 2, 1) = "/" then return ""
+    if Instr(1, path, "@") > 0 or Instr(1, path, "\") > 0 then return ""
+    for i = 1 to Len(path)
+        c = Asc(Mid(path, i, 1))
+        if c < 32 or c = 127 then return ""
+    end for
+    return base + path
+end function
+
+' Whether url is server's address joined to a path apiJoin accepts.
+function apiOnServer(server as string, url as string) as boolean
+    if server = "" or Left(url, Len(server)) <> server then return false
+    return apiJoin(server, Mid(url, Len(server) + 1)) = url
+end function
+
 ' "" when obj has no image under key, which leaves the placeholder.
 function apiArtPath(obj as dynamic, key as string) as string
     if obj <> invalid and obj[key] <> invalid then return obj[key]

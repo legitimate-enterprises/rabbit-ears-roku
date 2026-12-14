@@ -338,3 +338,37 @@ sub testAnUnreadableAnswerKeepsItsStatus()
     assertEqual(apiUnreadable(200), { ok: false, status: 200, data: invalid, code: "http", message: "The server's answer could not be read." })
     assertEqual(apiResult(201, "<html/>"), apiUnreadable(201))
 end sub
+
+sub testJoinPutsAServerPathOnTheBase()
+    assertEqual(apiJoin("https://tv.local:8477", "/api/v2/artwork/w342/abc.jpg?v=2"), "https://tv.local:8477/api/v2/artwork/w342/abc.jpg?v=2")
+    assertEqual(apiJoin("http://192.168.1.4:8477", "/api/v2/streams/s1/index.m3u8"), "http://192.168.1.4:8477/api/v2/streams/s1/index.m3u8")
+end sub
+
+sub testJoinRefusesAnyPathThatCouldNameAnotherHost()
+    base = "https://tv.local:8477"
+    cases = {
+        "none": "",
+        "user info": "@evil.com/x",
+        "user info later": "/x@evil.com",
+        "absolute": "https://evil.com/x",
+        "scheme relative": "//evil.com/x",
+        "backslash": "/\evil.com/x",
+        "no leading slash": "api/v2/artwork/a.jpg",
+        "newline": "/api/v2/a.jpg" + Chr(10) + "Host: evil.com",
+        "tab": "/api/v2/" + Chr(9) + "a.jpg",
+        "delete": "/api/v2/a" + Chr(127) + ".jpg",
+    }
+    for each name in cases
+        assertEqual(apiJoin(base, cases[name]), "", name)
+    end for
+end sub
+
+sub testOnServerIsTheServerPlusAPathItWouldJoin()
+    server = "https://tv.local:8477"
+    assertTrue(apiOnServer(server, server + "/api/v2/artwork/w342/abc.jpg"), "its artwork")
+    assertTrue(not apiOnServer(server, "https://evil.com/api/v2/artwork/w342/abc.jpg"), "another host")
+    assertTrue(not apiOnServer(server, server + "@evil.com/x"), "user info")
+    assertTrue(not apiOnServer(server, server + ".evil.com/x"), "a longer host")
+    assertTrue(not apiOnServer(server, server), "no path")
+    assertTrue(not apiOnServer("", "/x"), "no server")
+end sub

@@ -64,7 +64,7 @@ end function
 function transfer(path as string) as object
     xfer = CreateObject("roUrlTransfer")
     xfer.SetMessagePort(CreateObject("roMessagePort"))
-    xfer.SetUrl(m.global.server + path)
+    xfer.SetUrl(apiJoin(m.global.server, path))
     trustSetup(xfer, m.global.trust)
     xfer.RetainBodyOnError(true)
     ' Asks for gzip, which the server sends for JSON, and inflates it.
