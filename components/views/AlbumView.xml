@@ -17,6 +17,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/quality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/music.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/common/songs.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/container.brs" />
