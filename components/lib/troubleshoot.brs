@@ -117,6 +117,19 @@ function troubleReport(text as string) as object
     return { context: "troubleshooting", message: "Troubleshooting details", detail: Left(text, 4000), level: "troubleshooting" }
 end function
 
+' Send to server log's reportClientErrors body: the page's text, as
+' troubleText gives it, in troubleReport's entry; app, os and at as
+' reportBody takes them.
+function troubleBody(rows as object, snapshot as object, app as string, os as object, at as string) as object
+    return reportBody(app, os, troubleReport(troubleText(rows, snapshot)), at)
+end function
+
+' Whether Reset tells the server before the device forgets itself: only
+' once its health answered; online is invalid until then.
+function troubleSignsOut(online as dynamic) as boolean
+    return online = true
+end function
+
 ' The action and danger rows. d is { online, library, art, notes }: online
 ' is invalid until the server has answered, library and art are bytes
 ' kept, and notes says, by row key, what its action last did as { text,

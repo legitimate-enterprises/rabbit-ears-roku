@@ -74,6 +74,21 @@ sub testTheReportIsOneTroubleshootingEntryCutTo4000()
     assertEqual([r.level, r.context, r.message, Len(r.detail)], ["troubleshooting", "troubleshooting", "Troubleshooting details", 4000])
 end sub
 
+sub testSendToServerLogSendsThePageAsOneTroubleshootingEntry()
+    rows = troubleDetails(troubleFacts())
+    body = troubleBody(rows, troubleSnapshot(), "1.0.250", { major: "14", minor: "1", revision: "4", build: "4129" }, "2026-12-12T15:04:05Z")
+    assertEqual([body.appVersion, body.osVersion, body.entries.Count()], ["1.0.250", "Roku OS 14.1.4", 1])
+    e = body.entries[0]
+    assertEqual([e.at, e.level, e.context, e.message], ["2026-12-12T15:04:05Z", "troubleshooting", "troubleshooting", "Troubleshooting details"])
+    assertEqual(e.detail, troubleText(rows, troubleSnapshot()), "the page as text")
+end sub
+
+sub testResetTellsTheServerOnlyOnceItAnswered()
+    assertEqual(troubleSignsOut(true), true)
+    assertEqual(troubleSignsOut(false), false, "unreachable")
+    assertEqual(troubleSignsOut(invalid), false, "not yet answered")
+end sub
+
 sub testCachedDataCanBeClearedOnlyWithTheServerReachable()
     d = { online: true, library: 832000, art: 1468006, notes: {} }
     rows = troubleActions(d)

@@ -98,8 +98,7 @@ sub onChosen(event as object)
 end sub
 
 sub send()
-    text = troubleText(m.details, m.snapshot)
-    body = reportBody(CreateObject("roAppInfo").GetVersion(), CreateObject("roDeviceInfo").GetOSVersion(), troubleReport(text), CreateObject("roDateTime").ToISOString())
+    body = troubleBody(m.details, m.snapshot, CreateObject("roAppInfo").GetVersion(), CreateObject("roDeviceInfo").GetOSVersion(), CreateObject("roDateTime").ToISOString())
     m.notes.send = { text: "Sending", error: false }
     draw()
     netCall("reportClientErrors", {}, {}, body, "onSent")
@@ -157,7 +156,7 @@ end sub
 
 ' A reachable server is told, and the device forgets itself either way.
 sub reset()
-    if m.online = true
+    if troubleSignsOut(m.online)
         netCall("signOut", {}, {}, invalid, "onResetSignedOut")
     else
         onResetSignedOut()
