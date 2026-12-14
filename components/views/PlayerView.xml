@@ -22,7 +22,6 @@
     <script type="text/brightscript" uri="pkg:/components/lib/together.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/controls.brs" />
-    <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
     <interface>
         <field id="params" type="assocarray" onChange="start" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />
