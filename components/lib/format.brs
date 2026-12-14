@@ -62,6 +62,13 @@ function formatLibraryKind(kind as string) as string
     return name
 end function
 
+' A browse tab's name, from its libraryTabs id.
+function formatTabName(id as string) as string
+    if id = "home" then return "Home"
+    if id = "search" then return "Search"
+    return formatLibraryKind(id)
+end function
+
 function itemTitle(item as object) as string
     if item.metadata <> invalid and item.metadata.title <> invalid and item.metadata.title <> "" then return item.metadata.title
     return item.parsedTitle

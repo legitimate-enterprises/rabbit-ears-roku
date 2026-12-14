@@ -6,6 +6,19 @@ function labels(rows as object) as object
     return out
 end function
 
+sub testOnlyAnAdultProfileIsAnAdult()
+    profiles = [{ id: "a", kind: "adult" }, { id: "k", kind: "kid" }]
+    assertEqual([profileIsAdult(profiles, "a"), profileIsAdult(profiles, "k"), profileIsAdult(profiles, "x")], [true, false, false])
+end sub
+
+sub testAProfileHidesKidsContentOnlyWhenItsOwnFlagIsOn()
+    profiles = [{ id: uid(1), kind: "adult", hideKidsContent: true }, { id: uid(2), kind: "adult" }, { id: uid(3), kind: "kid", hideKidsContent: true }]
+    assertEqual(profileHidesKids(profiles, uid(1)), true)
+    assertEqual(profileHidesKids(profiles, uid(2)), false, "no flag")
+    assertEqual(profileHidesKids(profiles, uid(3)), false, "a kid")
+    assertEqual(profileHidesKids(profiles, uid(9)), false, "unknown")
+end sub
+
 sub testEveryProfileMenuIsSwitchPreferencesSignOut()
     assertEqual(profileMenu(), ["Switch profile", "Preferences", "Sign out"])
 end sub

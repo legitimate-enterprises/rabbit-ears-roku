@@ -151,7 +151,7 @@ sub addRows(root as object, entries as object)
         else if e.video <> invalid
             status = libraryStateStatus(e.video)
         end if
-        current = m.progress <> invalid and m.progress.status <> "complete" and m.progress.entryId = e.id
+        current = controlsProgressOpen(m.progress) and m.progress.entryId = e.id
         c.addFields({ itemId: artId, rowWidth: 1128, glyph: glyph, watchStatus: status, current: current })
     end for
 end sub
@@ -258,7 +258,7 @@ end function
 function moreTarget() as object
     list = m.top.params.list
     c = container()
-    t = { item: list, kind: "playlist", container: c, progress: m.progress <> invalid and m.progress.status <> "complete", together: not m.music, togetherItem: m.placeItem }
+    t = { item: list, kind: "playlist", container: c, progress: controlsProgressOpen(m.progress), together: not m.music, togetherItem: m.placeItem }
     return t
 end function
 

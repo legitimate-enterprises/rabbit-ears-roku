@@ -5,7 +5,7 @@
 sub addOpen(t as object, what as string)
     m.addTarget = t
     m.addWhat = what
-    kind = controlsPlaylistKind(t.kind)
+    kind = libraryKindOf(t.kind)
     if what = "playlist"
         netLoad("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onAddLists")
     else
@@ -19,7 +19,7 @@ sub onAddLists(event as object)
         menuNotice("Couldn't load", r.message)
         return
     end if
-    m.addChoices = controlsAddChoices(m.addWhat, controlsPlaylistKind(m.addTarget.kind), r.data)
+    m.addChoices = controlsAddChoices(m.addWhat, libraryKindOf(m.addTarget.kind), r.data)
     options = []
     for each c in m.addChoices
         options.Push({ label: c.name, checked: false, disabled: false })
@@ -63,7 +63,7 @@ sub onAddName(event as object)
     name = d.text.Trim()
     if event.getData() <> 0 or name = "" then return
     m.addName = name
-    netCall("createPlaylist", { profileId: m.global.profileId }, {}, { name: name, kind: controlsPlaylistKind(m.addTarget.kind) }, "onAddCreated")
+    netCall("createPlaylist", { profileId: m.global.profileId }, {}, { name: name, kind: libraryKindOf(m.addTarget.kind) }, "onAddCreated")
 end sub
 
 sub onAddCreated(event as object)

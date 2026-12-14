@@ -4,6 +4,10 @@ function qualityVerdict(verdict as string) as string
     return { direct_play: "Direct play", remux: "Remux", audio_transcode: "Audio transcode", video_transcode: "Transcode" }[verdict]
 end function
 
+function qualityDirectPlay(verdict as dynamic) as boolean
+    return verdict = "direct_play"
+end function
+
 ' A details page's rows of its file as [label, value], the Video row with
 ' this device's verdict on playability and its tone: Audio names the track
 ' playing, Subtitles the languages.
@@ -18,7 +22,7 @@ function qualityMediaRows(file as dynamic, playing as dynamic, playability as dy
     tone = "ok"
     if playability <> invalid
         verdict = qualityVerdict(playability.verdict)
-        if playability.verdict <> "direct_play" then tone = "accent"
+        if not qualityDirectPlay(playability.verdict) then tone = "accent"
     end if
     video = formatVideo(file)
     if verdict <> invalid then video = video + " · "
@@ -56,7 +60,7 @@ function qualityOptions(stream as object, choice as object, source as object, in
             if rung.verdict = "video_transcode" then o.detail = "H.264 · " + o.detail
             o.checked = choice.maxBitrate = rung.bitrate
         end if
-        if rung.verdict = "direct_play" then o.tone = "ok"
+        if qualityDirectPlay(rung.verdict) then o.tone = "ok"
         if o.disabled
             o.verdict = "Wi-Fi only"
             o.tone = "dim"

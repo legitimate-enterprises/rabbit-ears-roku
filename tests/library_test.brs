@@ -350,21 +350,30 @@ sub testKidsChipAsksTheServerOnlyWhileKidsContentIsHidden()
     assertEqual(libraryKidsOnly({ unwatched: true }, true), false)
 end sub
 
-sub testAProfileHidesKidsContentOnlyWhenItsOwnFlagIsOn()
-    profiles = [{ id: uid(1), kind: "adult", hideKidsContent: true }, { id: uid(2), kind: "adult" }, { id: uid(3), kind: "kid" }]
-    assertEqual(libraryHides(profiles, uid(1)), true)
-    assertEqual(libraryHides(profiles, uid(2)), false, "no flag")
-    assertEqual(libraryHides(profiles, uid(3)), false, "a kid")
-    assertEqual(libraryHides(profiles, uid(9)), false, "unknown")
-end sub
-
 sub testEveryTabShowsUntilTheServerHasAnswered()
-    assertEqual(libraryTabs(invalid), ["Home", "TV", "Movies", "Music", "YouTube", "Search"])
+    assertEqual(libraryTabs(invalid), ["home", "tv", "movies", "music", "youtube", "search"])
 end sub
 
 sub testTabsFollowTheKindsOfLibraryTheServerHas()
-    assertEqual(libraryTabs(["music", "movies", "movies"]), ["Home", "Movies", "Music", "Search"])
-    assertEqual(libraryTabs([]), ["Home", "Search"], "no library")
+    assertEqual(libraryTabs(["music", "movies", "movies"]), ["home", "movies", "music", "search"])
+    assertEqual(libraryTabs([]), ["home", "search"], "no library")
+end sub
+
+sub testEachTabOpensItsViewWithTheKindItLoads()
+    assertEqual(libraryTabView("home"), { view: "HomeView", kind: invalid })
+    assertEqual(libraryTabView("search"), { view: "SearchView", kind: invalid })
+    assertEqual(libraryTabView("tv"), { view: "GridView", kind: "show" })
+    assertEqual(libraryTabView("movies"), { view: "GridView", kind: "movie" })
+    assertEqual(libraryTabView("music"), { view: "MediaView", kind: "music" })
+    assertEqual(libraryTabView("youtube"), { view: "MediaView", kind: "youtube" })
+end sub
+
+sub testLibraryKindsFollowTheItemOrContainerKind()
+    expected = { movie: "movies", collection: "movies", show: "tv", season: "tv", episode: "tv", artist: "music", album: "music", song: "music", video: "youtube", channel: "youtube" }
+    for each k in expected
+        assertEqual(libraryKindOf(k), expected[k], k)
+    end for
+    assertEqual(libraryKindOf("playlist"), invalid)
 end sub
 
 sub testAKidHasPlaylistsOnceOneIsShared()
@@ -424,7 +433,7 @@ sub testTheLibraryFiltersAndCollectionsPlaylistsAndStationsDoNot()
 end sub
 
 sub testFavoritesIsAFilterNeverATabOrAView()
-    assertTrue(not libraryHas(libraryTabs(invalid), "Favorites"), "a tab")
+    assertTrue(not libraryHas(libraryTabs(invalid), "favorites"), "a tab")
     for each screen in ["movie", "show", "music", "youtube"]
         for each v in libraryBar(screen, true, "", true).views
             assertTrue(v.id <> "favorites", screen)

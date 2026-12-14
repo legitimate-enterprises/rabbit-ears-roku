@@ -95,7 +95,7 @@ test("a movie, an episode and a video show neighbor cards, with no Previous or N
 });
 
 test("a movie, a show, a channel, an episode and a video have For in More, from the menu's one composer", () => {
-  assert.match(body(menu, "itemMenuFor"), /controlsForOf\([^\n]*libraryAdult\(m\.global\.me\.profiles, m\.global\.profileId\)\)/);
+  assert.match(body(menu, "itemMenuFor"), /controlsForOf\([^\n]*profileIsAdult\(m\.global\.me\.profiles, m\.global\.profileId\)\)/);
   assert.match(body(menu, "menuAct"), /controlsAudienceCall\(id, t\.markId\)/);
   assert.match(body(details, "onSelect"), /itemMenuPage\(item, "show"/);
   assert.match(body(channel, "onKeyEvent"), /itemMenuFor\(t, m\.channel\)/);

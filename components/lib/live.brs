@@ -48,14 +48,7 @@ end function
 ' answers of getMe; another active profile is a change the app boots for.
 function liveHideMoved(was as object, now as object) as boolean
     if was.activeProfileId <> now.activeProfileId then return false
-    return liveHides(was) <> liveHides(now)
-end function
-
-function liveHides(me as object) as boolean
-    for each p in me.profiles
-        if p.id = me.activeProfileId then return p.kind = "adult" and p.hideKidsContent = true
-    end for
-    return false
+    return profileHidesKids(was.profiles, was.activeProfileId) <> profileHidesKids(now.profiles, now.activeProfileId)
 end function
 
 ' Whether a batch has an event of kind, as an empty one, a resync, has of

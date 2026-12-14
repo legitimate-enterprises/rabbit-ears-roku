@@ -127,7 +127,7 @@ end function
 function moreTarget() as object
     togetherItem = invalid
     if m.place <> invalid then togetherItem = m.movies[m.place.index]
-    return { item: m.top.params.collection, kind: "collection", container: container(), progress: m.progress <> invalid and m.progress.status <> "complete", together: true, togetherItem: togetherItem, addable: itemMenuAdds() }
+    return { item: m.top.params.collection, kind: "collection", container: container(), progress: controlsProgressOpen(m.progress), together: true, togetherItem: togetherItem, addable: itemMenuAdds() }
 end function
 
 ' A shuffle keeps no place: it plays the movies by id, not inside the collection.

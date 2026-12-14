@@ -61,13 +61,19 @@ function controlsRowTitle(row as object) as string
     return itemTitle(row)
 end function
 
+' Whether a playlist or collection's progress, as the server gives it, is
+' under way: there, and not complete.
+function controlsProgressOpen(progress as dynamic) as boolean
+    return progress <> invalid and progress.status <> "complete"
+end function
+
 ' What Play starts in a playlist or collection whose rows, in play order,
 ' are rows, given the profile's progress there, invalid for none: { resuming,
 ' index, span }. Progress that is not complete resumes at its row; otherwise
 ' the first row plays. invalid for no rows.
 function controlsContainerPlay(progress as dynamic, rows as object) as dynamic
     if rows.Count() = 0 then return invalid
-    resuming = progress <> invalid and progress.status <> "complete"
+    resuming = controlsProgressOpen(progress)
     index = 0
     if resuming then index = progress.index
     if index >= rows.Count()
@@ -75,12 +81,6 @@ function controlsContainerPlay(progress as dynamic, rows as object) as dynamic
         resuming = false
     end if
     return { resuming: resuming, index: index, span: controlsProgressSpan(index, rows.Count(), controlsRowTitle(rows[index])) }
-end function
-
-' The playlist kind an item or container of kind goes into; invalid for one
-' no playlist holds.
-function controlsPlaylistKind(kind as string) as dynamic
-    return { movie: "movies", collection: "movies", show: "tv", season: "tv", episode: "tv", artist: "music", album: "music", song: "music", video: "youtube", channel: "youtube" }[kind]
 end function
 
 ' Whether a title's kind has a For: only a movie, a show and a YouTube channel

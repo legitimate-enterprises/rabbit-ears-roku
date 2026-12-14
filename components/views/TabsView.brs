@@ -78,7 +78,11 @@ sub drawBar()
     brand = brandLabel(m.bar, m.global.server, 150, 66, 480)
     x = 150 + brand.boundingRect().width + 64
     m.tabNodes = []
-    for each t in uiTabs(m.bar, m.tabs, m.tab, x, 66, 40)
+    names = []
+    for each id in m.tabs
+        names.Push(formatTabName(id))
+    end for
+    for each t in uiTabs(m.bar, names, m.tab, x, 66, 40)
         m.tabNodes.Push(t.ring)
     end for
     profile = m.profile
@@ -89,7 +93,7 @@ sub drawBar()
     uiAvatar(m.bar, profile, ax, 62, 52)
     m.tabNodes.Push(uiRing(m.bar, ax, 62, 1920 - 96 - ax, 52))
     ' Music draws its now-playing chip in the bar, left of the profile.
-    if m.views.Music <> invalid then m.views.Music.chipRight = ax - 32
+    if m.views.music <> invalid then m.views.music.chipRight = ax - 32
     markBar()
 end sub
 
@@ -108,17 +112,9 @@ sub show(i as integer)
     key = m.tabs[i]
     v = m.views[key]
     if v = invalid
-        if key = "Home"
-            v = CreateObject("roSGNode", "HomeView")
-        else if key = "Search"
-            v = CreateObject("roSGNode", "SearchView")
-        else if key = "Music" or key = "YouTube"
-            v = CreateObject("roSGNode", "MediaView")
-            v.params = { kind: LCase(key) }
-        else
-            v = CreateObject("roSGNode", "GridView")
-            v.params = { kind: { TV: "show", Movies: "movie" }[key] }
-        end if
+        route = libraryTabView(key)
+        v = CreateObject("roSGNode", route.view)
+        if route.kind <> invalid then v.params = { kind: route.kind }
         v.observeFieldScoped("navigate", "onNavigate")
         m.page.appendChild(v)
         m.views[key] = v
@@ -167,11 +163,11 @@ end sub
 ' second entry; Home asks for itself again if its rows changed there.
 sub preferencesClosed()
     if profileHomeShown(m.profile) <> m.homeShown
-        v = m.views.Home
+        v = m.views.home
         if v <> invalid
             m.page.removeChild(v)
-            m.views.Delete("Home")
-            if m.tabs[m.tab] = "Home" then show(m.tab)
+            m.views.Delete("home")
+            if m.tabs[m.tab] = "home" then show(m.tab)
         end if
     end if
     m.homeShown = invalid

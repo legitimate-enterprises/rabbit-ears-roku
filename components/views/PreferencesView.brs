@@ -58,7 +58,7 @@ sub draw()
     m.profile = profileActive(m.global.me, m.global.profileId)
     homeRows = m.profile.homeRows
     if homeRows = invalid then homeRows = []
-    m.p = { kid: m.profile.kind = "kid", autoplay: profileAutoplay(m.profile), audioLanguage: profileLanguage(m.profile.audioLanguage), subtitleLanguage: profileLanguage(m.profile.subtitleLanguage), languages: m.languages, hides: libraryHides(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
+    m.p = { kid: m.profile.kind = "kid", autoplay: profileAutoplay(m.profile), audioLanguage: profileLanguage(m.profile.audioLanguage), subtitleLanguage: profileLanguage(m.profile.subtitleLanguage), languages: m.languages, hides: profileHidesKids(m.global.me.profiles, m.profile.id), skips: { forward: playerSkipForward(m.profile), back: playerSkipBack(m.profile) }, remember: rememberRead(m.global.me), homeRows: homeRows, version: CreateObject("roAppInfo").GetVersion(), household: m.global.me.household, profiles: m.global.me.profiles }
     sections = profileSections(m.p)
     crumbs = ["Preferences"]
     if m.level = 0

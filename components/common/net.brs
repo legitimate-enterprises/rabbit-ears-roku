@@ -33,7 +33,7 @@ sub netDrop(handler as string)
     if name = invalid then return
     if apiLoadReads(name) then old.control = "stop"
     ' One that starts a session still opens it on the server, which then ends.
-    if name = "play" or name = "song" or name = "station" then old.observeFieldScoped("response", "netEndDropped")
+    if apiLoadStartsSession(name) then old.observeFieldScoped("response", "netEndDropped")
 end sub
 
 sub netEndDropped(event as object)

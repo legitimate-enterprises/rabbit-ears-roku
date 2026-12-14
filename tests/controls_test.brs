@@ -80,14 +80,6 @@ sub testARowNamesItsTitleWhateverItIs()
     assertEqual(controlsRowTitle({ parsedTitle: "A collection's movie" }), "A collection's movie")
 end sub
 
-sub testPlaylistKindsFollowTheLibrary()
-    expected = { movie: "movies", collection: "movies", show: "tv", season: "tv", episode: "tv", artist: "music", album: "music", song: "music", video: "youtube", channel: "youtube" }
-    for each k in expected
-        assertEqual(controlsPlaylistKind(k), expected[k], k)
-    end for
-    assertEqual(controlsPlaylistKind("playlist"), invalid)
-end sub
-
 sub testForNamesTheMarkAndByRatingClearsIt()
     rows = controlsForRows("title", "kids")
     assertEqual(labels(rows), ["For", "Adults", "Everyone", "Kids", "By rating"])
@@ -314,4 +306,11 @@ sub testAnUpNextCardNamesWhereTheNextRowSits()
     assertEqual(controlsUpNextLine(inCollection, "Saga", 3, [uid(6), uid(7), uid(8)]), "2 of 3 in Saga", "found among the movies")
     assertEqual(controlsUpNextLine(inCollection, "Saga", 3, [uid(6)]), "Saga", "not among them")
     assertEqual(controlsIndexOf([uid(1), uid(2)], uid(2)), 1)
+end sub
+
+sub testOnlyProgressNotCompleteIsUnderWay()
+    assertTrue(controlsProgressOpen({ status: "next", index: 2 }), "next")
+    assertTrue(controlsProgressOpen({ status: "resuming", index: 1 }), "resuming")
+    assertTrue(not controlsProgressOpen({ status: "complete", index: 3 }), "complete")
+    assertTrue(not controlsProgressOpen(invalid), "none")
 end sub

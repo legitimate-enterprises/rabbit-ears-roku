@@ -20,6 +20,16 @@ sub testOnlyReadingLoadsMayBeCancelled()
     assertTrue(not apiLoadReads("markAll"), "markAll writes")
     assertTrue(not apiLoadReads("update"), "update writes")
     assertTrue(not apiLoadReads("play"), "play starts a session")
+    assertTrue(not apiLoadReads("bif"), "bif writes its file")
+end sub
+
+sub testOnlyPlaybackLoadsStartASession()
+    for each name in ["play", "song", "station"]
+        assertTrue(apiLoadStartsSession(name), name)
+    end for
+    for each name in ["markAll", "update", "bif", "details"]
+        assertTrue(not apiLoadStartsSession(name), name)
+    end for
 end sub
 
 sub testADroppedLoadNamesTheSessionItOpened()

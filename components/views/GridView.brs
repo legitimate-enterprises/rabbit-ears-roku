@@ -100,7 +100,7 @@ end sub
 
 ' A reload after playback refreshes what the stations have on, too.
 sub load()
-    m.asked = libraryKidsOnly(m.on, libraryHides(m.global.me.profiles, m.global.profileId))
+    m.asked = libraryKidsOnly(m.on, profileHidesKids(m.global.me.profiles, m.global.profileId))
     m.askedGenre = ""
     args = { kind: m.top.params.kind, profileId: m.global.profileId, kidsOnly: m.asked }
     if m.pick <> invalid
@@ -136,18 +136,18 @@ end sub
 ' from the rest.
 function rescoped() as boolean
     if m.view <> "library" then return false
-    return libraryKidsOnly(m.on, libraryHides(m.global.me.profiles, m.global.profileId)) <> m.kidsOnly
+    return libraryKidsOnly(m.on, profileHidesKids(m.global.me.profiles, m.global.profileId)) <> m.kidsOnly
 end function
 
 sub loadPlaylists()
-    kind = { movie: "movies", show: "tv" }[m.top.params.kind]
+    kind = libraryKindOf(m.top.params.kind)
     netLoad("list", { op: "listPlaylists", params: { profileId: m.global.profileId }, query: { kind: kind } }, "onPlaylists")
 end sub
 
 ' A kid has Playlists once one of this kind is shared with them.
 sub loadShared()
-    if isAdult() then return
-    kind = { movie: "movies", show: "tv" }[m.top.params.kind]
+    if profileIsAdult(m.global.me.profiles, m.global.profileId) then return
+    kind = libraryKindOf(m.top.params.kind)
     netCall("listPlaylists", { profileId: m.global.profileId }, { kind: kind, limit: 1 }, invalid, "onShared")
 end sub
 
@@ -166,18 +166,11 @@ sub onShared(event as object)
 end sub
 
 sub loadStations()
-    netLoad("list", { op: "listStations", params: {}, query: { kind: { movie: "movies", show: "tv" }[m.top.params.kind] } }, "onStations")
+    netLoad("list", { op: "listStations", params: {}, query: { kind: libraryKindOf(m.top.params.kind) } }, "onStations")
 end sub
 
-function isAdult() as boolean
-    for each p in m.global.me.profiles
-        if p.id = m.global.profileId and p.kind = "adult" then return true
-    end for
-    return false
-end function
-
 function barTabs() as object
-    return libraryBar(m.top.params.kind, isAdult(), m.view, m.shared)
+    return libraryBar(m.top.params.kind, profileIsAdult(m.global.me.profiles, m.global.profileId), m.view, m.shared)
 end function
 
 function barSorts() as object

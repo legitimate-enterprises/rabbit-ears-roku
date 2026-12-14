@@ -33,7 +33,7 @@ sub onParams()
     stored = r.Read(storeKey("chip"))
     ' A kid's remembered Playlists stays until the server says none is shared.
     m.shared = stored = "playlists"
-    m.chip = libraryStoredView(m.top.params.kind, stored, isAdult() or m.shared)
+    m.chip = libraryStoredView(m.top.params.kind, stored, profileIsAdult(m.global.me.profiles, m.global.profileId) or m.shared)
     ' A sort no longer offered falls back in its default direction; a stored
     ' Oldest is Newest reversed, as on tvOS.
     for each chip in m.sorts
@@ -101,7 +101,7 @@ end sub
 
 ' A kid has Playlists once a music one is shared with them.
 sub loadShared()
-    if not isAdult() then netCall("listPlaylists", { profileId: m.global.profileId }, { kind: m.top.params.kind, limit: 1 }, invalid, "onShared")
+    if not profileIsAdult(m.global.me.profiles, m.global.profileId) then netCall("listPlaylists", { profileId: m.global.profileId }, { kind: m.top.params.kind, limit: 1 }, invalid, "onShared")
 end sub
 
 sub onShared(event as object)
@@ -145,15 +145,8 @@ sub onMedia(event as object)
     fill(r.data.rest)
 end sub
 
-function isAdult() as boolean
-    for each p in m.global.me.profiles
-        if p.id = m.global.profileId and p.kind = "adult" then return true
-    end for
-    return false
-end function
-
 function barTabs() as object
-    return libraryBar(m.top.params.kind, isAdult(), m.chip, m.shared)
+    return libraryBar(m.top.params.kind, profileIsAdult(m.global.me.profiles, m.global.profileId), m.chip, m.shared)
 end function
 
 function storeKey(name as string) as string

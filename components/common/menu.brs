@@ -183,7 +183,7 @@ end sub
 ' A For the adult has names the audience of holder, the movie or show a title
 ' follows, or the channel; choosing marks that, and By rating clears it.
 sub itemMenuFor(t as object, holder as object)
-    t.Append(controlsForOf(t.kind, holder, libraryAdult(m.global.me.profiles, m.global.profileId)))
+    t.Append(controlsForOf(t.kind, holder, profileIsAdult(m.global.me.profiles, m.global.profileId)))
     t.holderLoad = invalid
 end sub
 
@@ -211,7 +211,7 @@ end sub
 ' it with itemMenuFor; a video's is its channel's.
 sub itemMenuHolderOf(t as object)
     kind = controlsForKind(t.kind)
-    if kind = invalid or not libraryAdult(m.global.me.profiles, m.global.profileId) then return
+    if kind = invalid or not profileIsAdult(m.global.me.profiles, m.global.profileId) then return
     if t.kind = "movie" or t.kind = "show"
         itemMenuFor(t, t.item)
     else if t.kind = "season" or t.kind = "episode"
@@ -340,7 +340,7 @@ end function
 ' Only an adult adds to a playlist or a station; a kid's playlists are the
 ' ones shared with them.
 function itemMenuAdds() as boolean
-    return libraryAdult(m.global.me.profiles, m.global.profileId)
+    return profileIsAdult(m.global.me.profiles, m.global.profileId)
 end function
 
 ' The target of a title's More button on its own page: item of kind,

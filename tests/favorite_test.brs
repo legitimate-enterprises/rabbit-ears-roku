@@ -19,7 +19,3 @@ sub testOnlyTheElevenKindsCanBeStarred()
     end for
 end sub
 
-sub testOnlyAnAdultMarksAnAudience()
-    profiles = [{ id: "a", kind: "adult" }, { id: "k", kind: "kid" }]
-    assertEqual([libraryAdult(profiles, "a"), libraryAdult(profiles, "k"), libraryAdult(profiles, "x")], [true, false, false])
-end sub

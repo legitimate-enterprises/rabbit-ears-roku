@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/troubleshoot.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/live.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/profile.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/remember.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/server.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/together.brs" />

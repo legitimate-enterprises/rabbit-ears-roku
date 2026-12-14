@@ -361,3 +361,11 @@ sub testAProfilesPictureIsItsGravatarElseItsInitialOnItsColorAtAnySize()
     assertEqual(formatAvatar(kid, 40), { color: "0x2E6B5BFF", initial: "T", letterSize: 16, url: "" }, "no Gravatar: the initial on the color alone")
     assertEqual(formatAvatar({ name: "Wren" }, 52).color, "0x3C4170FF", "no color known: the first")
 end sub
+
+sub testATabIsNamedForItsLibraryKind()
+    names = []
+    for each t in libraryTabs(invalid)
+        names.Push(formatTabName(t))
+    end for
+    assertEqual(names, ["Home", "TV", "Movies", "Music", "YouTube", "Search"])
+end sub

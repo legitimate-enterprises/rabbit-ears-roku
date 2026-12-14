@@ -376,19 +376,30 @@ function apiBatchDue(focused as integer, loaded as integer, rest as dynamic, loa
     return rest <> invalid and not loading and focused >= loaded - 200
 end function
 
+' The composite loads that do more than read: each writes, or starts a
+' playback session, and runs to its end.
+function apiLoadWrites() as object
+    return { markAll: "write", update: "write", bif: "write", play: "session", song: "session", station: "session" }
+end function
+
 ' Whether the composite load name only reads, so a task running it may be
-' stopped when a newer call supersedes it; the others write, or start a
-' session, and run to their end.
+' stopped when a newer call supersedes it.
 function apiLoadReads(name as string) as boolean
-    return not { markall: true, update: true, play: true, song: true, station: true, bif: true }.DoesExist(name)
+    return not apiLoadWrites().DoesExist(name)
+end function
+
+' Whether the composite load name starts a session, which a caller that
+' drops it ends.
+function apiLoadStartsSession(name as string) as boolean
+    return apiLoadWrites()[name] = "session"
 end function
 
 ' The session a load that starts one opened, from its result; invalid for
 ' any other load, or when none opened.
 function apiStartedSession(name as string, r as object) as dynamic
-    if not r.ok or r.data = invalid then return invalid
+    if not apiLoadStartsSession(name) or not r.ok or r.data = invalid then return invalid
     if name = "song" then return r.data.sessionId
-    if (name = "play" or name = "station") and r.data.stream <> invalid then return r.data.stream.sessionId
+    if r.data.stream <> invalid then return r.data.stream.sessionId
     return invalid
 end function
 

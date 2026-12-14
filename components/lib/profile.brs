@@ -18,6 +18,23 @@ end function
 
 ' The profile the browse bar and Preferences are for: the active one, else
 ' the account standing in for one.
+' Whether profileId is an adult of profiles, Me.profiles; only an adult
+' marks an audience.
+function profileIsAdult(profiles as object, profileId as string) as boolean
+    for each p in profiles
+        if p.id = profileId then return p.kind = "adult"
+    end for
+    return false
+end function
+
+' Whether profileId is an adult of profiles who hides kids' content.
+function profileHidesKids(profiles as object, profileId as string) as boolean
+    for each p in profiles
+        if p.id = profileId then return p.kind = "adult" and p.hideKidsContent = true
+    end for
+    return false
+end function
+
 function profileActive(who as object, profileId as string) as object
     for each p in who.profiles
         if p.id = profileId then return p

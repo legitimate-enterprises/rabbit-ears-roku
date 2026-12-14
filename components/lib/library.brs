@@ -482,17 +482,36 @@ function libraryKnownItemKind(kind as string) as boolean
     return kind = "movie" or kind = "show" or kind = "season" or kind = "episode"
 end function
 
-' The browse tabs: Home and Search always, and each of TV,
-' Movies, Music and YouTube when kinds, the kinds of the server's libraries,
-' has its own; every one while kinds is invalid, as before the server has
-' answered.
+' The browse tabs' ids, which formatTabName names: home and search always,
+' and each library kind, tv, movies, music and youtube, when kinds, the
+' kinds of the server's libraries, has its own; every one while kinds is
+' invalid, as before the server has answered.
 function libraryTabs(kinds as dynamic) as object
-    tabs = ["Home"]
-    for each t in [["TV", "tv"], ["Movies", "movies"], ["Music", "music"], ["YouTube", "youtube"]]
-        if kinds = invalid or libraryHasKind(kinds, t[1]) then tabs.Push(t[0])
+    tabs = ["home"]
+    for each kind in ["tv", "movies", "music", "youtube"]
+        if kinds = invalid or libraryHasKind(kinds, kind) then tabs.Push(kind)
     end for
-    tabs.Push("Search")
+    tabs.Push("search")
     return tabs
+end function
+
+' The view a browse tab of libraryTabs shows and the kind its params name:
+' Music and YouTube take their library kind, TV and Movies the item kind
+' they list, Home and Search none.
+function libraryTabView(id as string) as object
+    if id = "home" then return { view: "HomeView", kind: invalid }
+    if id = "search" then return { view: "SearchView", kind: invalid }
+    if id = "music" or id = "youtube" then return { view: "MediaView", kind: id }
+    for each kind in ["movie", "show"]
+        if libraryKindOf(kind) = id then return { view: "GridView", kind: kind }
+    end for
+    return invalid
+end function
+
+' The library kind, as PlaylistKind spells it too, of an item or container
+' of kind; invalid for one no library holds.
+function libraryKindOf(kind as string) as dynamic
+    return { movie: "movies", collection: "movies", show: "tv", season: "tv", episode: "tv", artist: "music", album: "music", song: "music", video: "youtube", channel: "youtube" }[kind]
 end function
 
 function libraryHasKind(kinds as object, kind as string) as boolean
@@ -566,15 +585,6 @@ function libraryAudiences() as object
     return [{ id: "adults", text: "Adults" }, { id: "everyone", text: "Everyone" }, { id: "kids", text: "Kids" }]
 end function
 
-' Whether profileId is an adult of profiles, Me.profiles; only an adult
-' marks an audience.
-function libraryAdult(profiles as object, profileId as string) as boolean
-    for each p in profiles
-        if p.id = profileId then return p.kind = "adult"
-    end for
-    return false
-end function
-
 ' The Filter button's label: the filters on, in the menu's order, then the
 ' For choice and the pick's name; "None" without any.
 function libraryFilterText(filters as object, on as object, pickName as dynamic) as string
@@ -613,13 +623,6 @@ end function
 ' hides kids' content has none of Kids in the unfiltered listing.
 function libraryKidsOnly(on as object, hides as boolean) as boolean
     return on.audience = "kids" and hides
-end function
-
-function libraryHides(profiles as object, profileId as string) as boolean
-    for each p in profiles
-        if p.id = profileId then return p.kind = "adult" and p.hideKidsContent = true
-    end for
-    return false
 end function
 
 ' The edition with this id, else the default; invalid without editions.

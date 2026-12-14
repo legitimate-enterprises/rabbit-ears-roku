@@ -72,16 +72,16 @@ sub testAHouseholdChangeDoesNotReloadTheViews()
 end sub
 
 sub testOnlyAMovedHideFlagOfTheActiveProfileRebuildsTheTabs()
-    bea = { id: 1, kind: "adult", hideKidsContent: false }
-    jason = { id: 2, kind: "kid" }
-    was = { activeProfileId: 1, profiles: [bea, jason] }
-    hid = { activeProfileId: 1, profiles: [{ id: 1, kind: "adult", hideKidsContent: true }, jason] }
+    bea = { id: "1", kind: "adult", hideKidsContent: false }
+    jason = { id: "2", kind: "kid" }
+    was = { activeProfileId: "1", profiles: [bea, jason] }
+    hid = { activeProfileId: "1", profiles: [{ id: "1", kind: "adult", hideKidsContent: true }, jason] }
     assertTrue(liveHideMoved(was, hid), "hidden elsewhere")
     assertTrue(liveHideMoved(hid, was), "shown elsewhere")
-    assertTrue(not liveHideMoved(was, { activeProfileId: 1, profiles: [bea, { id: 2, kind: "kid", name: "Jackson" }] }), "another change in the household")
-    other = { activeProfileId: 2, profiles: [{ id: 1, kind: "adult", hideKidsContent: true }, jason] }
+    assertTrue(not liveHideMoved(was, { activeProfileId: "1", profiles: [bea, { id: "2", kind: "kid", name: "Jackson" }] }), "another change in the household")
+    other = { activeProfileId: "2", profiles: [{ id: "1", kind: "adult", hideKidsContent: true }, jason] }
     assertTrue(not liveHideMoved(was, other), "another active profile boots, not rebuilds")
-    elsewhere = { activeProfileId: 1, profiles: [bea, { id: 3, kind: "adult", hideKidsContent: true }] }
+    elsewhere = { activeProfileId: "1", profiles: [bea, { id: "3", kind: "adult", hideKidsContent: true }] }
     assertTrue(not liveHideMoved(was, elsewhere), "another adult's flag")
 end sub
 

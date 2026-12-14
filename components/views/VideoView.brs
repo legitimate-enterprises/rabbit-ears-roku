@@ -105,7 +105,7 @@ sub facts(x as integer, y as integer, short as boolean)
             if r[0] = "Video" and m.d.playability <> invalid
                 lx = x + 138 + Int(l.boundingRect().width)
                 verdict = m.d.playability.verdict
-                v = uiLabel(m.top, " · " + qualityVerdict(verdict), 28, false, uiPick(verdict = "direct_play", "ok", "accent"), lx, y)
+                v = uiLabel(m.top, " · " + qualityVerdict(verdict), 28, false, uiPick(qualityDirectPlay(verdict), "ok", "accent"), lx, y)
                 uiLabel(m.top, " on this device", 28, false, "text", lx + Int(v.boundingRect().width), y)
             end if
             y = y + 44

@@ -78,3 +78,10 @@ sub testADetailsFileReadsAsAudioSubtitlesAndVideoWithThisDevicesVerdict()
     assertEqual(qualityMediaRows(file, invalid, invalid), [["Audio", ""], ["Subtitles", "English"], ["Video", "1080p · H.264", invalid, "ok"]], "no track known playing, no verdict")
     assertEqual(qualityMediaRows(invalid, english, invalid), [["Audio", ""], ["Subtitles", ""], ["Video", "", invalid, "ok"]], "no file")
 end sub
+
+sub testOnlyDirectPlayIsDirect()
+    assertTrue(qualityDirectPlay("direct_play"))
+    for each v in ["remux", "audio_transcode", "video_transcode", "later"]
+        assertTrue(not qualityDirectPlay(v), v)
+    end for
+end sub
