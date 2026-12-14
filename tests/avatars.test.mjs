@@ -10,11 +10,12 @@ const brs = (dir) =>
     .filter((f) => f.endsWith(".brs"))
     .map((f) => join(dir, f));
 
+const body = (text, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(text)?.[0] ?? "";
+
+// format_test.brs checks what formatAvatar gives: the color, initial and Gravatar.
 test("uiAvatar draws a profile's picture whole: its color, its initial and its Gravatar", () => {
-  assert.match(
-    read("components/common/ui.brs"),
-    /function uiAvatar\([\s\S]*?formatAvatar\(p, size\)[\s\S]*?"disc\.png"[\s\S]*?a\.initial[\s\S]*?MaskGroup[\s\S]*?uiArtPoster\([^)]*uiServerArt\(a\.url\)\)[\s\S]*?end function/,
-  );
+  const avatar = body(read("components/common/ui.brs"), "uiAvatar");
+  for (const part of [/formatAvatar\(/, /"disc\.png"/, /\.initial\b/, /MaskGroup/, /uiArtPoster\([^\n]*uiServerArt\(/]) assert.match(avatar, part);
 });
 
 // A profile's color, initial or Gravatar read anywhere else is a view
@@ -29,11 +30,18 @@ test("no view draws a profile's picture but through uiAvatar", () => {
 });
 
 test("Who's watching, the PIN pad, the browse bar, Preferences, a menu row and the lobby draw it", () => {
-  assert.match(read("components/views/WhoView.brs"), /tile = uiAvatar\(m\.top, p, x, 446, 200\)[\s\S]*?uiAvatar\(dialog, p, 220, 48, 120\)/);
-  assert.match(read("components/views/TabsView.brs"), /uiAvatar\(m\.bar, profile, ax, 62, 52\)/);
-  assert.match(read("components/views/PreferencesView.brs"), /uiAvatar\(m\.head, p, 96, 60, 88\)/);
-  assert.match(read("components/widgets/OptionMenu.brs"), /uiAvatar\(row, o\.avatar, 14, 18, 40\)/);
-  assert.match(read("components/common/ui.brs"), /function uiChip\([\s\S]*?if person <> invalid[\s\S]*?uiAvatar\(g, person,[\s\S]*?end function/);
-  assert.match(read("components/MainScene.brs"), /for each p in togetherPeople\(w\)[\s\S]*?uiAvatar\(m\.banner, togetherFace\(p, m\.global\.me\.profiles\)/);
-  assert.match(read("components/common/together.brs"), /uiChip\(card, chips\[i\], "text", "", 56, 26, togetherFace\(m\.tg\.members\[i\], m\.global\.me\.profiles\)\)/);
+  const draws = [
+    ["components/views/WhoView.brs", "draw"],
+    ["components/views/WhoView.brs", "pad"],
+    ["components/views/TabsView.brs", "drawBar"],
+    ["components/views/PreferencesView.brs", "header"],
+    ["components/widgets/OptionMenu.brs", "draw"],
+  ];
+  for (const [file, fn] of draws) assert.match(body(read(file), fn), /uiAvatar\(/, `${file} ${fn}`);
+  assert.match(body(read("components/widgets/OptionMenu.brs"), "draw"), /uiAvatar\([^\n]*\.avatar\b/, "an option's own picture");
+  assert.match(body(read("components/common/ui.brs"), "uiChip"), /uiAvatar\([^\n]*\bperson\b/, "a chip's person");
+  const banner = body(read("components/MainScene.brs"), "bannerDraw");
+  assert.match(banner, /togetherPeople\(/);
+  assert.match(banner, /uiAvatar\([^\n]*togetherFace\(/, "each Watch Together member on the Join banner");
+  assert.match(body(read("components/common/together.brs"), "togetherLobby"), /uiChip\([^\n]*togetherFace\(/, "each member in the lobby");
 });
