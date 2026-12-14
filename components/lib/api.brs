@@ -62,7 +62,6 @@ function apiOperations() as object
         listMusicSongs: ["GET", "/music/songs"]
         listPlaylists: ["GET", "/profiles/{profileId}/playlists"]
         createPlaylist: ["POST", "/profiles/{profileId}/playlists"]
-        getPlaylist: ["GET", "/profiles/{profileId}/playlists/{playlistId}"]
         addPlaylistEntry: ["POST", "/profiles/{profileId}/playlists/{playlistId}/entries"]
         getPlaylistProgress: ["GET", "/profiles/{profileId}/playlists/{playlistId}/progress"]
         putPlaylistProgress: ["PUT", "/profiles/{profileId}/playlists/{playlistId}/progress"]
