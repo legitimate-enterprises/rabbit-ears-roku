@@ -24,6 +24,30 @@ function togetherOffer(items as object, me as string, dismissed as object) as dy
     return invalid
 end function
 
+' The one the banner offers over view, the top view's subtype, "" for none;
+' none over the player.
+function togetherBannerFor(view as string, items as object, me as string, dismissed as object) as dynamic
+    if view = "" or view = "PlayerView" then return invalid
+    return togetherOffer(items, me, dismissed)
+end function
+
+' What key does to the Join banner: focus "join", "dismiss" or the "view"
+' under it, act with "joinOffer" or "dismissOffer", "none" for a key it
+' keeps, or "" for one it leaves to the view. From a view only Up reaches
+' it, so it never takes focus by itself.
+function togetherBannerKey(key as string, focused as boolean, onJoin as boolean, onDismiss as boolean) as string
+    if not focused
+        if key = "up" then return "join"
+        return ""
+    end if
+    if key = "left" then return "join"
+    if key = "right" then return "dismiss"
+    if key = "down" or key = "back" then return "view"
+    if key = "OK" and onJoin then return "joinOffer"
+    if key = "OK" and onDismiss then return "dismissOffer"
+    return "none"
+end function
+
 ' Helga and Jason are in a Watch Together for Dune: each person in it once,
 ' whatever devices they are on.
 function togetherBanner(w as object) as string
@@ -135,6 +159,45 @@ function togetherStill(w as object, me as string) as string
     return togetherList(others) + verb + " still watching " + w.title + "."
 end function
 
+' Whether Back in the player asks before leaving: only once its stream
+' plays, while anyone else is in it.
+function togetherAsksToLeave(open as boolean, w as dynamic, me as string) as boolean
+    return open and w <> invalid and togetherOthers(w, me).Count() > 0
+end function
+
+' The leave dialog, { title, message, options }: Keep watching first, so
+' that it has focus.
+function togetherLeaveMenu(w as object, me as string) as object
+    return {
+        title: "Leaving the player"
+        message: togetherStill(w, me)
+        options: [{ key: "stay", label: "Keep watching", checked: false, disabled: false }, { key: "leave", label: "Leave Watch Together", checked: false, disabled: false }, { key: "end", label: "End for all", labelTone: "bad", checked: false, disabled: false }]
+    }
+end function
+
+' The scope the leave dialog's option leaves with: "self" for this TV,
+' "everyone" only for End for all; invalid to keep watching.
+function togetherLeaveScope(key as string) as dynamic
+    if key = "leave" then return "self"
+    if key = "end" then return "everyone"
+    return invalid
+end function
+
+' What the router leaves for a details view it drops or covers while this
+' TV is in w: { leaveTogether, leaveScope } for this TV alone; invalid for
+' none.
+function togetherLeaving(w as dynamic, me as string) as dynamic
+    if w = invalid or togetherMember(w, me) = invalid then return invalid
+    return { leaveTogether: w.id, leaveScope: "self" }
+end function
+
+' The leaveWatchTogether call, { op, params, query }, for what a leaving
+' view held, { leaveTogether, leaveScope }; invalid for none.
+function togetherLeaveCall(held as object) as dynamic
+    if held.leaveTogether = invalid then return invalid
+    return { op: "leaveWatchTogether", params: { watchTogetherId: held.leaveTogether }, query: { scope: held.leaveScope } }
+end function
+
 ' What a member's player does with an answer, now invalid for a 404: close,
 ' then show notice, once it has ended; else play on, noting who left since
 ' was.
@@ -165,6 +228,17 @@ function togetherStage(w as dynamic, me as string) as string
     if togetherMember(w, me) = invalid then return "join"
     if w.started then return "joined"
     return "lobby"
+end function
+
+' The call a details view's Watch Together row id makes for its title
+' item, w the one it shows: { kind, op, params, query, body }, kind
+' the answer's as togetherAsk takes it; invalid for any other id. Leave
+' leaves this TV alone.
+function togetherAction(id as string, w as dynamic, item as dynamic) as dynamic
+    if id = "together" then return { kind: "act", op: "openWatchTogether", params: {}, query: {}, body: { itemId: item.id } }
+    if id = "join" then return { kind: "act", op: "joinWatchTogether", params: { watchTogetherId: w.id }, query: {}, body: invalid }
+    if id = "leave" then return { kind: "gone", op: "leaveWatchTogether", params: { watchTogetherId: w.id }, query: { scope: "self" }, body: invalid }
+    return invalid
 end function
 
 ' Milliseconds until the answer's change takes effect, sinceMs after it
@@ -231,6 +305,18 @@ function togetherLocal(w as object, sinceMs as integer, oneWayMs as dynamic, pau
     return w.playing = paused or Abs(atMs - togetherExpected(w, sinceMs, oneWayMs)) > seekMs
 end function
 
+' The state Play or Pause sends in a hold, which cancels the start for
+' everyone: paused on the hold's frame. invalid outside a hold.
+function togetherCancel(w as dynamic) as dynamic
+    if w = invalid or w.hold = invalid then return invalid
+    return { "playing": false, "positionMs": w.hold.positionMs }
+end function
+
+' The sync_jump event a seek to seekMs from atMs reports.
+function togetherJump(seekMs as dynamic, atMs as integer) as object
+    return { "kind": "sync_jump", "positionMs": seekMs, "driftMs": atMs - seekMs }
+end function
+
 ' Helga paused, while another member's pause holds.
 function togetherPausedBy(w as object, me as string) as string
     if w.playing or w.pausedById = invalid or w.pausedById = me or w.pausedByName = invalid then return ""
@@ -250,6 +336,14 @@ function togetherStarts(was as dynamic, now as object, me as string) as boolean
     return togetherMember(was, me) = invalid
 end function
 
+' Whether Play together's answer now opens the player, was the state
+' before it: only when it was already playing or holding and still is.
+' One that turned to playing or to a hold opens it through togetherStarts,
+' so it never opens twice.
+function togetherReopens(was as dynamic, now as dynamic) as boolean
+    return was <> invalid and togetherActive(was) and now <> invalid and togetherActive(now)
+end function
+
 ' What this TV tells the server of itself in a hold: starting while its
 ' stream is not yet asked for, ready once the Video node is paused, no longer
 ' held to pause, on the hold's frame, else buffering.
@@ -257,6 +351,16 @@ function togetherStatus(open as boolean, state as string, held as boolean, atMs 
     if not open then return "starting"
     if state = "paused" and not held and Abs(atMs - holdMs) <= 500 then return "ready"
     return "buffering"
+end function
+
+' The readiness this TV reports in w's hold, { key, body }, as
+' togetherStatus says it; invalid with no hold, or when reported, the key
+' last sent, already says it, so each status is sent once.
+function togetherReadiness(w as dynamic, reported as string, open as boolean, state as string, held as boolean, atMs as integer) as dynamic
+    if w = invalid or w.hold = invalid then return invalid
+    status = togetherStatus(open, state, held, atMs, w.hold.positionMs)
+    if w.hold.id + status = reported then return invalid
+    return { key: w.hold.id + status, body: { "holdId": w.hold.id, "status": status } }
 end function
 
 ' The waiting list's rows, { text, detail, mark, dim }: a device's name, its
@@ -277,6 +381,14 @@ function togetherWaitRows(hold as object, done as boolean) as object
     return rows
 end function
 
+' What the waiting card does as w's hold ends: "finish", showing everyone
+' ready and fading as playback starts, else "remove" at once, as for a
+' cancel.
+function togetherWaitEnd(w as object) as string
+    if w.playing then return "finish"
+    return "remove"
+end function
+
 ' An answer older than the state already taken, which polls crossing an
 ' action's answer can bring.
 function togetherStale(was as dynamic, now as object) as boolean
@@ -294,6 +406,17 @@ function togetherReport(tripMs as integer) as object
     r.AddReplace("rttMs", tripMs)
     r.AddReplace("floorMs", 600)
     return r
+end function
+
+' query with what op tells the server this TV needs, as togetherReport;
+' a readiness report is not a held poll, so carries none.
+function togetherAskQuery(op as string, query as object, tripMs as integer) as object
+    if op = "reportWatchTogetherReadiness" then return query
+    report = togetherReport(tripMs)
+    for each key in report
+        query.AddReplace(key, report[key])
+    end for
+    return query
 end function
 
 ' Whether the next poll goes at once: after a change, and after a held poll

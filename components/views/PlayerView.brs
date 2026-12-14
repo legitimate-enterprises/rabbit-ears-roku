@@ -275,10 +275,7 @@ sub onStarted(event as object)
         return
     end if
     m.info = r.data
-    ' Together, both stop at the end; a playlist or Shuffle goes on to its
-    ' next row and stops after its last, never on to the show's next episode.
-    if m.tg <> invalid or m.top.params.playlistId <> invalid or m.top.params.collectionId <> invalid or m.shuffle then m.info.nextId = invalid
-    if m.queue.Count() > 0 then m.info.nextId = m.queue[0].id
+    m.info.nextId = playerNextId(m.info.nextId, m.top.params, m.tg <> invalid, m.shuffle, m.queue)
     m.watch.control = "run"
     m.report.control = "start"
     ' In a Watch together the stream waits held for its shared state to start it.
@@ -692,28 +689,23 @@ sub onState()
         onReport()
     else if state = "error"
         netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, { kind: "client_failure", positionMs: nowMs(), reason: Left(m.video.errorMsg + " (" + m.video.errorCode.ToStr() + ")", 500) }, "onFailed")
-    else if state = "finished" and m.station <> invalid
-        onProgramEnd()
-    else if state = "finished" and m.tg <> invalid
-        leave("back")
     else if state = "finished"
-        askUpNext()
+        atEnd = playerAtEnd(m.station <> invalid, m.tg <> invalid)
+        if atEnd = "program" then onProgramEnd()
+        if atEnd = "leave" then leave("back")
+        if atEnd = "upNext" then askUpNext()
     end if
     syncReport()
 end sub
 
 sub askUpNext()
     if m.upNext <> invalid or m.gone then return
-    if m.shuffle
+    ask = playerUpNextCall(m.top.params, m.global.profileId, m.shuffle)
+    if ask = invalid
         offerUpNext(libraryQueueNext(m.queue))
         return
     end if
-    p = m.top.params
-    query = {}
-    if p.playlistId <> invalid then query.playlistId = p.playlistId
-    if p.playlistId <> invalid and p.index <> invalid then query.index = p.index
-    if p.collectionId <> invalid then query.collectionId = p.collectionId
-    netCall("getUpNext", { profileId: m.global.profileId, itemId: p.item.id }, query, invalid, "onUpNext")
+    netCall("getUpNext", ask.params, ask.query, invalid, "onUpNext")
 end sub
 
 sub onUpNext(event as object)
@@ -915,14 +907,8 @@ function close() as dynamic
     m.video.control = "stop"
     ' A closed player leaves no BIF or frame in RAM-backed tmp:.
     if m.bifSession <> invalid then netLoad("dropBif", { sessionId: m.bifSession }, "onReported")
-    n = { endPositionMs: at }
-    if m.stream <> invalid then n.endSession = m.stream.sessionId
-    if m.tg <> invalid
-        m.sync.control = "stop"
-        n.leaveTogether = m.tg.id
-        n.leaveScope = "self"
-    end if
-    return n
+    if m.tg <> invalid then m.sync.control = "stop"
+    return playerHeld(at, m.stream, m.tg)
 end function
 
 ' The router ends the session after recording where the viewer stopped,
@@ -931,35 +917,7 @@ end function
 sub leave(target as string, scope = "self" as string)
     n = close()
     if n = invalid then return
-    n.to = target
-    n.leaveScope = scope
-    if target = "next" then n.item = { id: m.info.nextId }
-    if target = "next" and m.shuffle
-        n.Append(libraryQueueNext(m.queue))
-    else if target = "next" and m.upNext <> invalid
-        n.item = m.upNext.item
-        n.editionId = m.upNext.editionId
-        n.queue = m.upNext.queue
-        n.index = m.upNext.index
-        n.playlistId = invalid
-        if n.index <> invalid then n.playlistId = m.top.params.playlistId
-        n.collectionId = m.upNext.collectionId
-        n.containerName = m.top.params.containerName
-        n.containerCount = m.containerCount
-        if n.collectionId <> invalid and m.collectionIds <> invalid then n.index = controlsIndexOf(m.collectionIds, n.item.id)
-    else if target = "next" and m.queue.Count() > 0
-        n.item = m.queue[0]
-        n.editionId = m.queue[0].editionId
-        n.queue = []
-        for i = 1 to m.queue.Count() - 1
-            n.queue.Push(m.queue[i])
-        end for
-        n.playlistId = m.top.params.playlistId
-        n.containerName = m.top.params.containerName
-        n.containerCount = m.containerCount
-        if m.top.params.index <> invalid then n.index = m.top.params.index + 1
-    end if
-    m.top.navigate = n
+    m.top.navigate = playerLeave(n, target, scope, { info: m.info, shuffle: m.shuffle, queue: m.queue, upNext: m.upNext, params: m.top.params, containerCount: m.containerCount, collectionIds: m.collectionIds })
 end sub
 
 ' While a scrub is pending: the frame nearest its position, which the BIF
@@ -1144,10 +1102,11 @@ sub openMenu(kind as string)
         h = m.menu.boundingRect().height
         m.menu.translation = [1824 - 640, 928 - h]
     else
-        ' Keep watching first, so that it has focus; Back is Keep watching too.
-        m.options = [{ key: "stay", label: "Keep watching", checked: false, disabled: false }, { key: "leave", label: "Leave Watch Together", checked: false, disabled: false }, { key: "end", label: "End for all", labelTone: "bad", checked: false, disabled: false }]
-        m.menu.title = "Leaving the player"
-        m.menu.message = togetherStill(m.tg, m.global.profileId)
+        ' Back is Keep watching too.
+        d = togetherLeaveMenu(m.tg, m.global.profileId)
+        m.options = d.options
+        m.menu.title = d.title
+        m.menu.message = d.message
         m.menu.menuWidth = 760
         m.menu.options = m.options
         h = m.menu.boundingRect().height
@@ -1172,8 +1131,8 @@ sub onChosen(event as object)
     kind = m.menuKind
     closeMenu()
     if kind = "leave"
-        if o.key = "leave" then leave("back")
-        if o.key = "end" then leave("back", "everyone")
+        scope = togetherLeaveScope(o.key)
+        if scope <> invalid then leave("back", scope)
         return
     end if
     if kind = "quality"
@@ -1204,7 +1163,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             show()
         else if m.scrub <> invalid
             endScrub(false)
-        else if m.stream <> invalid and m.tg <> invalid and togetherOthers(m.tg, m.global.profileId).Count() > 0
+        else if togetherAsksToLeave(m.stream <> invalid, m.tg, m.global.profileId)
             openMenu("leave")
         else
             leave("back")
@@ -1279,8 +1238,9 @@ end function
 ' Play or pause from the remote; in a Watch together it applies to both.
 sub toggle(play as boolean)
     ' Play or Pause in a hold cancels the start, for everyone.
-    if m.tg <> invalid and m.tg.hold <> invalid
-        syncAsk("setWatchTogetherState", { "playing": false, "positionMs": m.tg.hold.positionMs })
+    cancel = togetherCancel(m.tg)
+    if cancel <> invalid
+        syncAsk("setWatchTogetherState", cancel)
         return
     end if
     ' In sync, a play waits for the instant every member starts at.
@@ -1327,14 +1287,8 @@ end sub
 sub syncAsk(op as string, body as dynamic, query = {} as object)
     m.syncBusy = true
     m.syncQuick = not query.DoesExist("after")
-    if op <> "reportWatchTogetherReadiness"
-        report = togetherReport(m.tgTrip)
-        for each key in report
-            query.AddReplace(key, report[key])
-        end for
-    end if
     m.tgSent.Mark()
-    netCall(op, { watchTogetherId: m.tg.id }, query, body, "onSync")
+    netCall(op, { watchTogetherId: m.tg.id }, togetherAskQuery(op, query, m.tgTrip), body, "onSync")
 end sub
 
 ' The viewer played, paused or seeked; following the shared state sends
@@ -1396,7 +1350,7 @@ sub syncFollow()
     if f.pause then m.video.control = "pause"
     if f.hold then m.hold = true
     if f.seekMs >= 0 and (state = "playing" or state = "paused")
-        netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, { "kind": "sync_jump", "positionMs": f.seekMs, "driftMs": nowMs() - f.seekMs }, "onJumped")
+        netCall("reportPlaybackEvent", { sessionId: m.stream.sessionId }, {}, togetherJump(f.seekMs, nowMs()), "onJumped")
         seekTo(f.seekMs / 1000)
         m.tgSettle.Mark()
     end if
@@ -1409,11 +1363,10 @@ end sub
 ' and on every change.
 sub syncReport()
     if m.gone or m.tg = invalid or m.tg.hold = invalid then return
-    hold = m.tg.hold
-    status = togetherStatus(m.stream <> invalid, m.video.state, m.hold, nowMs(), hold.positionMs)
-    if hold.id + status = m.tgReported then return
-    m.tgReported = hold.id + status
-    syncAsk("reportWatchTogetherReadiness", { "holdId": hold.id, "status": status })
+    r = togetherReadiness(m.tg, m.tgReported, m.stream <> invalid, m.video.state, m.hold, nowMs())
+    if r = invalid then return
+    m.tgReported = r.key
+    syncAsk("reportWatchTogetherReadiness", r.body)
 end sub
 
 ' The hold the shared state is in, if any: its card shows once it has
@@ -1424,7 +1377,7 @@ sub syncHold()
     if hold = invalid
         m.waitTimer.control = "stop"
         if m.waitCard <> invalid
-            if m.tg.playing
+            if togetherWaitEnd(m.tg) = "finish"
                 m.waitCard.rows = togetherWaitRows(m.waitHold, true)
                 m.waitCard.finish = true
                 m.waitFading = m.waitCard

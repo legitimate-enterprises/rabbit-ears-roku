@@ -405,3 +405,151 @@ sub testTheAppAlwaysWaitsForEveryoneAndReportsItsStatus()
     j = apiRequest("reportPlaybackEvent", { sessionId: 5 }, {}, { "kind": "sync_jump", "positionMs": 60000, "driftMs": -2500 })
     assertEqual(ParseJson(j.body), { kind: "sync_jump", positionMs: 60000, driftMs: -2500 })
 end sub
+
+sub testBackAsksOnlyOnceItPlaysWhileOthersWatch()
+    me = uid(1)
+    w = together("joined", [helga(), joan()], true)
+    assertTrue(togetherAsksToLeave(true, w, me))
+    assertTrue(not togetherAsksToLeave(true, together("waiting", [joan()], true), me), "alone in it")
+    assertTrue(not togetherAsksToLeave(false, w, me), "before the stream plays")
+    assertTrue(not togetherAsksToLeave(true, invalid, me), "not together")
+end sub
+
+sub testTheLeaveDialogKeepsWatchingFirstAndEndsForAllLast()
+    d = togetherLeaveMenu(together("joined", [helga(), joan()], true), uid(1))
+    assertEqual(d.title, "Leaving the player")
+    assertEqual(d.message, "Helga is still watching Dune.")
+    keys = []
+    labels = []
+    for each o in d.options
+        keys.Push(o.key)
+        labels.Push(o.label)
+    end for
+    assertEqual(keys, ["stay", "leave", "end"])
+    assertEqual(labels, ["Keep watching", "Leave Watch Together", "End for all"])
+    assertEqual(d.options[2].labelTone, "bad")
+    assertEqual(d.options[0].labelTone, invalid)
+end sub
+
+sub testOnlyEndForAllEndsItForEveryone()
+    assertEqual(togetherLeaveScope("leave"), "self")
+    assertEqual(togetherLeaveScope("end"), "everyone")
+    assertEqual(togetherLeaveScope("stay"), invalid, "keeps watching")
+end sub
+
+' A player the router drops, as for a deep link, leaves only this TV; the
+' router leaves with the scope the player names.
+sub testTheRouterLeavesWithThePlayersScope()
+    w = together("joined", [helga(), joan()], true)
+    s = { info: { nextId: invalid }, shuffle: false, queue: [], upNext: invalid, params: {} }
+    assertEqual(togetherLeaveCall(playerHeld(0, invalid, w)), { op: "leaveWatchTogether", params: { watchTogetherId: uid(7) }, query: { scope: "self" } }, "dropped")
+    assertEqual(togetherLeaveCall(playerLeave(playerHeld(0, invalid, w), "back", "self", s)).query.scope, "self", "Back")
+    assertEqual(togetherLeaveCall(playerLeave(playerHeld(0, invalid, w), "back", "everyone", s)).query.scope, "everyone", "End for all")
+    assertEqual(togetherLeaveCall(playerHeld(0, invalid, invalid)), invalid, "not together, or ended by someone else")
+end sub
+
+' Every member's player reaches the end by itself; End for all is the only end for everyone.
+sub testTheEndOfTheVideoLeavesWithNoUpNext()
+    assertEqual(playerAtEnd(false, true), "leave")
+    assertEqual(playerAtEnd(false, false), "upNext")
+    assertEqual(playerAtEnd(true, false), "program")
+end sub
+
+sub testADroppedOrCoveredDetailsViewLeavesOnlyThisTV()
+    me = uid(1)
+    w = together("joined", [helga(), joan()])
+    assertEqual(togetherLeaving(w, me), { leaveTogether: uid(7), leaveScope: "self" })
+    assertEqual(togetherLeaveCall(togetherLeaving(w, me)).query, { scope: "self" })
+    assertEqual(togetherLeaving(together("waiting", [helga()]), me), invalid, "one this TV is not in")
+    assertEqual(togetherLeaving(invalid, me), invalid)
+end sub
+
+sub testDetailsRowsOpenJoinOrLeaveOnlyThisTV()
+    w = together("waiting", [helga()])
+    item = { id: uid(41) }
+    a = togetherAction("together", invalid, item)
+    assertEqual([a.kind, a.op, a.params, a.query, a.body], ["act", "openWatchTogether", {}, {}, { itemId: uid(41) }])
+    a = togetherAction("join", w, item)
+    assertEqual([a.kind, a.op, a.params, a.query, a.body], ["act", "joinWatchTogether", { watchTogetherId: uid(7) }, {}, invalid])
+    a = togetherAction("leave", w, item)
+    assertEqual([a.kind, a.op, a.params, a.query, a.body], ["gone", "leaveWatchTogether", { watchTogetherId: uid(7) }, { scope: "self" }, invalid])
+    assertEqual(togetherAction("play", w, invalid), invalid, "another button")
+end sub
+
+sub testTheBannerStaysOffThePlayer()
+    items = [together("waiting", [helga()])]
+    assertEqual(togetherBannerFor("TabsView", items, uid(1), {}).id, uid(7))
+    assertEqual(togetherBannerFor("PlayerView", items, uid(1), {}), invalid)
+    assertEqual(togetherBannerFor("", items, uid(1), {}), invalid, "no view yet")
+end sub
+
+sub testUpFromAViewReachesJoinAndDownGoesBack()
+    assertEqual(togetherBannerKey("up", false, false, false), "join")
+    for each key in ["down", "left", "right", "OK", "back"]
+        assertEqual(togetherBannerKey(key, false, false, false), "", key + " stays the view's")
+    end for
+    assertEqual(togetherBannerKey("left", true, false, true), "join")
+    assertEqual(togetherBannerKey("right", true, true, false), "dismiss")
+    assertEqual(togetherBannerKey("down", true, true, false), "view")
+    assertEqual(togetherBannerKey("back", true, false, true), "view")
+    assertEqual(togetherBannerKey("OK", true, true, false), "joinOffer")
+    assertEqual(togetherBannerKey("OK", true, false, true), "dismissOffer")
+    assertEqual(togetherBannerKey("up", true, true, false), "none", "kept on the banner")
+end sub
+
+' Play together's answer in a hold, or while playing, opens the player;
+' togetherStarts opens it for the rest, and never both.
+sub testPlayTogethersAnswerOpensThePlayerOnce()
+    me = uid(1)
+    lobby = together("joined", [helga(), joan()])
+    playing = together("joined", [helga(), joan()], true, 5000)
+    hold = held([holdRow("Helga", "ready")])
+    assertTrue(togetherReopens(playing, playing), "already playing")
+    assertTrue(togetherReopens(hold, hold), "already holding")
+    assertTrue(togetherReopens(playing, hold), "a seek while playing")
+    assertTrue(not togetherReopens(lobby, hold), "the first play from the lobby")
+    assertTrue(not togetherReopens(invalid, playing), "none before")
+    assertTrue(not togetherReopens(playing, invalid), "ended")
+    assertTrue(not togetherReopens(playing, lobby), "paused since")
+    for each was in [invalid, lobby, playing, hold]
+        for each now in [lobby, playing, hold]
+            assertTrue(not (togetherReopens(was, now) and togetherStarts(was, now, me)), "opened twice")
+        end for
+    end for
+end sub
+
+sub testTheStatusIsReportedOnceInAHoldThenOnEachChange()
+    w = held([holdRow("Helga", "ready")], 60000)
+    r = togetherReadiness(w, "", true, "paused", false, 60000)
+    assertEqual(r.body, { "holdId": uid(60), "status": "ready" })
+    assertEqual(togetherReadiness(w, r.key, true, "paused", false, 60000), invalid, "already sent")
+    assertEqual(togetherReadiness(w, r.key, true, "buffering", false, 60000).body.status, "buffering", "a change")
+    assertEqual(togetherReadiness(w, "", false, "none", false, 0).body.status, "starting", "before the stream")
+    newer = held([holdRow("Helga", "ready")], 60000)
+    newer.hold.id = uid(61)
+    assertEqual(togetherReadiness(newer, r.key, true, "paused", false, 60000).body.holdId, uid(61), "the same status in another hold")
+    assertEqual(togetherReadiness(together("joined", [helga(), joan()], true), "", true, "playing", false, 0), invalid, "no hold")
+    assertEqual(togetherReadiness(invalid, "", true, "playing", false, 0), invalid, "not together")
+end sub
+
+' The report is not a held poll: no round trip or floor rides on it.
+sub testOnlyAPollOrAnActionCarriesTheRoundTrip()
+    assertEqual(togetherAskQuery("reportWatchTogetherReadiness", {}, 35), {})
+    assertEqual(togetherAskQuery("getWatchTogether", { "after": 4 }, 35), { "after": 4, "rttMs": 35, "floorMs": 600 })
+    assertEqual(togetherAskQuery("setWatchTogetherState", {}, -1), {}, "before a round trip")
+end sub
+
+sub testPlayOrPauseInAHoldCancelsItOnTheHoldsFrame()
+    assertEqual(togetherCancel(held([holdRow("Helga", "ready")], 61000)), { "playing": false, "positionMs": 61000 })
+    assertEqual(togetherCancel(together("joined", [helga(), joan()], true)), invalid, "no hold")
+    assertEqual(togetherCancel(invalid), invalid)
+end sub
+
+sub testAJumpReportsWhereItLandedAndHowFarOff()
+    assertEqual(togetherJump(60000, 62500), { "kind": "sync_jump", "positionMs": 60000, "driftMs": 2500 })
+end sub
+
+sub testTheWaitingCardTicksOnAStartAndGoesAtOnceOnACancel()
+    assertEqual(togetherWaitEnd(together("joined", [helga(), joan()], true, 60000)), "finish")
+    assertEqual(togetherWaitEnd(together("joined", [helga(), joan()], false, 60000)), "remove")
+end sub

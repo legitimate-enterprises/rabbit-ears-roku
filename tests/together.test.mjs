@@ -1,116 +1,111 @@
+// The Watch Together wiring that only a SceneGraph runtime could show: which
+// lib decision each view, the scene and the router call. The decisions
+// themselves are tested in tests/together_test.brs and tests/player_test.brs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const body = (source, name) => new RegExp(`^(?:sub|function) ${name}\\(.*?^end (?:sub|function)`, "ms").exec(source)?.[0] ?? "";
+const calls = (text, call) => text.includes(call);
 const scene = read("../components/MainScene.brs");
 const player = read("../components/views/PlayerView.brs");
 const details = read("../components/common/together.brs");
 
-test("the router leaves a Watch together with the scope the player names", () => {
-  assert.match(body(scene, "release"), /netCall\("leaveWatchTogether", \{ watchTogetherId: n\.leaveTogether \}, \{ scope: n\.leaveScope \}/);
-  // A player the router drops, as for a deep link, leaves only this TV.
-  assert.match(body(player, "close"), /n\.leaveTogether = m\.tg\.id\s+n\.leaveScope = "self"/);
-  assert.match(body(player, "leave"), /^sub leave\(target as string, scope = "self" as string\)[\s\S]*n\.leaveScope = scope/);
+test("the router leaves what a leaving view held, and a player leaves only this TV unless told", () => {
+  assert.ok(calls(body(scene, "release"), "togetherLeaveCall(n)"));
+  assert.ok(calls(body(player, "close"), "playerHeld("));
+  assert.ok(calls(body(player, "leave"), "playerLeave(n, target, scope,"));
+  assert.match(player, /^sub leave\(target as string, scope = "self" as string\)/m);
 });
 
-// Every member's player reaches the end by itself; End for all is the only end for everyone.
-test("the end of the video leaves only this TV, with no Up next", () => {
-  assert.match(body(player, "onState"), /else if state = "finished" and m\.tg <> invalid\s+leave\("back"\)/);
-  assert.equal(player.match(/"everyone"/g)?.length, 1);
-});
-
-test("Back asks while others watch and leaves alone otherwise", () => {
-  const key = body(player, "onKeyEvent");
-  assert.match(key, /else if m\.stream <> invalid and m\.tg <> invalid and togetherOthers\(m\.tg, m\.global\.profileId\)\.Count\(\) > 0\s+openMenu\("leave"\)\s+else\s+leave\("back"\)/);
-  const menu = body(player, "openMenu");
-  assert.match(menu, /m\.menu\.title = "Leaving the player"\s+m\.menu\.message = togetherStill\(m\.tg, m\.global\.profileId\)/);
-  assert.match(menu, /\{ key: "stay", label: "Keep watching"[^}]*\}, \{ key: "leave", label: "Leave Watch Together"[^}]*\}, \{ key: "end", label: "End for all", labelTone: "bad"/);
-  const chosen = body(player, "onChosen");
-  assert.match(chosen, /if o\.key = "leave" then leave\("back"\)\s+if o\.key = "end" then leave\("back", "everyone"\)/);
+test("the end of the video, Back and the leave dialog go through the lib", () => {
+  assert.ok(calls(body(player, "onState"), "playerAtEnd(m.station <> invalid, m.tg <> invalid)"));
+  assert.match(body(player, "onKeyEvent"), /togetherAsksToLeave\(m\.stream <> invalid, m\.tg, m\.global\.profileId\)\s+openMenu\("leave"\)/);
+  assert.ok(calls(body(player, "openMenu"), "togetherLeaveMenu(m.tg, m.global.profileId)"));
+  assert.ok(calls(body(player, "onChosen"), "togetherLeaveScope(o.key)"));
+  assert.ok(!player.includes('"everyone"'), "only togetherLeaveScope ends it for everyone");
 });
 
 test("an answer that ended it closes the player and says who ended it", () => {
-  assert.match(body(player, "syncTake"), /heard = togetherOutcome\(m\.tg, w, m\.global\.profileId\)\s+if heard\.close\s+syncEnd\(heard\.notice\)/);
-  assert.match(body(player, "onSync"), /else if r\.status = 404\s+syncEnd\(""\)/);
+  assert.ok(calls(body(player, "syncTake"), "togetherOutcome(m.tg, w, m.global.profileId)"));
+  assert.ok(calls(body(player, "syncTake"), "syncEnd(heard.notice)"));
+  assert.match(body(player, "onSync"), /r\.status = 404\s+syncEnd\(""\)/);
   const end = body(player, "syncEnd");
   // m.tg goes first, so close() leaves nothing for the router to leave.
-  assert.match(end, /m\.tg = invalid[\s\S]*n = close\(\)[\s\S]*n\.to = "back"[\s\S]*n\.notice = said/);
-  assert.match(body(scene, "onNavigate"), /if n\.notice <> invalid then say\(n\.notice\)/);
+  assert.ok(end.indexOf("m.tg = invalid") >= 0 && end.indexOf("m.tg = invalid") < end.indexOf("close()"));
+  assert.ok(calls(end, "n.notice = said"));
+  assert.ok(calls(body(scene, "onNavigate"), "say(n.notice)"));
 });
 
-test("the sync chip names every other member, alone or not", () => {
-  assert.match(body(player, "togetherOverlay"), /if m\.tg = invalid then return[\s\S]*uiChip\(m\.overlay, togetherSync\(m\.tg, me\)/);
-  assert.doesNotMatch(player, /status = "joined"|status <> "joined"|togetherArrival/);
+test("the sync chip names the other members", () => {
+  assert.ok(calls(body(player, "togetherOverlay"), "togetherSync(m.tg, me)"));
 });
 
 test("the banner follows the live events app-wide and stays off the player", () => {
   assert.match(read("../components/MainScene.xml"), /uri="pkg:\/components\/lib\/together\.brs"/);
-  assert.match(body(scene, "tell"), /if liveNames\(events, "watch_together"\) then offersAsk\(\)/);
-  assert.match(body(scene, "root"), /if name = "TabsView"\s+follow\(\)\s+offersAsk\(\)/);
-  assert.match(body(scene, "onOffers"), /m\.offers = r\.data\.items/);
-  for (const name of ["push", "pop"]) assert.match(body(scene, name), /bannerDraw\(\)/, name);
+  assert.match(body(scene, "tell"), /liveNames\(events, "watch_together"\) then offersAsk\(\)/);
+  const root = body(scene, "root");
+  assert.ok(calls(root, "follow()") && calls(root, "offersAsk()"));
+  assert.ok(calls(body(scene, "onOffers"), "m.offers = r.data.items"));
+  for (const name of ["push", "pop", "onOffers", "dismissOffer"]) assert.ok(calls(body(scene, name), "bannerDraw()"), name);
   const draw = body(scene, "bannerDraw");
-  assert.match(draw, /subtype\(\) <> "PlayerView"[\s\S]*togetherOffer\(m\.offers, m\.global\.profileId, m\.dismissed\)/);
-  assert.match(draw, /togetherBanner\(w\)/);
-  assert.match(draw, /m\.screens\.translation = \[0, 0\]/);
+  assert.ok(calls(draw, "togetherBannerFor(top, m.offers, m.global.profileId, m.dismissed)"));
+  assert.ok(calls(draw, "togetherBanner(w)"));
   // Never steals focus: it only keeps or hands back focus it already had.
   for (const line of draw.split("\n").filter((l) => /setFocus/.test(l))) assert.match(line, /if focused then/);
 });
 
-test("Up from a view's top reaches Join; Down goes back", () => {
-  const key = body(scene, "bannerKey");
-  assert.match(key, /if key <> "up" then return false\s+m\.join\.setFocus\(true\)/);
-  assert.match(key, /if key = "down" or key = "back" then m\.stack\.Peek\(\)\.setFocus\(true\)/);
-  assert.match(body(scene, "onKeyEvent"), /if press and bannerKey\(key\) then return true/);
+test("the scene hands keys to the banner, and the tabs leave Up to it", () => {
+  assert.ok(calls(body(scene, "bannerKey"), "togetherBannerKey(key,"));
+  assert.match(body(scene, "onKeyEvent"), /press and bannerKey\(key\) then return true/);
   assert.doesNotMatch(body(read("../components/views/TabsView.brs"), "onKeyEvent"), /return key = "up"/);
 });
 
 test("Join joins, then opens the title's details; Dismiss holds for this run", () => {
   assert.match(body(scene, "joinOffer"), /netCall\("joinWatchTogether", \{ watchTogetherId: m\.offer\.id \}/);
-  assert.match(body(scene, "onJoinedOffer"), /if r\.ok\s+push\("details", togetherDetails\(r\.data\)\)/);
-  assert.match(body(scene, "dismissOffer"), /m\.dismissed\.AddReplace\(m\.offer\.id, true\)/);
+  assert.ok(calls(body(scene, "onJoinedOffer"), 'push("details", togetherDetails(r.data))'));
+  assert.ok(calls(body(scene, "dismissOffer"), "m.dismissed.AddReplace(m.offer.id, true)"));
 });
 
-test("details' Leave leaves only this TV, and the lobby says how it starts", () => {
-  assert.match(body(details, "togetherSelect"), /togetherAsk\("gone", "leaveWatchTogether", \{ watchTogetherId: m\.tg\.id \}, \{ scope: "self" \}\)/);
-  assert.match(body(details, "togetherLobby"), /togetherHere\(m\.tg\)[\s\S]*togetherChips\(m\.tg, me\)[\s\S]*"The lobby will stay open until someone presses play\."/);
-  assert.match(body(details, "togetherTake"), /togetherStarts\(was, now, m\.global\.profileId\) and m\.top\.visible/);
+test("details' rows, lobby and Play together go through the lib", () => {
+  assert.ok(calls(body(details, "togetherSelect"), "togetherAction(id, m.tg, m.tgItem)"));
+  const lobby = body(details, "togetherLobby");
+  for (const call of ["togetherHere(m.tg)", "togetherChips(m.tg, me)", '"The lobby will stay open until someone presses play."']) assert.ok(calls(lobby, call), call);
+  assert.ok(calls(body(details, "togetherTake"), "togetherStarts(was, now, m.global.profileId) and m.top.visible"));
+  assert.ok(calls(body(details, "togetherStarted"), "togetherReopens(was, m.tg)"));
 });
 
-test("the player reports its status in a hold once, then on each change", () => {
-  const report = body(player, "syncReport");
-  assert.match(report, /if m\.gone or m\.tg = invalid or m\.tg\.hold = invalid then return/);
-  assert.match(report, /togetherStatus\(m\.stream <> invalid, m\.video\.state, m\.hold, nowMs\(\), hold\.positionMs\)/);
-  assert.match(report, /if hold\.id \+ status = m\.tgReported then return[\s\S]*syncAsk\("reportWatchTogetherReadiness", \{ "holdId": hold\.id, "status": status \}\)/);
-  // The report is not a held poll: no round trip or floor rides on it.
-  assert.match(body(player, "syncAsk"), /if op <> "reportWatchTogetherReadiness"\s+report = togetherReport/);
+test("the player reports its status in a hold through the lib, on each change", () => {
+  assert.ok(calls(body(player, "syncReport"), "togetherReadiness(m.tg, m.tgReported,"));
+  assert.ok(calls(body(player, "syncAsk"), "togetherAskQuery(op, query, m.tgTrip)"));
+  // A report that never arrived is sent again with the next answer.
   assert.match(body(player, "onSync"), /if not r\.ok then m\.tgReported = ""/);
-  for (const name of ["syncTake", "onState", "onStarted"]) assert.match(body(player, name), /syncReport\(\)/, name);
+  for (const name of ["syncTake", "onState", "onStarted"]) assert.ok(calls(body(player, name), "syncReport()"), name);
   // First seen in a hold: a report stands in for the first poll.
-  assert.match(body(player, "syncStart"), /syncHold\(\)[\s\S]*if w\.hold <> invalid then syncReport\(\) else syncPoll\(\)/);
+  assert.ok(calls(body(player, "syncStart"), "if w.hold <> invalid then syncReport() else syncPoll()"));
 });
 
-test("Play or Pause in a hold cancels it with a pause at the hold's position", () => {
-  assert.match(body(player, "toggle"), /^sub toggle\(play as boolean\)[\s\S]*?if m\.tg <> invalid and m\.tg\.hold <> invalid\s+syncAsk\("setWatchTogetherState", \{ "playing": false, "positionMs": m\.tg\.hold\.positionMs \}\)\s+return/);
-});
-
-test("a jump to the shared position is reported, held to the exact frame in a hold", () => {
+test("Play or Pause in a hold cancels it, and a jump is reported", () => {
+  assert.ok(calls(body(player, "toggle"), "togetherCancel(m.tg)"));
   const follow = body(player, "syncFollow");
-  assert.match(follow, /togetherAllowance\(m\.stream, m\.tg\.hold <> invalid\)/);
-  assert.match(follow, /netCall\("reportPlaybackEvent", \{ sessionId: m\.stream\.sessionId \}, \{\}, \{ "kind": "sync_jump", "positionMs": f\.seekMs, "driftMs": nowMs\(\) - f\.seekMs \}[^\n]*\n\s+seekTo\(f\.seekMs \/ 1000\)/);
-  assert.match(body(player, "syncLocal"), /togetherAllowance\(m\.stream, m\.tg\.hold <> invalid\)/);
+  assert.ok(calls(follow, "togetherJump(f.seekMs, nowMs())"));
+  for (const name of ["syncFollow", "syncLocal"]) assert.ok(calls(body(player, name), "togetherAllowance(m.stream, m.tg.hold <> invalid)"), name);
 });
 
-test("the waiting card shows after a second of hold, ticks on a start and goes at once on a cancel", () => {
-  assert.match(body(player, "syncHold"), /if m\.waitHold = invalid and m\.waitCard = invalid[\s\S]*m\.waitTimer\.control = "start"/);
-  assert.match(body(player, "syncHold"), /if m\.tg\.playing\s+m\.waitCard\.rows = togetherWaitRows\(m\.waitHold, true\)\s+m\.waitCard\.finish = true[\s\S]*else\s+m\.top\.removeChild\(m\.waitCard\)/);
-  assert.match(body(player, "onWaitShow"), /CreateObject\("roSGNode", "WaitCard"\)[\s\S]*m\.top\.insertChild\(m\.waitCard, 2\)/);
+test("the waiting card shows after a second of hold, between the video and the overlay", () => {
   assert.match(player, /m\.waitTimer = timer\(1, false, "onWaitShow"\)/);
+  const hold = body(player, "syncHold");
+  assert.ok(calls(hold, 'm.waitTimer.control = "start"'));
+  for (const call of ['togetherWaitEnd(m.tg) = "finish"', "togetherWaitRows(m.waitHold, true)", "m.waitCard.finish = true", "m.top.removeChild(m.waitCard)"]) assert.ok(calls(hold, call), call);
+  assert.ok(calls(body(player, "onWaitShow"), 'CreateObject("roSGNode", "WaitCard")'));
+  assert.ok(calls(body(player, "onWaitShow"), "m.top.insertChild(m.waitCard, 2)"));
   assert.match(body(player, "onState"), /m\.loading\.visible = state = "buffering" and m\.waitCard = invalid/);
-  // The card sits between the video and the overlay: the Leave menu is above it.
-  assert.match(body(player, "init"), /m\.loading = [^\n]*\n[^\n]*\n[^\n]*\n\s+m\.overlay = m\.top\.CreateChild\("Group"\)/);
+  // Index 2 is above the Video node and the loading label and under the
+  // overlay, so the Leave menu is over the card.
+  const init = body(player, "init");
+  const beforeOverlay = init.slice(0, init.indexOf("m.overlay = m.top.CreateChild"));
+  assert.equal(beforeOverlay.match(/m\.top\.CreateChild\(|ui\w+\(m\.top,|timer\(/g)?.length, 2);
 });
 
 test("the waiting card draws the splash's marks", () => {
@@ -119,32 +114,19 @@ test("the waiting card draws the splash's marks", () => {
   assert.match(card, /"Waiting for everyone"[\s\S]*"Playback starts when everyone is ready\."/);
 });
 
-test("a hold opens the details' player as a play does, and Play together's answer in a hold opens none twice", () => {
-  assert.match(body(details, "togetherStarted"), /playing = m\.tg <> invalid and togetherActive\(m\.tg\)[\s\S]*togetherActive\(m\.tg\) then togetherOpen\(invalid\)/);
-});
-
-test("no join window or countdown is left", () => {
-  const dirs = ["../components/views/", "../components/common/", "../components/lib/"];
-  for (const dir of dirs) {
-    for (const f of readdirSync(new URL(dir, import.meta.url))) {
-      assert.doesNotMatch(read(dir + f), /\.joinMsLeft|togetherCountdown|Waiting for someone to join|\.role\b/, f);
-    }
-  }
-});
-
-test("a details view leaves its Watch together when the router drops it or pushes another details over it", () => {
-  const helper = body(details, "togetherHeld");
-  assert.match(helper, /if not togetherMine\(\) then return invalid/);
-  assert.match(helper, /n = \{ leaveTogether: m\.tg\.id, leaveScope: "self" \}/);
-  // An answer already in flight must not bring the Watch together back.
-  assert.match(helper, /m\.tg = invalid\s+m\.tgAsk = "left"/);
+test("a details view leaves its Watch Together when the router drops it or pushes another details over it", () => {
+  const held = body(details, "togetherHeld");
+  assert.ok(calls(held, "togetherLeaving(m.tg, m.global.profileId)"));
+  // An answer already in flight must not bring the Watch Together back.
+  assert.ok(calls(held, "m.tg = invalid") && calls(held, 'm.tgAsk = "left"'));
   for (const view of ["DetailsView", "VideoView"]) {
     assert.match(read(`../components/views/${view}.xml`), /<function name="leaveTogether" \/>/, view);
-    assert.match(body(read(`../components/views/${view}.brs`), "leaveTogether"), /return togetherHeld\(\)/, view);
+    assert.ok(calls(body(read(`../components/views/${view}.brs`), "leaveTogether"), "return togetherHeld()"), view);
   }
-  assert.match(body(scene, "drop"), /leaveBehind\(v\)/);
+  assert.ok(calls(body(scene, "drop"), "leaveBehind(v)"));
   assert.match(body(scene, "leaveBehind"), /held = v\.callFunc\("leaveTogether"\)\s+if held <> invalid then release\(held\)/);
-  // The player a details view opens follows the Watch together, so it stays.
-  assert.match(body(scene, "onNavigate"), /n\.to = "details"[\s\S]*leaveBehind\(m\.stack\.Peek\(\)\)[\s\S]*push\(n\.to, n\)/);
-  assert.doesNotMatch(body(scene, "onNavigate"), /n\.to = "player"[^\n]*leaveBehind/);
+  // The player a details view opens follows the Watch Together, so it stays.
+  const navigate = body(scene, "onNavigate");
+  assert.match(navigate, /if n\.to = "details" and [^\n]*then leaveBehind\(m\.stack\.Peek\(\)\)/);
+  assert.doesNotMatch(navigate, /n\.to = "player"[^\n]*leaveBehind/);
 });

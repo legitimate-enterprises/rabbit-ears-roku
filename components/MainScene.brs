@@ -305,8 +305,9 @@ sub onOffers(event as object)
 end sub
 
 sub bannerDraw()
-    w = invalid
-    if m.stack.Count() > 0 and m.stack.Peek().subtype() <> "PlayerView" then w = togetherOffer(m.offers, m.global.profileId, m.dismissed)
+    top = ""
+    if m.stack.Count() > 0 then top = m.stack.Peek().subtype()
+    w = togetherBannerFor(top, m.offers, m.global.profileId, m.dismissed)
     focused = m.banner.isInFocusChain()
     uiClear(m.banner)
     m.offer = w
@@ -341,17 +342,13 @@ end sub
 ' acts, and Down or Back go back to the view.
 function bannerKey(key as string) as boolean
     if m.offer = invalid or m.splash <> invalid then return false
-    if not m.banner.isInFocusChain()
-        if key <> "up" then return false
-        m.join.setFocus(true)
-        return true
-    end if
-    if key = "left" then m.join.setFocus(true)
-    if key = "right" then m.dismiss.setFocus(true)
-    if key = "down" or key = "back" then m.stack.Peek().setFocus(true)
-    if key = "OK" and m.join.hasFocus() then joinOffer()
-    if key = "OK" and m.dismiss.hasFocus() then dismissOffer()
-    return true
+    act = togetherBannerKey(key, m.banner.isInFocusChain(), m.join.hasFocus(), m.dismiss.hasFocus())
+    if act = "join" then m.join.setFocus(true)
+    if act = "dismiss" then m.dismiss.setFocus(true)
+    if act = "view" then m.stack.Peek().setFocus(true)
+    if act = "joinOffer" then joinOffer()
+    if act = "dismissOffer" then dismissOffer()
+    return act <> ""
 end function
 
 sub joinOffer()
@@ -481,7 +478,8 @@ end sub
 ' leaveTogether, leaveScope }. The player may be gone before its session's end is sent.
 sub release(n as object)
     if n.endSession <> invalid then netCall("endPlayback", { sessionId: n.endSession }, { positionMs: n.endPositionMs }, invalid, "onEnded")
-    if n.leaveTogether <> invalid then netCall("leaveWatchTogether", { watchTogetherId: n.leaveTogether }, { scope: n.leaveScope }, invalid, "onLeft")
+    leaving = togetherLeaveCall(n)
+    if leaving <> invalid then netCall(leaving.op, leaving.params, leaving.query, invalid, "onLeft")
 end sub
 
 function make(name as string, params as object) as object

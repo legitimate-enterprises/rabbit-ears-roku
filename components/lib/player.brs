@@ -41,6 +41,87 @@ function playerUpNext(answer as object, queue as object, index as dynamic) as ob
     return n
 end function
 
+' The getUpNext call, { params, query }, at the end of what p, the
+' player's params, plays; invalid for a Shuffle, whose queue has no
+' playlist, so the server's Up next knows nothing of it.
+function playerUpNextCall(p as object, profileId as string, shuffled as boolean) as dynamic
+    if shuffled then return invalid
+    query = {}
+    if p.playlistId <> invalid then query.playlistId = p.playlistId
+    if p.playlistId <> invalid and p.index <> invalid then query.index = p.index
+    if p.collectionId <> invalid then query.collectionId = p.collectionId
+    return { params: { profileId: profileId, itemId: p.item.id }, query: query }
+end function
+
+' The next title Next plays, from the server's nextId: together, both stop
+' at the end; a playlist, a collection or Shuffle goes on to its queue's
+' next row and stops after its last, never on to the show's next episode.
+function playerNextId(nextId as dynamic, p as object, together as boolean, shuffled as boolean, queue as object) as dynamic
+    if together or p.playlistId <> invalid or p.collectionId <> invalid or shuffled then nextId = invalid
+    if queue.Count() > 0 then nextId = queue[0].id
+    return nextId
+end function
+
+' What the end of the video does: a station's "program" asks for the next,
+' a Watch Together's "leave" leaves it for this TV alone, and anything else
+' offers "upNext".
+function playerAtEnd(station as boolean, together as boolean) as string
+    if station then return "program"
+    if together then return "leave"
+    return "upNext"
+end function
+
+' What a closed player leaves the router to end, from atMs: { endSession,
+' endPositionMs, leaveTogether, leaveScope }; a Watch Together w is left
+' for this TV alone.
+function playerHeld(atMs as integer, stream as dynamic, w as dynamic) as object
+    n = { endPositionMs: atMs }
+    if stream <> invalid then n.endSession = stream.sessionId
+    if w <> invalid
+        n.leaveTogether = w.id
+        n.leaveScope = "self"
+    end if
+    return n
+end function
+
+' The router's navigate from a player that closed with held, playerHeld's,
+' to target, leaving its Watch Together with scope. Next plays the next of
+' s, { info, shuffle, queue, upNext, params, containerCount, collectionIds }:
+' a Shuffle's next row from its start, the Up next card's title, a
+' playlist's next row, else info's nextId.
+function playerLeave(held as object, target as string, scope as string, s as object) as object
+    n = held
+    n.to = target
+    n.leaveScope = scope
+    if target = "next" then n.item = { id: s.info.nextId }
+    if target = "next" and s.shuffle
+        n.Append(libraryQueueNext(s.queue))
+    else if target = "next" and s.upNext <> invalid
+        n.item = s.upNext.item
+        n.editionId = s.upNext.editionId
+        n.queue = s.upNext.queue
+        n.index = s.upNext.index
+        n.playlistId = invalid
+        if n.index <> invalid then n.playlistId = s.params.playlistId
+        n.collectionId = s.upNext.collectionId
+        n.containerName = s.params.containerName
+        n.containerCount = s.containerCount
+        if n.collectionId <> invalid and s.collectionIds <> invalid then n.index = controlsIndexOf(s.collectionIds, n.item.id)
+    else if target = "next" and s.queue.Count() > 0
+        n.item = s.queue[0]
+        n.editionId = s.queue[0].editionId
+        n.queue = []
+        for i = 1 to s.queue.Count() - 1
+            n.queue.Push(s.queue[i])
+        end for
+        n.playlistId = s.params.playlistId
+        n.containerName = s.params.containerName
+        n.containerCount = s.containerCount
+        if s.params.index <> invalid then n.index = s.params.index + 1
+    end if
+    return n
+end function
+
 ' The seconds one press of Left moves back: the profile's own, or 10 when
 ' there is no profile, or the account stands in for one.
 function playerSkipBack(profile as dynamic) as integer

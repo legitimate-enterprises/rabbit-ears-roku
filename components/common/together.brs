@@ -42,8 +42,8 @@ end sub
 ' together, once. The view forgets it, and an answer already in flight is
 ' ignored, so it does not reappear.
 function togetherHeld() as dynamic
-    if not togetherMine() then return invalid
-    n = { leaveTogether: m.tg.id, leaveScope: "self" }
+    n = togetherLeaving(m.tg, m.global.profileId)
+    if n = invalid then return invalid
     m.tg = invalid
     m.tgAsk = "left"
     return n
@@ -212,15 +212,11 @@ end function
 function togetherSelect(id as string) as boolean
     if id = "more"
         moreOpen()
-    else if id = "together"
-        togetherAsk("act", "openWatchTogether", {}, {}, { itemId: m.tgItem.id })
-    else if id = "join"
-        togetherAsk("act", "joinWatchTogether", { watchTogetherId: m.tg.id }, {})
-    else if id = "leave"
-        togetherAsk("gone", "leaveWatchTogether", { watchTogetherId: m.tg.id }, { scope: "self" })
-    else
-        return false
+        return true
     end if
+    a = togetherAction(id, m.tg, m.tgItem)
+    if a = invalid then return false
+    togetherAsk(a.kind, a.op, a.params, a.query, a.body)
     return true
 end function
 
@@ -239,9 +235,9 @@ end sub
 ' Play together's answer; one that was already playing or holding opens no player
 ' by itself.
 sub togetherStarted(now as object)
-    playing = m.tg <> invalid and togetherActive(m.tg)
+    was = m.tg
     togetherTake(now)
-    if playing and m.tg <> invalid and togetherActive(m.tg) then togetherOpen(invalid)
+    if togetherReopens(was, m.tg) then togetherOpen(invalid)
 end sub
 
 ' Opens the player. In a Watch together it follows it, from the shared

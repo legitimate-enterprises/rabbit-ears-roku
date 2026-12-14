@@ -230,3 +230,55 @@ sub testAPickInThePlayerWinsOverTheSystemMode()
     assertEqual(playerCaptions("forced", true, [sidecars()[1]]), { url: invalid, mode: "Off" }, "forced, with none")
     assertEqual(playerCaptions(uid(7), true, sidecars()), { url: invalid, mode: "Off" }, "a track this stream lacks")
 end sub
+
+function leaving(over = {} as object) as object
+    s = { info: { nextId: uid(9) }, shuffle: false, queue: [], upNext: invalid, params: { item: { id: uid(8) } }, containerCount: invalid, collectionIds: invalid }
+    s.Append(over)
+    return s
+end function
+
+sub testAClosedPlayerNamesWhatTheRouterEnds()
+    n = playerHeld(61000, { sessionId: uid(5) }, { id: uid(7) })
+    assertEqual([n.Count(), n.endPositionMs, n.endSession, n.leaveTogether, n.leaveScope], [4, 61000, uid(5), uid(7), "self"])
+    assertEqual(playerHeld(0, invalid, invalid), { endPositionMs: 0 }, "nothing opened")
+end sub
+
+' A Shuffle's queue has no playlist, so the server's Up next knows nothing of it.
+sub testAShuffledQueuesEndNeverAsksGetUpNext()
+    p = { item: { id: uid(8) }, playlistId: uid(3), index: 2 }
+    assertEqual(playerUpNextCall(p, uid(1), true), invalid)
+    call = playerUpNextCall(p, uid(1), false)
+    assertEqual(call.params, { profileId: uid(1), itemId: uid(8) })
+    assertEqual([call.query.Count(), call.query.playlistId, call.query.index], [2, uid(3), 2], "a playlist's row")
+    assertEqual(playerUpNextCall({ item: { id: uid(8) }, index: 2 }, uid(1), false).query, {}, "an index outside a playlist")
+    q = playerUpNextCall({ item: { id: uid(8) }, collectionId: uid(4) }, uid(1), false).query
+    assertEqual([q.Count(), q.collectionId], [1, uid(4)])
+end sub
+
+sub testNextFollowsAQueueAndStopsTogether()
+    assertEqual(playerNextId(uid(9), {}, false, false, []), uid(9), "the show's next episode")
+    assertEqual(playerNextId(uid(9), {}, true, false, []), invalid, "together, both stop at the end")
+    assertEqual(playerNextId(uid(9), { playlistId: uid(3) }, false, false, []), invalid, "a playlist's last row")
+    assertEqual(playerNextId(uid(9), { collectionId: uid(4) }, false, false, []), invalid, "a collection's last movie")
+    assertEqual(playerNextId(uid(9), {}, false, true, []), invalid, "a Shuffle's last row")
+    assertEqual(playerNextId(uid(9), {}, false, true, [{ id: uid(11) }]), uid(11), "the queue's next row")
+end sub
+
+sub testNextInAShuffledQueuePlaysItsNextRowFromTheStart()
+    rows = [{ id: uid(11), title: "B" }, { id: uid(12), title: "C" }]
+    n = playerLeave(playerHeld(0, invalid, invalid), "next", "self", leaving({ shuffle: true, queue: rows }))
+    assertEqual([n.to, n.item.id, n.positionMs, n.shuffle, n.queue], ["next", uid(11), 0, true, [rows[1]]])
+end sub
+
+sub testNextPlaysTheUpNextCardsTitleElseTheQueueElseTheNextEpisode()
+    n = playerLeave(playerHeld(0, invalid, invalid), "next", "self", leaving())
+    assertEqual(n.item, { id: uid(9) }, "the next episode")
+    queue = [{ id: uid(11), editionId: 6 }, { id: uid(12) }]
+    n = playerLeave(playerHeld(0, invalid, invalid), "next", "self", leaving({ queue: queue, params: { playlistId: uid(3), index: 4, containerName: "Mix" }, containerCount: 9 }))
+    assertEqual([n.item.id, n.editionId, n.queue, n.playlistId, n.index, n.containerName, n.containerCount], [uid(11), 6, [queue[1]], uid(3), 5, "Mix", 9], "a playlist's next row")
+    up = { item: { id: uid(13) }, editionId: invalid, queue: [], index: invalid, collectionId: uid(4) }
+    n = playerLeave(playerHeld(0, invalid, invalid), "next", "self", leaving({ queue: queue, upNext: up, params: { containerName: "Dune" }, collectionIds: [uid(12), uid(13)] }))
+    assertEqual([n.item.id, n.collectionId, n.index, n.playlistId, n.containerName], [uid(13), uid(4), 1, invalid, "Dune"], "the card's title, before the queue")
+    n = playerLeave(playerHeld(0, invalid, invalid), "back", "self", leaving({ queue: queue }))
+    assertEqual([n.to, n.item], ["back", invalid], "Back plays nothing")
+end sub
