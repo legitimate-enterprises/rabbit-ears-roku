@@ -394,6 +394,7 @@ function apiStartedSession(name as string, r as object) as dynamic
 end function
 
 function apiText(value as dynamic) as string
+    if value = invalid then return ""
     if Type(value) = "String" or Type(value) = "roString" then return value
     return value.ToStr()
 end function

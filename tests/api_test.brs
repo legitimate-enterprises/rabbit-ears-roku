@@ -317,3 +317,9 @@ sub testAnUnsupportedAskIsAFailureNamingNoServerCode()
     assertTrue(r.message <> "", "says why")
 end sub
 
+' Absent is "", so a lookup by an absent field finds nothing on any device.
+sub testTextOfAValueIsItsTextAndOfNothingIsEmpty()
+    assertEqual(apiText("aac"), "aac")
+    assertEqual(apiText(6), "6")
+    assertEqual(apiText(invalid), "")
+end sub
