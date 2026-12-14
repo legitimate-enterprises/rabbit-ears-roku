@@ -4,8 +4,28 @@
 ' it is answered. acting is the active profile; params keeps the call's
 ' own, and kind for a favorite.
 
+' Every op the app queues: atIn, where it takes the instant the change was
+' made, which the server orders writes by ("query", "body" or ""); notice,
+' what the screen names when the server rejects it; overlay, the change it
+' shows over reads until it is answered. Queued ops are told apart only
+' through this table.
 function queueOps() as object
-    return { putFavorite: true, deleteFavorite: true, putWatchState: true, dismissWatchState: true, putWatchStates: true, putYouTubeChannelWatchState: true, setProfilePreferences: true }
+    return {
+        putFavorite: { atIn: "query", notice: "a favorite", overlay: "star" }
+        deleteFavorite: { atIn: "query", notice: "a favorite", overlay: "unstar" }
+        putWatchState: { atIn: "body", notice: "watch progress", overlay: "mark" }
+        putWatchStates: { atIn: "body", notice: "watch progress", overlay: "marks" }
+        dismissWatchState: { atIn: "query", notice: "watch progress", overlay: "dismiss" }
+        putYouTubeChannelWatchState: { atIn: "body", notice: "watch progress", overlay: "channel" }
+        setProfilePreferences: { atIn: "", notice: "profile settings", overlay: "preferences" }
+    }
+end function
+
+' op's entry in ops, queueOps(), or one for an op this build does not queue.
+function queueOp(op as string, ops as object) as object
+    o = ops[op]
+    if o = invalid then return { atIn: "", notice: "a change", overlay: "" }
+    return o
 end function
 
 ' Whether op waits for what is queued to be sent first: a sign-out, and
@@ -15,8 +35,8 @@ function queueSettles(op as string) as boolean
     return op = "signOut" or op = "lockDevice"
 end function
 
-' The spec's info.version this build was made from; tests/spec.test.mjs
-' holds it to openapi.yaml.
+' The spec's info.version this build was made from; make spec sets it, and
+' tests/spec.test.mjs holds it to openapi.yaml.
 function queueApiVersion() as string
     return "0.52.0"
 end function
@@ -38,20 +58,12 @@ function queueEntry(submit as object, id as string, seq as integer, at as string
     return e
 end function
 
-' Where an operation takes the instant the change was made, which the
-' server orders writes by: "query", "body" or "" for none.
-function queueAtIn(op as string) as string
-    where = { putFavorite: "query", deleteFavorite: "query", dismissWatchState: "query", putWatchState: "body", putWatchStates: "body", putYouTubeChannelWatchState: "body" }[op]
-    if where = invalid then return ""
-    return where
-end function
-
 ' The SyncAction that replays an entry, its at in the call too.
 function queueSyncAction(e as object) as object
     query = {}
     query.Append(e.query)
     body = e.body
-    where = queueAtIn(e.op)
+    where = queueOp(e.op, queueOps()).atIn
     if where = "query" then query.AddReplace("at", e.at)
     if where = "body"
         body = {}
@@ -120,11 +132,7 @@ end function
 
 ' What the screen says when the server rejected op.
 function queueNotice(op as string) as string
-    named = [["Share", "a playlist share"], ["Playlist", "a playlist"], ["Collection", "a collection"], ["Station", "a station"], ["WatchState", "watch progress"], ["Kids", "a kids' content setting"], ["recordPlay", "a play"], ["Preferences", "profile settings"], ["llowItem", "an allow list"], ["Favorite", "a favorite"]]
-    for each n in named
-        if Instr(1, op, n[0]) > 0 then return "Couldn't save " + n[1] + "."
-    end for
-    return "Couldn't save a change."
+    return "Couldn't save " + queueOp(op, queueOps()).notice + "."
 end function
 
 ' Whether a rejection's code means this app sent what it should not, which
@@ -194,24 +202,25 @@ end function
 ' mark as the latest play, which libraryNextEpisode reads.
 function queueMark(state as object, itemId as string, channelId as dynamic, profileId as string, entries as object) as boolean
     applied = false
+    ops = queueOps()
     for each e in entries
-        op = LCase(e.op)
+        change = queueOp(e.op, ops).overlay
         mine = e.params.profileId = profileId
-        if mine and op = "putwatchstate" and e.params.itemId = itemId
+        if mine and change = "mark" and e.params.itemId = itemId
             state.watched = e.body.watched
             state.positionMs = 0
             if e.body.positionMs <> invalid then state.positionMs = e.body.positionMs
             state.lastPlayedAt = e.at
             applied = true
-        else if mine and op = "putwatchstates" and queueHas(e.body.itemIds, itemId)
+        else if mine and change = "marks" and queueHas(e.body.itemIds, itemId)
             state.watched = e.body.watched
             state.positionMs = 0
             state.lastPlayedAt = e.at
             applied = true
-        else if mine and op = "dismisswatchstate" and e.params.itemId = itemId
+        else if mine and change = "dismiss" and e.params.itemId = itemId
             state.positionMs = 0
             applied = true
-        else if mine and op = "putyoutubechannelwatchstate" and channelId <> invalid and e.params.channelId = channelId
+        else if mine and change = "channel" and channelId <> invalid and e.params.channelId = channelId
             state.watched = e.body.watched
             state.positionMs = 0
             applied = true
@@ -236,10 +245,12 @@ sub queueStates(items as object, profileId as string, entries as object, last as
         listed[s.itemId] = true
     end for
     if not last then return
+    ops = queueOps()
     for each e in entries
+        change = queueOp(e.op, ops).overlay
         ids = []
-        if e.op = "putWatchState" then ids = [e.params.itemId]
-        if e.op = "putWatchStates" then ids = e.body.itemIds
+        if change = "mark" then ids = [e.params.itemId]
+        if change = "marks" then ids = e.body.itemIds
         for each id in ids
             if e.params.profileId = profileId and not listed.DoesExist(id)
                 s = { itemId: id, watched: false, positionMs: 0, playCount: 0 }
@@ -254,10 +265,11 @@ end sub
 ' A listFavorites page of kind, any when invalid: one unstarred leaves any
 ' page, and one starred joins the last.
 sub queueFavorites(items as object, profileId as string, kind as dynamic, entries as object, last as boolean)
+    ops = queueOps()
     for each e in entries
-        op = LCase(e.op)
-        starred = op = "putfavorite"
-        if (starred or op = "deletefavorite") and e.params.profileId = profileId and (kind = invalid or e.params.kind = kind)
+        change = queueOp(e.op, ops).overlay
+        starred = change = "star"
+        if (starred or change = "unstar") and e.params.profileId = profileId and (kind = invalid or e.params.kind = kind)
             at = -1
             for i = 0 to items.Count() - 1
                 if items[i].itemId = e.params.itemId then at = i
@@ -269,8 +281,9 @@ sub queueFavorites(items as object, profileId as string, kind as dynamic, entrie
 end sub
 
 sub queuePreferences(profiles as object, entries as object)
+    ops = queueOps()
     for each e in entries
-        if e.op = "setProfilePreferences"
+        if queueOp(e.op, ops).overlay = "preferences"
             for each p in profiles
                 if p.id = e.params.profileId then p.Append(e.body)
             end for

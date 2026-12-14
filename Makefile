@@ -39,11 +39,14 @@ screenshots: screenshots-tv ## Refresh the store screenshots on every device ava
 screenshots-tv: ## Refresh screenshots/tv on the Roku at .env.roku.local's IP, signed in to SCREENSHOTS_SERVER
 	scripts/screenshots.sh
 
-spec: ## Replace openapi.yaml with the one from server release VERSION (make spec VERSION=0.20.0)
+spec: ## Replace openapi.yaml with the one from server release VERSION, and queueApiVersion() with it (make spec VERSION=0.20.0)
 	@[ -n "$(VERSION)" ] || { echo "usage: make spec VERSION=<server version>" >&2; exit 64; }
 	curl --fail --silent --show-error --location --output openapi.yaml.new \
 		"https://raw.githubusercontent.com/legitimate-enterprises/rabbit-ears/v$(VERSION)/server/api/openapi.yaml"
 	mv openapi.yaml.new openapi.yaml
+	v="$$(sed -nE '/^info:/,/^[a-z]/s/^  version: *"?([^"[:space:]]+)"?[[:space:]]*$$/\1/p' openapi.yaml)" && [ -n "$$v" ] && \
+		sed -E "/^function queueApiVersion/,/^end function/s/return \"[^\"]*\"/return \"$$v\"/" components/lib/queue.brs > components/lib/queue.brs.new
+	mv components/lib/queue.brs.new components/lib/queue.brs
 
 deploy: ## Tag origin/main v<version> once CI is green there, and push the tag
 	scripts/cut-release.sh --yes

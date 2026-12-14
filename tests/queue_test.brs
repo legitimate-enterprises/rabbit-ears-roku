@@ -101,6 +101,9 @@ sub testARejectionSaysWhatCouldNotBeSaved()
     assertEqual(queueNotice("putYouTubeChannelWatchState"), "Couldn't save watch progress.")
     assertEqual(queueNotice("setProfilePreferences"), "Couldn't save profile settings.")
     assertEqual(queueNotice("somethingElse"), "Couldn't save a change.")
+    for each op in queueOps()
+        assertTrue(queueNotice(op) <> "Couldn't save a change.", op + " names what it changes")
+    end for
     assertTrue(queueClientBug("not_replayable") and queueClientBug("bad_request"), "reported as the app's own bug")
     assertTrue(not queueClientBug("forbidden") and not queueClientBug("not_found"))
 end sub
@@ -208,4 +211,14 @@ sub testAPendingMarkStampsWhenItWasPlayedSoNextUpMovesBeforeTheServerAnswers()
     s = { itemId: uid(5), watched: true, positionMs: 0, lastPlayedAt: "2026-11-01T00:00:00Z" }
     queueMark(s, uid(5), invalid, uid(1), entries)
     assertEqual(s.lastPlayedAt, "2026-12-01T12:00:02Z", "the server stamps an unmark too")
+end sub
+
+sub testAnOpThisBuildDoesNotQueueChangesNoRead()
+    entries = [entry("addPlaylistEntry", { profileId: uid(1), itemId: uid(5), playlistId: uid(6) }, {}, { itemId: uid(5) }, 1)]
+    r = queueOverlay("listFavorites", { profileId: uid(1) }, {}, page([{ itemId: uid(7) }]), entries, uid(1))
+    assertEqual(itemIds(r.data.items), [uid(7)])
+    r = queueOverlay("listWatchStates", { profileId: uid(1) }, {}, page([{ itemId: uid(5), watched: false, positionMs: 60 }]), entries, uid(1))
+    assertEqual([r.data.items.Count(), r.data.items[0].watched, r.data.items[0].positionMs], [1, false, 60])
+    me = { ok: true, status: 200, data: { profiles: [{ id: uid(1), autoplay: true }] }, code: "", message: "" }
+    assertEqual(queueOverlay("getMe", {}, {}, me, entries, uid(1)).data.profiles[0].autoplay, true)
 end sub
