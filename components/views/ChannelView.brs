@@ -10,7 +10,7 @@ end sub
 
 ' A popped view stops reloading.
 sub onStateVersion()
-    if uiDetached() then m.global.unobserveFieldScoped("stateVersion") else load()
+    if not uiDropped(m.global, "stateVersion") then load()
 end sub
 
 sub load()
@@ -115,10 +115,6 @@ end sub
 
 sub onPick(event as object)
     m.top.navigate = { to: "details", view: "VideoView", video: m.videos[event.getData()] }
-end sub
-
-sub onMarked()
-    m.global.stateVersion = m.global.stateVersion + 1
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

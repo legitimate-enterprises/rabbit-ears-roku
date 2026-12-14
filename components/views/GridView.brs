@@ -54,10 +54,7 @@ end sub
 ' watch states change, and the stations or playlists showing as the server
 ' says they changed; a view the router dropped stops listening.
 sub onListingVersion(event as object)
-    if uiDetached()
-        m.global.unobserveFieldScoped(event.getField())
-        return
-    end if
+    if uiDropped(m.global, event.getField()) then return
     if event.getField() = "libraryVersion"
         load()
         return

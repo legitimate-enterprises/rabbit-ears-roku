@@ -42,11 +42,8 @@ sub init()
     m.global.addField("recentErrors", "array", false)
     m.live = { cursor: "", waitMs: 1000 }
     m.stale = false
-    m.liveTimer = m.top.CreateChild("Timer")
-    m.liveTimer.observeFieldScoped("fire", "follow")
-    m.sayTimer = m.top.CreateChild("Timer")
-    m.sayTimer.duration = 4
-    m.sayTimer.observeFieldScoped("fire", "onSaid")
+    m.liveTimer = uiTimer(1, false, "follow")
+    m.sayTimer = uiTimer(4, false, "onSaid")
     ' Music plays on under every view until a video plays or Who's watching shows.
     m.global.addFields({ music: m.top.CreateChild("MusicPlayer") })
     ' Writes wait in the queue for the server; ApiTask hands them over.

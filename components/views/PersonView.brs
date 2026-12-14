@@ -88,9 +88,8 @@ end function
 ' Resume bars follow the profile's state, as after playback; a view the
 ' router dropped stops listening.
 sub onStateVersion()
-    if uiDetached()
-        m.global.unobserveFieldScoped("stateVersion")
-    else if m.controls.grid <> invalid
+    if uiDropped(m.global, "stateVersion") then return
+    if m.controls.grid <> invalid
         netLoad("decor", { profileId: m.global.profileId }, "onDecor")
     end if
 end sub

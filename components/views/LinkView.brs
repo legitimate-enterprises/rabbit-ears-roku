@@ -1,15 +1,9 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("serverName", "brandUpdate")
-    m.poll = m.top.CreateChild("Timer")
-    m.poll.duration = 5
-    m.poll.repeat = true
+    m.poll = uiTimer(5, true, "onPoll")
     m.pollingId = invalid
-    m.poll.observeFieldScoped("fire", "onPoll")
-    m.tick = m.top.CreateChild("Timer")
-    m.tick.duration = 1
-    m.tick.repeat = true
-    m.tick.observeFieldScoped("fire", "onTick")
+    m.tick = uiTimer(1, true, "onTick")
     m.top.observeField("visible", "onVisible")
     m.public = ""
     m.open = invalid

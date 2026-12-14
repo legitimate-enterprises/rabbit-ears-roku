@@ -72,7 +72,7 @@ end sub
 
 ' The chip takes a row above the bar while something plays.
 sub onNow()
-    if uiDetached() then m.global.music.unobserveFieldScoped("now") else nowRow()
+    if not uiDropped(m.global.music, "now") then nowRow()
 end sub
 
 sub nowRow()
@@ -88,10 +88,7 @@ end sub
 ' The stations or playlists showing load again as the server says they
 ' changed, keeping their place.
 sub onListingVersion(event as object)
-    if uiDetached()
-        m.global.unobserveFieldScoped(event.getField())
-        return
-    end if
+    if uiDropped(m.global, event.getField()) then return
     if event.getField() = "playlistVersion" then loadShared()
     if m.grid <> invalid and event.getField() = { stations: "stationVersion", playlists: "playlistVersion" }[m.view]
         m.keep = m.grid.itemFocused
@@ -100,9 +97,8 @@ sub onListingVersion(event as object)
 end sub
 
 sub onStateVersion()
-    if uiDetached()
-        m.global.unobserveFieldScoped("stateVersion")
-    else if not m.music or m.on.DoesExist("favorites")
+    if uiDropped(m.global, "stateVersion") then return
+    if not m.music or m.on.DoesExist("favorites")
         load()
     end if
 end sub

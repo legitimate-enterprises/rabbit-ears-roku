@@ -49,7 +49,7 @@ end sub
 
 ' Hide kids' content saved here or on another device shows at once.
 sub onHideVersion()
-    if uiDetached() then m.global.unobserveFieldScoped("hideVersion") else draw()
+    if not uiDropped(m.global, "hideVersion") then draw()
 end sub
 
 sub draw()

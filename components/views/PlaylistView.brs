@@ -158,10 +158,7 @@ end sub
 
 ' The chip rides above the entries while music plays.
 sub onNow()
-    if uiDetached()
-        m.global.music.unobserveFieldScoped("now")
-        return
-    end if
+    if uiDropped(m.global.music, "now") then return
     if m.list = invalid then return
     m.layout = [m.rowIds, ["entries"]]
     if m.music and m.global.music.now.song <> invalid
@@ -262,16 +259,11 @@ function moreTarget() as object
     return t
 end function
 
-sub onMarked()
-    m.global.stateVersion = m.global.stateVersion + 1
-end sub
-
 ' The place and the rows follow the profile's state, as after playback; a
 ' view the router dropped stops listening.
 sub onStateVersion()
-    if uiDetached()
-        m.global.unobserveFieldScoped("stateVersion")
-    else if m.list <> invalid
+    if uiDropped(m.global, "stateVersion") then return
+    if m.list <> invalid
         netLoad("container", { kind: "playlist", id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
     end if
 end sub

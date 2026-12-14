@@ -7,10 +7,7 @@ end sub
 
 ' A popped view stops reloading.
 sub reload()
-    if uiDetached()
-        m.global.unobserveFieldScoped("stateVersion")
-        return
-    end if
+    if uiDropped(m.global, "stateVersion") then return
     netLoad("details", { itemId: m.top.params.item.id, profileId: m.global.profileId }, "onDetails")
 end sub
 
@@ -80,8 +77,4 @@ end sub
 ' A show or season stands for its episodes, so one id is one request however many there are.
 sub markAll(parent as object, watched as boolean)
     netLoad("markAll", { profileId: m.global.profileId, itemIds: [parent.id], watched: watched }, "onMarked")
-end sub
-
-sub onMarked()
-    m.global.stateVersion = m.global.stateVersion + 1
 end sub

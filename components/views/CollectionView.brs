@@ -168,16 +168,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return uiArrow(key)
 end function
 
-sub onMarked()
-    m.global.stateVersion = m.global.stateVersion + 1
-end sub
-
 ' The place and the rows follow the profile's state, as after playback; a
 ' view the router dropped stops listening.
 sub onStateVersion()
-    if uiDetached()
-        m.global.unobserveFieldScoped("stateVersion")
-    else if m.controls.movies <> invalid
+    if uiDropped(m.global, "stateVersion") then return
+    if m.controls.movies <> invalid
         load()
     end if
 end sub

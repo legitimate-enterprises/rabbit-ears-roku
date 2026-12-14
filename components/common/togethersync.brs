@@ -17,11 +17,11 @@ sub syncStart(w as object)
     ' The hold id and status last reported, so each change is sent once.
     m.tgReported = ""
     m.syncWait = false
-    m.tgDue = timer(1, false, "onSyncDue")
-    m.sync = timer(1, true, "onSyncTick")
+    m.tgDue = uiTimer(1, false, "onSyncDue")
+    m.sync = uiTimer(1, true, "onSyncTick")
     m.sync.control = "start"
-    m.noticeTimer = timer(4, false, "onNoticeGone")
-    m.waitTimer = timer(1, false, "onWaitShow")
+    m.noticeTimer = uiTimer(4, false, "onNoticeGone")
+    m.waitTimer = uiTimer(1, false, "onWaitShow")
     syncHold()
     ' A report is a check-in, so one stands in for the first poll.
     if w.hold <> invalid then syncReport() else syncPoll()

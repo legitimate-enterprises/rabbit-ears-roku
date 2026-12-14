@@ -99,7 +99,7 @@ test("Play or Pause in a hold cancels it, and a jump is reported", () => {
 });
 
 test("the waiting card shows after a second of hold, between the video and the overlay", () => {
-  assert.match(player, /m\.waitTimer = timer\(1, false, "onWaitShow"\)/);
+  assert.match(player, /m\.waitTimer = uiTimer\(1, false, "onWaitShow"\)/);
   const hold = body(player, "syncHold");
   assert.ok(calls(hold, 'm.waitTimer.control = "start"'));
   for (const call of ['togetherWaitEnd(m.tg) = "finish"', "togetherWaitRows(m.waitHold, true)", "m.waitCard.finish = true", "m.top.removeChild(m.waitCard)"]) assert.ok(calls(hold, call), call);
@@ -110,7 +110,7 @@ test("the waiting card shows after a second of hold, between the video and the o
   // overlay, so the Leave menu is over the card.
   const init = body(player, "init");
   const beforeOverlay = init.slice(0, init.indexOf("m.overlay = m.top.CreateChild"));
-  assert.equal(beforeOverlay.match(/m\.top\.CreateChild\(|ui\w+\(m\.top,|timer\(/g)?.length, 2);
+  assert.equal(beforeOverlay.match(/m\.top\.CreateChild\(|ui\w+\(m\.top,|uiTimer\(/g)?.length, 2);
 });
 
 test("the waiting card draws the splash's marks", () => {

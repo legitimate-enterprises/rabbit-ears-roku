@@ -58,10 +58,7 @@ end sub
 
 ' The playing song's row and the chip follow the queue.
 sub onNow()
-    if uiDetached()
-        m.global.music.unobserveFieldScoped("now")
-        return
-    end if
+    if uiDropped(m.global.music, "now") then return
     if m.list = invalid then return
     at = m.list.itemFocused
     m.list.content = songRows(m.songs, true, m.songFavorites)

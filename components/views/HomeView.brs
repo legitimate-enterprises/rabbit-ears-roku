@@ -12,7 +12,7 @@ end sub
 
 ' A view the router dropped stops listening.
 sub onVersion(event as object)
-    if uiDetached() then m.global.unobserveFieldScoped(event.getField()) else load()
+    if not uiDropped(m.global, event.getField()) then load()
 end sub
 
 sub load()

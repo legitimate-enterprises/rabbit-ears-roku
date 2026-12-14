@@ -1,9 +1,7 @@
 sub init()
     m.top.id = "waitCard"
     m.card = m.top.CreateChild("Group")
-    m.fade = m.top.CreateChild("Timer")
-    m.fade.duration = 0.5
-    m.fade.observeFieldScoped("fire", "onTicked")
+    m.fade = uiTimer(0.5, false, "onTicked")
 end sub
 
 ' The rows centered in the screen, a spinner turning on each that loads.

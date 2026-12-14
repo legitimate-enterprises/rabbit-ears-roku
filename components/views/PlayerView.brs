@@ -74,31 +74,21 @@ sub init()
     m.quick = false
     m.scanKey = ""
     m.scanStage = 0
-    m.scan = timer(1, true, "onScan")
-    m.scan.duration = 0.25
-    m.quickGone = timer(1, false, "onQuickGone")
-    m.quickGone.duration = 0.6
-    m.hide = timer(5, false, "onHide")
-    m.report = timer(limitSeconds("report"), true, "onReport")
+    m.scan = uiTimer(0.25, true, "onScan")
+    m.quickGone = uiTimer(0.6, false, "onQuickGone")
+    m.hide = uiTimer(5, false, "onHide")
+    m.report = uiTimer(limitSeconds("report"), true, "onReport")
     m.watch = CreateObject("roSGNode", "DeviceWatchTask")
     m.watch.observeFieldScoped("changed", "onChanged")
     m.top.observeField("focusedChild", "uiRestore")
 end sub
-
-function timer(seconds as integer, again as boolean, handler as string) as object
-    t = m.top.CreateChild("Timer")
-    t.duration = seconds
-    t.repeat = again
-    t.observeFieldScoped("fire", handler)
-    return t
-end function
 
 sub start()
     p = m.top.params
     m.global.observeFieldScoped("server", "onServerMoved")
     if p.station <> invalid
         m.station = p.station
-        m.ends = timer(1, false, "onProgramEnd")
+        m.ends = uiTimer(1, false, "onProgramEnd")
         m.waiting = m.top.CreateChild("Group")
         tune()
         return
@@ -699,7 +689,7 @@ sub offerUpNext(n as dynamic)
     m.autoplay = profileAutoplay(profileActive(m.global.me, m.global.profileId))
     m.overlay.visible = false
     m.hide.control = "stop"
-    m.countdown = timer(1, true, "onCountdown")
+    m.countdown = uiTimer(1, true, "onCountdown")
     m.secondsLeft = 10
     if m.autoplay then m.countdown.control = "start"
     drawUpNext()

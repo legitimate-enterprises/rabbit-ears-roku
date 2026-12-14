@@ -89,10 +89,7 @@ sub albumRow()
 end sub
 
 sub onNow()
-    if uiDetached()
-        m.global.music.unobserveFieldScoped("now")
-        return
-    end if
+    if uiDropped(m.global.music, "now") then return
     if m.page = invalid then return
     if m.list <> invalid
         at = m.list.itemFocused

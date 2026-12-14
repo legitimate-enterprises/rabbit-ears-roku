@@ -11,7 +11,7 @@ end sub
 
 ' A popped view stops reloading.
 sub onStateVersion()
-    if uiDetached() then m.global.unobserveFieldScoped("stateVersion") else load()
+    if not uiDropped(m.global, "stateVersion") then load()
 end sub
 
 ' Leaves this TV's Watch together when the router drops or covers the view.
@@ -135,10 +135,6 @@ sub more(y as integer)
         row.Push(id)
     end for
     m.layout.Push(row)
-end sub
-
-sub onMarked()
-    m.global.stateVersion = m.global.stateVersion + 1
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

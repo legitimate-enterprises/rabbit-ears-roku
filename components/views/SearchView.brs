@@ -10,9 +10,7 @@ sub init()
     sectionsInit(680, 1240, "Search")
     netLoad("decor", { profileId: m.global.profileId }, "onStates")
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
-    m.wait = m.top.CreateChild("Timer")
-    m.wait.duration = 0.3
-    m.wait.observeFieldScoped("fire", "onWait")
+    m.wait = uiTimer(0.3, false, "onWait")
     m.controls.keyboard = m.keyboard
     m.controls.results = m.results
     m.layout = [["keyboard", "results"]]
@@ -22,7 +20,7 @@ end sub
 ' Results already shown follow the profile's state; a view the router
 ' dropped stops listening.
 sub onStateVersion()
-    if uiDetached() then m.global.unobserveFieldScoped("stateVersion") else netLoad("decor", { profileId: m.global.profileId }, "onStates")
+    if not uiDropped(m.global, "stateVersion") then netLoad("decor", { profileId: m.global.profileId }, "onStates")
 end sub
 
 ' Results showing are drawn again with the states read, the same tile in focus.

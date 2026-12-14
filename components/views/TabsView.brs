@@ -17,7 +17,7 @@ end sub
 
 ' A view the router dropped stops listening.
 sub onLibraryVersion()
-    if uiDetached() then m.global.unobserveFieldScoped("libraryVersion") else loadLibraries()
+    if not uiDropped(m.global, "libraryVersion") then loadLibraries()
 end sub
 
 sub loadLibraries()
@@ -58,16 +58,15 @@ end sub
 ' The bar follows the profile's name and color as the household changes;
 ' signing out empties me.
 sub onMe()
-    if uiDetached()
-        m.global.unobserveFieldScoped("me")
-    else if m.global.me.profiles <> invalid
+    if uiDropped(m.global, "me") then return
+    if m.global.me.profiles <> invalid
         readProfile()
         drawBar()
     end if
 end sub
 
 sub onServerName()
-    if uiDetached() then m.global.unobserveFieldScoped("serverName") else drawBar()
+    if not uiDropped(m.global, "serverName") then drawBar()
 end sub
 
 ' The bar's own focus: a ring around the tab or the profile while the bar
@@ -205,10 +204,7 @@ end sub
 
 ' Every tab loads again, as when Preferences saved Hide kids' content.
 sub onHideChanged()
-    if uiDetached()
-        m.global.unobserveFieldScoped("hideVersion")
-        return
-    end if
+    if uiDropped(m.global, "hideVersion") then return
     for each name in m.views
         m.page.removeChild(m.views[name])
     end for

@@ -32,12 +32,8 @@ sub init()
     m.global.observeFieldScoped("server", "onServerMoved")
     m.audio.observeFieldScoped("position", "onPosition")
     m.audio.observeFieldScoped("duration", "onPosition")
-    m.report = m.top.CreateChild("Timer")
-    m.report.duration = limitSeconds("report")
-    m.report.repeat = true
-    m.report.observeFieldScoped("fire", "onReport")
-    m.ends = m.top.CreateChild("Timer")
-    m.ends.observeFieldScoped("fire", "onStationEnd")
+    m.report = uiTimer(limitSeconds("report"), true, "onReport")
+    m.ends = uiTimer(1, false, "onStationEnd")
     m.top.now = {}
 end sub
 

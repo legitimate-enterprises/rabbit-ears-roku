@@ -16,7 +16,7 @@ test("a shuffled Up next goes through the same card and countdown as the server'
   assert.ok(ask.includes("playerUpNextCall(m.top.params, m.global.profileId, m.shuffle)"));
   assert.ok(ask.includes("offerUpNext(libraryQueueNext(m.queue))"));
   assert.ok(body(player, "onUpNext").includes("offerUpNext("));
-  assert.ok(body(player, "offerUpNext").includes("m.countdown = timer("));
+  assert.ok(body(player, "offerUpNext").includes("m.countdown = uiTimer("));
 });
 
 test("Next follows the queue the player was given", () => {

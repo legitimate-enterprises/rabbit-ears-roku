@@ -368,6 +368,24 @@ function uiDetached() as boolean
     return not n.isSubtype("Scene")
 end function
 
+' Whether this component is off the scene; if so, it stops observing
+' node's named field.
+function uiDropped(node as object, name as string) as boolean
+    if not uiDetached() then return false
+    node.unobserveFieldScoped(name)
+    return true
+end function
+
+' A Timer child of this component that calls handler on each fire; it waits
+' for its control to start.
+function uiTimer(seconds as float, again as boolean, handler as string) as object
+    t = m.top.CreateChild("Timer")
+    t.duration = seconds
+    t.repeat = again
+    t.observeFieldScoped("fire", handler)
+    return t
+end function
+
 sub uiClear(group as object)
     group.RemoveChildrenIndex(group.GetChildCount(), 0)
 end sub

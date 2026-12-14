@@ -6,10 +6,7 @@ sub init()
 end sub
 
 sub onNow()
-    if uiDetached()
-        m.global.music.unobserveFieldScoped("now")
-        return
-    end if
+    if uiDropped(m.global.music, "now") then return
     draw()
 end sub
 

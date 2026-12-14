@@ -20,10 +20,7 @@ sub togetherStart(item as object)
     m.tgTicks = 0
     m.tgBusy = false
     ' The view's own child, so it goes with the view; a popped view stops it.
-    m.tgTimer = m.top.CreateChild("Timer")
-    m.tgTimer.duration = 1
-    m.tgTimer.repeat = true
-    m.tgTimer.observeFieldScoped("fire", "togetherTick")
+    m.tgTimer = uiTimer(1, true, "togetherTick")
     m.tgTimer.control = "start"
     m.global.observeFieldScoped("live", "togetherHeard")
     togetherPoll()
