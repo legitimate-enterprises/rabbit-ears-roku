@@ -375,12 +375,12 @@ set_sprite
 open_details
 focus_until Right 4 "${FOCUSED}[@name='more']"
 key Select
-focus_until Down 8 "${FOCUSED}[ancestor::OptionMenu]/Label[@text='Watch together']"
+focus_until Down 8 "${FOCUSED}[ancestor::OptionMenu]/Label[@text='Watch Together']"
 key Select
 wait_for 20 "Watch Together · 1 here"
 opened="$(api theo GET "/watch-together?itemId=$sprite" | jq -r --arg m "$maya_profile" \
     '[.items[] | select(.status == "waiting" and any(.members[]; .accountId == $m and .platform == "roku"))] | max_by(.id) | .id // empty')"
-[ -n "$opened" ] || die "Theo finds no Watch together from this Roku"
+[ -n "$opened" ] || die "Theo finds no Watch Together from this Roku"
 api theo POST "/watch-together/$opened/join" >/dev/null
 focus_until Left 4 "${FOCUSED}[@name='play']"
 shot 07-watch-together -- "Watch Together · 2 here" You Theo "Play together"

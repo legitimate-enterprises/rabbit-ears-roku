@@ -169,7 +169,7 @@ end sub
 sub onMenuTogether(event as object)
     r = event.getData()
     if not r.ok
-        menuNotice("Watch together", r.message)
+        menuNotice("Watch Together", r.message)
         return
     end if
     ti = m.togetherTarget

@@ -148,7 +148,7 @@ function controlsMenu(t as object) as object
     if Type(t.together) = "roArray"
         first.Append(t.together)
     else if t.together = true
-        first.Push({ id: "together", label: "Watch together" })
+        first.Push({ id: "together", label: "Watch Together" })
     end if
     sections.Push(first)
     second = []
@@ -181,9 +181,9 @@ function controlsTop(t as object) as object
         all = ""
         if t.kind = "show" or t.kind = "season" or t.kind = "collection" or t.kind = "playlist" or t.kind = "channel" then all = "all "
         if t.unwatched > 0
-            rows.Push({ id: "watched", label: "Mark " + all + "watched" })
+            rows.Push({ id: "watched", label: "Mark " + all + "as watched" })
         else
-            rows.Push({ id: "unwatched", label: "Mark " + all + "unwatched" })
+            rows.Push({ id: "unwatched", label: "Mark " + all + "as unwatched" })
         end if
     end if
     if t.favorite = true then rows.Push({ id: "favorite", label: "Remove from Favorites" })

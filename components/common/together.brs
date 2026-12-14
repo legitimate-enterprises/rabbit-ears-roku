@@ -95,7 +95,7 @@ sub onTogether(event as object)
         togetherTake(invalid)
     else if ask = "act" or ask = "gone" or ask = "start"
         d = CreateObject("roSGNode", "StandardMessageDialog")
-        d.title = "Watch together"
+        d.title = "Watch Together"
         d.message = [r.message]
         d.buttons = ["OK"]
         d.observeFieldScoped("buttonSelected", "onTogetherClosed")

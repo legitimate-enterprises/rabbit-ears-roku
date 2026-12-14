@@ -112,5 +112,5 @@ sub testATitlePlayingOnAnotherDeviceIsAskedAbout()
 end sub
 
 sub testMoveHereComesFirstAndEveryProfileIsOfferedWatchTogether()
-    assertEqual(liveChoices(), ["Move here", "Watch together", "Cancel"])
+    assertEqual(liveChoices(), ["Move here", "Watch Together", "Cancel"])
 end sub

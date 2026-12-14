@@ -102,5 +102,5 @@ end function
 
 ' What "Playing on" offers, Move here first so that it has focus.
 function liveChoices() as object
-    return ["Move here", "Watch together", "Cancel"]
+    return ["Move here", "Watch Together", "Cancel"]
 end function

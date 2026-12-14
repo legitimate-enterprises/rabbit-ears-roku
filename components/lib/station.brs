@@ -48,7 +48,7 @@ function stationLines(kind as string, onAir as object, nowSeconds = -1 as intege
         if Left(back.ToISOString(), 10) = Left(now.ToISOString(), 10) then day = "today"
         lines.Push("Back " + day + " at " + stationClock(upcoming.startsAt))
     else if onAir.status = "between_programs"
-        lines.Push("Up next at " + stationClock(upcoming.startsAt) + ": " + playlistEntryTitle(upcoming))
+        lines.Push("Next up at " + stationClock(upcoming.startsAt) + ": " + playlistEntryTitle(upcoming))
     else if kind = "music"
         lines.Push("Next: " + playlistEntryTitle(upcoming))
     else

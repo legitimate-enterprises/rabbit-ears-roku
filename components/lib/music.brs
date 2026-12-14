@@ -121,7 +121,7 @@ function musicHints(current as string, details as boolean, hasDetails as boolean
     lines = []
     if current = "seek" then lines.Push("Press left or right to change track")
     if Left(current, 1) = "u"
-        lines.Push("* removes the song from Up next.")
+        lines.Push("* removes the song from Next up.")
     else if hasDetails and details
         lines.Push("* shows the album art.")
     else if hasDetails

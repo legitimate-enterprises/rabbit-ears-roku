@@ -136,7 +136,7 @@ sub onHandoff(event as object)
     m.top.getScene().dialog.close = true
     if choice = "Move here"
         netCall("movePlaybackSession", { sessionId: m.there.id }, {}, invalid, "onMovedHere")
-    else if choice = "Watch together"
+    else if choice = "Watch Together"
         netCall("openWatchTogether", {}, {}, { itemId: m.top.params.item.id, fromSessionId: m.there.id }, "onOpenedThere")
     else
         leave("back")
@@ -745,7 +745,7 @@ sub drawUpNext()
     uiClear(m.card)
     m.card.translation = [1180, 760]
     uiShape(m.card, 16, 0, 0, 660, 240, uiColor("raised"))
-    title = uiLabel(m.card, "Up next: " + m.upNext.title, 30, true, "text", 32, 28, 596)
+    title = uiLabel(m.card, "Next up: " + m.upNext.title, 30, true, "text", 32, 28, 596)
     title.wrap = false
     left = ""
     if m.autoplay and m.secondsLeft <> invalid then left = "Plays in " + m.secondsLeft.ToStr() + "s"

@@ -245,7 +245,7 @@ end function
 ' at this TV's stage: open one, join the opener's, or leave the one it is in.
 function togetherMenuRows(w as dynamic, me as string) as object
     stage = togetherStage(w, me)
-    if stage = "none" then return [{ id: "together", label: "Watch together" }]
+    if stage = "none" then return [{ id: "together", label: "Watch Together" }]
     if stage = "join" then return [{ id: "join", label: "Join " + togetherName(w.members[0], me) }]
     return [{ id: "leave", label: "Leave" }]
 end function

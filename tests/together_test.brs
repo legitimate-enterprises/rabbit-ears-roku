@@ -555,8 +555,8 @@ sub testTheWaitingCardTicksOnAStartAndGoesAtOnceOnACancel()
 end sub
 
 sub testMoresWatchTogetherRowFollowsThisTVsStage()
-    assertEqual(togetherMenuRows(invalid, uid(1)), [{ id: "together", label: "Watch together" }])
-    assertEqual(togetherMenuRows(together("ended", [joan()]), uid(1)), [{ id: "together", label: "Watch together" }], "one that ended")
+    assertEqual(togetherMenuRows(invalid, uid(1)), [{ id: "together", label: "Watch Together" }])
+    assertEqual(togetherMenuRows(together("ended", [joan()]), uid(1)), [{ id: "together", label: "Watch Together" }], "one that ended")
     assertEqual(togetherMenuRows(together("waiting", [helga()]), uid(1)), [{ id: "join", label: "Join Helga" }])
     assertEqual(togetherMenuRows(together("waiting", [joan()]), uid(1)), [{ id: "leave", label: "Leave" }], "in the lobby")
     assertEqual(togetherMenuRows(together("joined", [helga(), joan()], true), uid(1)), [{ id: "leave", label: "Leave" }], "watching")

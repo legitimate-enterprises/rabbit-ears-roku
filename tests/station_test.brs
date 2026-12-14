@@ -17,7 +17,7 @@ end sub
 
 sub testBetweenProgramsSaysWhatIsNext()
     onAir = { status: "between_programs", next: stationMovie("Moon Pie", "2026-11-13T21:00:00Z", "2026-11-13T22:30:00Z") }
-    assertEqual(stationLines("tv", onAir), ["Up next at 4:00 PM: Moon Pie"])
+    assertEqual(stationLines("tv", onAir), ["Next up at 4:00 PM: Moon Pie"])
     assertEqual(stationLines("tv", { status: "between_programs" }), ["Off the air"], "nothing scheduled")
 end sub
 
@@ -78,7 +78,7 @@ sub testBetweenProgramsAsksAgainAtResumesAt()
     now = stationSeconds("2026-11-13T20:52:00Z")
     onAir = { status: "between_programs", next: stationMovie("Salt and Ember", "2026-11-13T21:00:00Z", "2026-11-13T22:40:00Z") }
     p = stationNext("movies", { onAir: onAir, resumesAt: "2026-11-13T21:00:00Z" }, now)
-    assertEqual(p, { mode: "between_programs", askIn: 8 * 60, lines: ["Up next at 4:00 PM: Salt and Ember"] })
+    assertEqual(p, { mode: "between_programs", askIn: 8 * 60, lines: ["Next up at 4:00 PM: Salt and Ember"] })
 end sub
 
 sub testOffScheduleAsksAgainAtResumesAt()

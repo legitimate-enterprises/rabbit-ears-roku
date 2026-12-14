@@ -138,29 +138,29 @@ end sub
 sub testAnItemsMoreMenuHasStartOverDismissTogetherThenGoToAddThenFor()
     t = { kind: "episode", startOver: true, dismiss: true, together: true, show: {}, season: {}, addable: true, forKind: "title", mark: "everyone" }
     rows = controlsMenu(t)
-    assertEqual(labels(rows), ["Start over", "Dismiss", "Watch together", "Go to show", "Go to season", "Add to playlist", "Add to station", "For", "Adults", "Everyone", "Kids", "By rating"])
-    assertEqual(ruled(rows), ["Watch together", "Add to station"], "a divider between sections")
+    assertEqual(labels(rows), ["Start over", "Dismiss", "Watch Together", "Go to show", "Go to season", "Add to playlist", "Add to station", "For", "Adults", "Everyone", "Kids", "By rating"])
+    assertEqual(ruled(rows), ["Watch Together", "Add to station"], "a divider between sections")
 end sub
 
 sub testSectionsWithNothingLeaveNoDivider()
     rows = controlsMenu({ kind: "movie", together: true, addable: true })
-    assertEqual(labels(rows), ["Watch together", "Add to playlist", "Add to station"])
-    assertEqual(ruled(rows), ["Watch together"])
+    assertEqual(labels(rows), ["Watch Together", "Add to playlist", "Add to station"])
+    assertEqual(ruled(rows), ["Watch Together"])
     assertEqual(labels(controlsMenu({ kind: "song", addable: true, artist: {}, album: {} })), ["Go to artist", "Go to album", "Add to playlist", "Add to station"])
     assertEqual(controlsMenu({ kind: "movie" }), [])
 end sub
 
 sub testAVideoGoesToItsChannelAndAChannelHasThreeAudiences()
     rows = controlsMenu({ kind: "video", startOver: false, dismiss: true, together: true, channel: {}, addable: true, forKind: "channel", mark: invalid })
-    assertEqual(labels(rows), ["Dismiss", "Watch together", "Go to channel", "Add to playlist", "Add to station", "For", "Adults", "Everyone", "Kids"])
+    assertEqual(labels(rows), ["Dismiss", "Watch Together", "Go to channel", "Add to playlist", "Add to station", "For", "Adults", "Everyone", "Kids"])
 end sub
 
 sub testAPlaylistOrCollectionWithProgressLeadsWithItsProgressSection()
     rows = controlsMenu({ kind: "collection", progress: true, together: true, addable: true })
-    assertEqual(labels(rows), ["Start over", "Skip to next", "Clear progress", "Watch together", "Add to playlist", "Add to station"])
+    assertEqual(labels(rows), ["Start over", "Skip to next", "Clear progress", "Watch Together", "Add to playlist", "Add to station"])
     assertEqual(rows[0].id, "progress-start", "which is not an item's Start over")
-    assertEqual(ruled(rows), ["Clear progress", "Watch together"])
-    assertEqual(labels(controlsMenu({ kind: "collection", progress: false, together: true })), ["Watch together"], "none without progress")
+    assertEqual(ruled(rows), ["Clear progress", "Watch Together"])
+    assertEqual(labels(controlsMenu({ kind: "collection", progress: false, together: true })), ["Watch Together"], "none without progress")
 end sub
 
 sub testAStageOfWatchTogetherPassesItsOwnRows()
@@ -171,16 +171,16 @@ end sub
 sub testATileMenuLeadsWithPlayMarkAndFavoriteThenMoreItems()
     t = { kind: "movie", top: true, resuming: true, unwatched: 1, favorite: false, startOver: true, dismiss: true, together: true, addable: true, forKind: "title", mark: invalid }
     rows = controlsMenu(t)
-    assertEqual(labels(rows), ["Resume", "Mark watched", "Add to Favorites", "Start over", "Dismiss", "Watch together", "Add to playlist", "Add to station", "For", "Adults", "Everyone", "Kids", "By rating"])
-    assertEqual(ruled(rows), ["Add to Favorites", "Watch together", "Add to station"])
+    assertEqual(labels(rows), ["Resume", "Mark as watched", "Add to Favorites", "Start over", "Dismiss", "Watch Together", "Add to playlist", "Add to station", "For", "Adults", "Everyone", "Kids", "By rating"])
+    assertEqual(ruled(rows), ["Add to Favorites", "Watch Together", "Add to station"])
     rows = controlsMenu({ kind: "movie", top: true, resuming: false, unwatched: 0, favorite: true })
-    assertEqual(labels(rows), ["Play", "Mark unwatched", "Remove from Favorites"])
-    assertEqual(labels(controlsMenu({ kind: "movie", top: true, unwatched: 1, favorite: invalid })), ["Play", "Mark watched"], "the star unknown")
+    assertEqual(labels(rows), ["Play", "Mark as unwatched", "Remove from Favorites"])
+    assertEqual(labels(controlsMenu({ kind: "movie", top: true, unwatched: 1, favorite: invalid })), ["Play", "Mark as watched"], "the star unknown")
 end sub
 
 sub testAContainerTileMarksAllAndAMusicOneHasNoWatched()
     rows = controlsMenu({ kind: "show", top: true, resuming: true, unwatched: 6, favorite: false })
-    assertEqual(labels(rows), ["Resume", "Mark all watched", "Add to Favorites"])
+    assertEqual(labels(rows), ["Resume", "Mark all as watched", "Add to Favorites"])
     rows = controlsMenu({ kind: "album", top: true, shuffle: true, favorite: false, artist: {}, addable: true })
     assertEqual(labels(rows), ["Play", "", "Add to Favorites", "Go to artist", "Add to playlist", "Add to station"])
     assertEqual([rows[1].id, rows[1].icon], ["shuffle", "shuffle.png"], "Shuffle is an icon, never a label")
@@ -192,7 +192,7 @@ sub testAContainerTileThatHasNothingToPlayLeadsWithMarkAndFavorite()
     rows = controlsMenu({ kind: "artist", top: true, noPlay: true, favorite: true, details: true, addable: true })
     assertEqual(labels(rows), ["Remove from Favorites", "Go to details", "Add to playlist", "Add to station"])
     rows = controlsMenu({ kind: "channel", top: true, noPlay: true, unwatched: 3, favorite: false, details: true, together: true, addable: true, forKind: "channel", mark: invalid })
-    assertEqual(labels(rows), ["Mark all watched", "Add to Favorites", "Watch together", "Go to details", "Add to playlist", "Add to station", "For", "Adults", "Everyone", "Kids"])
+    assertEqual(labels(rows), ["Mark all as watched", "Add to Favorites", "Watch Together", "Go to details", "Add to playlist", "Add to station", "For", "Adults", "Everyone", "Kids"])
 end sub
 
 sub testASongMenuHasPlayFavoriteGoToAndAdd()
@@ -204,7 +204,7 @@ end sub
 
 sub testATileThatPlaysOpensItsDetailsFirstInGoTo()
     rows = controlsMenu({ kind: "episode", top: true, unwatched: 1, favorite: false, details: true, show: {} })
-    assertEqual(labels(rows), ["Play", "Mark watched", "Add to Favorites", "Go to details", "Go to show"])
+    assertEqual(labels(rows), ["Play", "Mark as watched", "Add to Favorites", "Go to details", "Go to show"])
 end sub
 
 sub testAPlaylistPlaysFromItsProgressRowWithTheRestQueued()
