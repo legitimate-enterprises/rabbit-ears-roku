@@ -54,6 +54,14 @@ function formatResolution(width as integer, height as integer) as string
     return height.ToStr() + "p"
 end function
 
+' What a library kind is called: TV, Movies, Music or YouTube; "" for a
+' kind this build does not know.
+function formatLibraryKind(kind as string) as string
+    name = { tv: "TV", movies: "Movies", music: "Music", youtube: "YouTube" }[kind]
+    if name = invalid then return ""
+    return name
+end function
+
 function itemTitle(item as object) as string
     if item.metadata <> invalid and item.metadata.title <> invalid and item.metadata.title <> "" then return item.metadata.title
     return item.parsedTitle

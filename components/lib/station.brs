@@ -122,10 +122,12 @@ function stationIgnores(key as string) as boolean
     return key = "play" or key = "rewind" or key = "fastforward" or key = "replay"
 end function
 
-' Home's On now tile names a station with its kind: Movies: Marvel.
+' Home's On now tile names a station with its kind, Movies: Marvel, or by
+' name alone for a kind this build does not know.
 function stationOnNowName(s as object) as string
-    kinds = { movies: "Movies", tv: "TV", music: "Music" }
-    return kinds[s.kind] + ": " + s.name
+    kind = formatLibraryKind(s.kind)
+    if kind = "" then return s.name
+    return kind + ": " + s.name
 end function
 
 ' How far through the program on, 0 to 1, as the server answered; invalid

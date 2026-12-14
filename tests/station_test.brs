@@ -142,3 +142,8 @@ sub testHomesOnNowBarIsTheLivePositionOverTheProgramsLength()
     now.durationMs = 0
     assertEqual(stationOnNowProgress({ status: "on_air", positionMs: 0, now: now }), invalid, "no length")
 end sub
+
+sub testOnNowNamesAYouTubeStationAndAnUnknownKindByNameAlone()
+    assertEqual(stationOnNowName({ kind: "youtube", name: "Woodworking" }), "YouTube: Woodworking")
+    assertEqual(stationOnNowName({ kind: "podcasts", name: "Talk" }), "Talk", "a kind a later server adds")
+end sub
