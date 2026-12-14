@@ -92,6 +92,19 @@ function uiRing(parent as object, x as integer, y as integer, w as integer, h as
     return ring
 end function
 
+' The screen every view lays out on, and the margin inside its edges.
+function uiScreenWidth() as integer
+    return 1920
+end function
+
+function uiScreenHeight() as integer
+    return 1080
+end function
+
+function uiMargin() as integer
+    return 96
+end function
+
 ' How far a ring reaches past the shape it marks.
 function uiRingReach() as integer
     return 10
@@ -405,7 +418,7 @@ end function
 
 ' A page that failed to load: the server's reason, where its content goes.
 function uiLoadFailed(parent as object, r as object) as object
-    return uiLabel(parent, uiLoadFailedText(r), 30, false, "dim", 96, 96)
+    return uiLabel(parent, uiLoadFailedText(r), 30, false, "dim", uiMargin(), uiMargin())
 end function
 
 function uiLoadFailedText(r as object) as string

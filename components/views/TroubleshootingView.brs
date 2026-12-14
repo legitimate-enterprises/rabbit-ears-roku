@@ -1,9 +1,9 @@
 ' One column of rows: the details, then Send to server log, Clear cached
 ' data and Reset, each danger asking first. Back leaves.
 sub init()
-    uiLabel(m.top, "Troubleshooting", 48, true, "text", 96, 62)
+    uiLabel(m.top, "Troubleshooting", 48, true, "text", uiMargin(), 62)
     m.menu = m.top.CreateChild("OptionMenu")
-    m.menu.translation = [96, 200]
+    m.menu.translation = [uiMargin(), 200]
     m.menu.menuWidth = 1728
     m.menu.maxHeight = 800
     m.menu.observeFieldScoped("chosen", "onChosen")

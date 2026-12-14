@@ -26,7 +26,7 @@ sub onArtist(event as object)
     m.songFavorites = r.data.songFavorites
     m.albums = r.data.albums
     m.page = m.top.CreateChild("Group")
-    uiRound(m.page, a.id, 96, 96, 360, "artist", uiArtUrl(a, "poster"))
+    uiRound(m.page, a.id, uiMargin(), uiMargin(), 360, "artist", uiArtUrl(a, "poster"))
     uiLabel(m.page, a.name, 76, true, "text", 512, 90)
     parts = []
     for each f in musicArtistFacts(a)
@@ -61,7 +61,7 @@ end sub
 ' The albums, newest first, in one row along the bottom; the page rises
 ' to show it while it has focus.
 sub albumRow()
-    uiLabel(m.page, "Albums", 30, true, "text", 96, 890)
+    uiLabel(m.page, "Albums", 30, true, "text", uiMargin(), 890)
     content = CreateObject("roSGNode", "ContentNode")
     row = content.CreateChild("ContentNode")
     for each album in m.albums
@@ -78,7 +78,7 @@ sub albumRow()
     rows.numRows = 1
     rows.itemSize = [1824, 290]
     rows.rowItemSize = uiRowSizes([[200, 280]])
-    uiRowsAt(rows, 96, 946)
+    uiRowsAt(rows, uiMargin(), 946)
     rows.showRowLabel = [false]
     rows.rowFocusAnimationStyle = "floatingFocus"
     rows.drawFocusFeedback = false

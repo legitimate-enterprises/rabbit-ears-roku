@@ -10,7 +10,7 @@ end function
 
 ' The sign-in screens' logo, top left, with brandLabel beside it.
 sub brandLogo(parent as object)
-    uiImage(parent, "brand.png", 96, 72, 40, 40)
+    uiImage(parent, "brand.png", uiMargin(), 72, 40, 40)
 end sub
 
 ' Cut short with an ellipsis past maxWidth. shown is as for brandName.

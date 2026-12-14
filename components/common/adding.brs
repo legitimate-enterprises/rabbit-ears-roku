@@ -33,7 +33,7 @@ sub onAddLists(event as object)
     m.addMenu.heading = "Add to " + m.addWhat
     m.addMenu.maxHeight = 880
     m.addMenu.options = options
-    m.addMenu.translation = [(1920 - 660) \ 2, 100 - m.top.translation[1]]
+    m.addMenu.translation = [(uiScreenWidth() - 660) \ 2, 100 - m.top.translation[1]]
     m.addMenu.observeFieldScoped("chosen", "onAddChosen")
     m.addMenu.observeFieldScoped("cancelled", "addClose")
     m.addMenu.setFocus(true)

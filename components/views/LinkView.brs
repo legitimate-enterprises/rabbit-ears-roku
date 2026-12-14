@@ -78,11 +78,11 @@ sub draw(status as string)
         uiServerImage(qr, m.global.server + apiRequest("getDeviceLinkQr", { linkId: m.link.id }, { token: m.link.pollToken }).path)
         if status = "" then status = "Waiting for approval. This code expires in " + formatClock(secondsLeft()) + "."
     end if
-    m.status = uiLabel(m.top, status, 26, false, "dim", 96, 962)
+    m.status = uiLabel(m.top, status, 26, false, "dim", uiMargin(), 962)
     m.controls.again = uiButton(m.top, "again", "Get a new code", "s", 0, 0, true)
     m.controls.password = uiButton(m.top, "password", "Sign in with a password instead", "s", 0, 0, true)
     w = m.controls.again.boundingRect().width + 24 + m.controls.password.boundingRect().width
-    uiRow([m.controls.again, m.controls.password], 1920 - 96 - w, 952, 24)
+    uiRow([m.controls.again, m.controls.password], uiScreenWidth() - uiMargin() - w, 952, 24)
     m.layout = [["again", "password"]]
     m.current = invalid
     uiFocus("again")

@@ -10,7 +10,7 @@ sub init()
     m.total = invalid
     m.all = invalid
     m.note = ""
-    m.x = 96
+    m.x = uiMargin()
     m.on = {}
     m.pick = invalid
     m.kept = {}
@@ -180,7 +180,7 @@ sub makeGrid(shape as string)
     m.shape = shape
     columns = 7
     if shape = "wide" then columns = 4
-    m.width = (1920 - 2 * m.x - (columns - 1) * 28) \ columns
+    m.width = (uiScreenWidth() - 2 * m.x - (columns - 1) * 28) \ columns
     m.artHeight = m.width
     if shape = "wide" then m.artHeight = Int(m.width * 9 / 16)
     ' Station tiles have a second caption line.

@@ -313,15 +313,15 @@ sub bannerDraw()
         if focused then m.stack.Peek().setFocus(true)
         return
     end if
-    uiRect(m.banner, 0, 0, 1920, 120, uiColor("ground"))
-    uiRect(m.banner, 0, 0, 1920, 120, uiColor("accentTint"))
+    uiRect(m.banner, 0, 0, uiScreenWidth(), 120, uiColor("ground"))
+    uiRect(m.banner, 0, 0, uiScreenWidth(), 120, uiColor("accentTint"))
     m.join = uiButton(m.banner, "join", "Join", "p", 0, 28, true)
     m.dismiss = uiButton(m.banner, "dismiss", "Dismiss", "s", 0, 28, true)
     right = 1824 - Int(m.dismiss.boundingRect().width)
     m.dismiss.translation = [right, 28]
     right = right - 24 - Int(m.join.boundingRect().width)
     m.join.translation = [right, 28]
-    x = 96
+    x = uiMargin()
     for each p in togetherPeople(w)
         uiAvatar(m.banner, togetherFace(p, m.global.me.profiles), x, 28, 64)
         x = x + 76
@@ -415,7 +415,7 @@ sub say(text as string)
     l.vertAlign = "center"
     w = Int(l.boundingRect().width) + 80
     shape.width = w
-    m.said.translation = [(1920 - w) \ 2, 900]
+    m.said.translation = [(uiScreenWidth() - w) \ 2, 900]
     m.sayTimer.control = "start"
 end sub
 

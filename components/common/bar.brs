@@ -62,7 +62,7 @@ sub drawBar()
     count = uiLabel(m.bar, m.note, 26, false, "dim", x, 0)
     count.height = 56
     count.vertAlign = "center"
-    right = 1920 - 96
+    right = uiScreenWidth() - uiMargin()
     sorts = barSorts()
     if sorts.Count() > 0
         name = ""

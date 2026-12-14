@@ -8,7 +8,7 @@ sub init()
     m.shown = -1
     m.redraw = false
     m.top.id = "launchSplash"
-    uiRect(m.top, 0, 0, 1920, 1080, uiColor("ground"))
+    uiRect(m.top, 0, 0, uiScreenWidth(), uiScreenHeight(), uiColor("ground"))
     ' Never faded, so Roku's own splash hands over without a jump.
     logo = launchLogo()
     uiImage(m.top, "logo.png", logo.x, logo.y, logo.w, logo.h)
@@ -16,7 +16,7 @@ sub init()
     m.details.id = "launchDetails"
     m.details.opacity = 0
     name = uiLabel(m.details, "Rabbit Ears", 48, true, "text", 0, 676)
-    name.width = 1920
+    name.width = uiScreenWidth()
     name.horizAlign = "center"
     m.server = m.details.CreateChild("Group")
     ' As wide as the longest label, so a row coming or going moves none sideways.
@@ -29,7 +29,7 @@ sub init()
     m.top.removeChild(probe)
     w = 46 + Int(w)
     clip = m.details.CreateChild("Group")
-    clip.translation = [(1920 - w) \ 2, 808]
+    clip.translation = [(uiScreenWidth() - w) \ 2, 808]
     clip.clippingRect = [0, 0, w, 3 * m.slot]
     m.list = clip.CreateChild("Group")
     m.list.id = "launchList"
@@ -169,7 +169,7 @@ sub drawServer()
     uiImage(m.server, uiPick(plain, "lock-open.png", "lock.png"), 0, 4, 28, 28, uiColor(uiPick(plain, "bad", "ok")))
     l = uiLabel(m.server, name, 28, false, "sub", 40, 0)
     if l.boundingRect().width > 1100 then l.width = 1100
-    m.server.translation = [(1920 - 40 - Int(l.boundingRect().width)) \ 2, 748]
+    m.server.translation = [(uiScreenWidth() - 40 - Int(l.boundingRect().width)) \ 2, 748]
 end sub
 
 sub lift()

@@ -24,14 +24,14 @@ sub onAlbum(event as object)
     m.songFavorites = r.data.songFavorites
     facts = musicAlbumFacts(a)
     m.album = a
-    uiArt(m.top, a, "poster", 96, 96, 360, 360, "", "album")
-    title = uiLabel(m.top, a.title, 60, true, "text", 96, 476, 560)
+    uiArt(m.top, a, "poster", uiMargin(), uiMargin(), 360, 360, "", "album")
+    title = uiLabel(m.top, a.title, 60, true, "text", uiMargin(), 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
-    fx = 96
+    fx = uiMargin()
     if a.artistName <> ""
-        artist = uiLabel(m.top, a.artistName, 28, true, "accent", 96, y)
-        fx = 96 + Int(artist.boundingRect().width) + 18
+        artist = uiLabel(m.top, a.artistName, 28, true, "accent", uiMargin(), y)
+        fx = uiMargin() + Int(artist.boundingRect().width) + 18
     end if
     parts = []
     for each f in facts
@@ -43,9 +43,9 @@ sub onAlbum(event as object)
     m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle")
     m.favorite = r.data.favorite
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
-    uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.top, true), m.controls.more], 96, y + 56, 20)
+    uiRow([m.controls.play, m.controls.shuffle, favoriteControl(m.top, true), m.controls.more], uiMargin(), y + 56, 20)
     if a.overview <> invalid
-        l = uiLabel(m.top, a.overview, 26, false, "sub", 96, y + 160, 560)
+        l = uiLabel(m.top, a.overview, 26, false, "sub", uiMargin(), y + 160, 560)
         l.maxLines = 5
     end if
     m.list = songList(704, 196, 1128, 11)

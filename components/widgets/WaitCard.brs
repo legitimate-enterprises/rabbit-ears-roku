@@ -14,7 +14,7 @@ sub draw()
     end if
     rows = m.top.rows
     h = 170 + rows.Count() * 56 + 48
-    m.card.translation = [(1920 - 820) \ 2, (1080 - h) \ 2]
+    m.card.translation = [(uiScreenWidth() - 820) \ 2, (uiScreenHeight() - h) \ 2]
     uiShape(m.card, 28, 0, 0, 820, h, uiColor("raised"))
     uiLabel(m.card, "Waiting for everyone", 40, true, "text", 48, 44)
     uiLabel(m.card, "Playback starts when everyone is ready.", 28, false, "sub", 48, 100)

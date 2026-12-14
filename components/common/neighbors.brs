@@ -8,7 +8,7 @@ function neighborCards(related as dynamic, states as object, y as integer) as in
     m.neighbors = {}
     ids = []
     for each n in libraryNeighbors(related, formatToday())
-        x = 96 + ids.Count() * 878
+        x = uiMargin() + ids.Count() * 878
         uiLabel(m.top, n.heading, 30, true, "text", x, y)
         p = uiPanel(m.top, n.id, 16, x, y + 56, 850, 163, "card")
         video = n.item.kind = invalid

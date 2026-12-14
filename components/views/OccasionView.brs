@@ -33,7 +33,7 @@ sub onTitles(event as object)
     m.titles = r.data
     m.states = r.states
     m.progress = r.progress
-    title = uiLabel(m.top, o.name, 60, true, "text", 96, 96, 560)
+    title = uiLabel(m.top, o.name, 60, true, "text", uiMargin(), uiMargin(), 560)
     title.maxLines = 2
     if m.titles.Count() = 0
         uiLabel(m.top, "Nothing in this occasion yet.", 28, false, "dim", 704, 196)

@@ -50,7 +50,7 @@ sub redraw()
     v = m.d.video
     togetherStart(m.top.params.video)
     started = v.positionMs > 0
-    still = uiArt(m.top, v, "poster", 96, 96, 640, 360, "", "video")
+    still = uiArt(m.top, v, "poster", uiMargin(), uiMargin(), 640, 360, "", "video")
     uiProgress(still, 0, 354, 640, libraryResumeFraction({ item: v, state: v, video: true }))
     x = 792
     y = headerDraw({ eyebrow: [], title: v.title, rating: "" }, x, 90, 68, 1032) + 12
@@ -115,15 +115,15 @@ end sub
 
 sub more(y as integer)
     if m.d.more.Count() = 0 then return
-    uiLabel(m.top, "More from " + m.d.video.channelTitle, 30, true, "text", 96, y)
-    w = (1920 - 192 - 3 * 28) \ 4
+    uiLabel(m.top, "More from " + m.d.video.channelTitle, 30, true, "text", uiMargin(), y)
+    w = (uiScreenWidth() - 2 * uiMargin() - 3 * 28) \ 4
     h = Int(w * 9 / 16)
     today = formatToday()
     row = []
     for i = 0 to m.d.more.Count() - 1
         v = m.d.more[i]
         id = "m" + i.ToStr()
-        px = 96 + i * (w + 28)
+        px = uiMargin() + i * (w + 28)
         p = uiPanel(m.top, id, 16, px, y + 56, w, h, "card")
         uiArt(p, v, "poster", 0, 0, w, h, "", "video")
         uiProgress(p, 0, h - 6, w, libraryResumeFraction({ item: v, state: v, video: true }))

@@ -106,7 +106,7 @@ sub onHome(event as object)
     if r.ok then m.model = libraryHome(r.data)
     notice = libraryHomeNotice(r, m.model)
     if notice <> ""
-        uiLabel(m.top, notice, 30, false, "dim", 96, 200)
+        uiLabel(m.top, notice, 30, false, "dim", uiMargin(), 200)
         if r.ok then m.current = invalid
         if focused then m.top.setFocus(true)
         return
@@ -128,25 +128,25 @@ sub onHome(event as object)
             artItem = hero.show
             title = itemTitle(hero.show)
         end if
-        uiArtPoster(m.top, 1920, 600, uiArtUrl(artItem, artKind))
-        uiImage(m.top, "fade.png", 0, 0, 1920, 600)
+        uiArtPoster(m.top, uiScreenWidth(), 600, uiArtUrl(artItem, artKind))
+        uiImage(m.top, "fade.png", 0, 0, uiScreenWidth(), 600)
         ' The fade turned over darkens the art's top, so the tab bar reads on it.
-        scrim = uiImage(m.top, "fade.png", 0, 0, 1920, 260)
+        scrim = uiImage(m.top, "fade.png", 0, 0, uiScreenWidth(), 260)
         scrim.scaleRotateCenter = [960, 130]
         scrim.rotation = 3.14159265
-        uiLabel(m.top, "Continue watching", 24, true, "accent", 96, 190)
-        uiLabel(m.top, title, 76, true, "text", 96, 220, 1500)
-        uiLabel(m.top, libraryProgressLine(hero), 30, false, "sub", 96, 318)
+        uiLabel(m.top, "Continue watching", 24, true, "accent", uiMargin(), 190)
+        uiLabel(m.top, title, 76, true, "text", uiMargin(), 220, 1500)
+        uiLabel(m.top, libraryProgressLine(hero), 30, false, "sub", uiMargin(), 318)
         shift = 0
         inside = controlsEntryLine(hero)
         if inside <> ""
-            uiLabel(m.top, inside, 28, false, "dim", 96, 362).width = 1500
+            uiLabel(m.top, inside, 28, false, "dim", uiMargin(), 362).width = 1500
             shift = 30
         end if
-        uiProgress(m.top, 96, 372 + shift, 520, libraryResumeFraction(hero))
+        uiProgress(m.top, uiMargin(), 372 + shift, 520, libraryResumeFraction(hero))
         m.controls.resume = uiButton(m.top, "resume", "Resume", "p", 0, 0, false, "play")
         m.controls.details = uiButton(m.top, "details", "Details", "s", 0, 0)
-        uiRow([m.controls.resume, m.controls.details], 96, 400 + shift, 24)
+        uiRow([m.controls.resume, m.controls.details], uiMargin(), 400 + shift, 24)
         m.layout = [["resume", "details"]]
         top = 540 + shift
     end if
@@ -193,7 +193,7 @@ sub onHome(event as object)
     m.rows.itemSize = [1824, 410]
     m.rows.rowItemSize = uiRowSizes(sizes)
     m.rows.rowHeights = heights
-    uiRowsAt(m.rows, 96, top, 18)
+    uiRowsAt(m.rows, uiMargin(), top, 18)
     m.rows.showRowLabel = [true]
     m.rows.rowLabelFont = uiFont(30, true)
     m.rows.rowLabelColor = uiColor("text")

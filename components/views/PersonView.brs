@@ -10,7 +10,7 @@ end sub
 
 sub load()
     p = m.top.params.person
-    uiRound(m.top, p.id, 96, 96, 160, "person", uiPersonArtUrl(p), formatPersonColor(p.id))
+    uiRound(m.top, p.id, uiMargin(), uiMargin(), 160, "person", uiPersonArtUrl(p), formatPersonColor(p.id))
     name = uiLabel(m.top, p.name, 64, true, "text", 296, 110, 1528)
     name.maxLines = 2
     m.below = 110 + Int(name.boundingRect().height) + 20
@@ -32,12 +32,12 @@ sub onItems(event as object)
         return
     end if
     ' The library grid's seven posters across.
-    m.width = (1920 - 192 - 6 * 28) \ 7
+    m.width = (uiScreenWidth() - 2 * uiMargin() - 6 * 28) \ 7
     grid = m.top.CreateChild("MarkupGrid")
     grid.itemComponentName = "TileItem"
     grid.numColumns = 7
     grid.numRows = 2
-    uiGridLayout(grid, 96, m.below + 120, m.width, Int(m.width * 1.5) + 80, 28, 36)
+    uiGridLayout(grid, uiMargin(), m.below + 120, m.width, Int(m.width * 1.5) + 80, 28, 36)
     ' Focus stays on the top row, whole on screen, with the next row peeking
     ' below; the last row too comes up to the top.
     grid.vertFocusAnimationStyle = "fixedFocus"

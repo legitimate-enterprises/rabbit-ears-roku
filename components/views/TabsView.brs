@@ -73,7 +73,7 @@ end sub
 ' has it.
 sub drawBar()
     uiClear(m.bar)
-    uiImage(m.bar, "brand.png", 96, 64, 40, 40)
+    uiImage(m.bar, "brand.png", uiMargin(), 64, 40, 40)
     brand = brandLabel(m.bar, m.global.server, 150, 66, 480)
     x = 150 + brand.boundingRect().width + 64
     m.tabNodes = []
@@ -87,10 +87,10 @@ sub drawBar()
     profile = m.profile
     name = uiLabel(m.bar, profile.name, 26, true, "sub", 0, 74)
     nameW = name.boundingRect().width
-    name.translation = [1920 - 96 - nameW, 74]
-    ax = 1920 - 96 - nameW - 14 - 52
+    name.translation = [uiScreenWidth() - uiMargin() - nameW, 74]
+    ax = uiScreenWidth() - uiMargin() - nameW - 14 - 52
     uiAvatar(m.bar, profile, ax, 62, 52)
-    m.tabNodes.Push(uiRing(m.bar, ax, 62, 1920 - 96 - ax, 52))
+    m.tabNodes.Push(uiRing(m.bar, ax, 62, uiScreenWidth() - uiMargin() - ax, 52))
     ' Music draws its now-playing chip in the bar, left of the profile.
     if m.views.music <> invalid then m.views.music.chipRight = ax - 32
     markBar()
@@ -176,7 +176,7 @@ end sub
 sub showMenu(heading as string, options as object, start = -1 as integer)
     if m.menu = invalid
         m.menu = m.top.CreateChild("OptionMenu")
-        m.menu.translation = [1920 - 96 - 660, 130]
+        m.menu.translation = [uiScreenWidth() - uiMargin() - 660, 130]
         m.menu.observeFieldScoped("chosen", "onProfileChosen")
         m.menu.observeFieldScoped("cancelled", "closeMenu")
     end if

@@ -97,14 +97,14 @@ sub draw()
         refocus(focused)
         return
     end if
-    tint = uiRect(m.top, 0, 0, 1920, 1080, uiArtColor(song.albumId))
+    tint = uiRect(m.top, 0, 0, uiScreenWidth(), uiScreenHeight(), uiArtColor(song.albumId))
     tint.opacity = 0.25
-    uiImage(m.top, "fade.png", 0, 0, 1920, 1080)
+    uiImage(m.top, "fade.png", 0, 0, uiScreenWidth(), uiScreenHeight())
     m.groups = musicDetails(now.audio)
     if m.details and m.groups.Count() > 0
         detailsPanel(m.groups)
     else
-        uiArt(m.top, { id: song.albumId }, "poster", 96, 225, 500, 500, uiArtUrl(song, "poster"), "album")
+        uiArt(m.top, { id: song.albumId }, "poster", uiMargin(), 225, 500, 500, uiArtUrl(song, "poster"), "album")
     end if
     x = 652
     if now.station <> invalid
@@ -127,7 +127,7 @@ sub draw()
         m.controls.stop = uiButton(m.top, "stop", "", "s", 0, 0, true, "stop")
         uiRow([m.controls.shuffle, m.controls.repeat, m.controls.favorite, m.controls.stop], x, 683, 20)
     end if
-    m.clock = uiLabel(m.top, "", 30, false, "text", 96, 764)
+    m.clock = uiLabel(m.top, "", 30, false, "text", uiMargin(), 764)
     m.left = uiLabel(m.top, "", 30, false, "text", 1012, 764)
     m.left.width = 96
     m.left.horizAlign = "right"
@@ -137,7 +137,7 @@ sub draw()
     uiRect(m.bar, 0, 0, m.barWidth, 8, uiColor("track"))
     m.fill = uiRect(m.bar, 0, 0, 0, 8, uiColor("accent"))
     if now.station <> invalid
-        uiLabel(m.top, "On " + now.station + ". The station sets the order; songs cannot be skipped.", 26, false, "sub", 96, 824, 1012)
+        uiLabel(m.top, "On " + now.station + ". The station sets the order; songs cannot be skipped.", 26, false, "sub", uiMargin(), 824, 1012)
     else
         m.knob = m.bar.CreateChild("Group")
         m.knob.focusable = true
@@ -148,7 +148,7 @@ sub draw()
     end if
     hintY = 824
     if now.station <> invalid then hintY = 864
-    m.hint = uiLabel(m.top, "", 26, false, "sub", 96, hintY, 1012)
+    m.hint = uiLabel(m.top, "", 26, false, "sub", uiMargin(), hintY, 1012)
     upNext(now.upNext, now.station <> invalid)
     tick()
     refocus(focused)
@@ -179,7 +179,7 @@ end sub
 ' its rows, a dim label at the left and the value at the right edge, the
 ' whole centered.
 sub detailsPanel(groups as object)
-    uiShape(m.top, 16, 96, 225, 500, 500, uiColor("raised"))
+    uiShape(m.top, 16, uiMargin(), 225, 500, 500, uiColor("raised"))
     height = 24 * (groups.Count() - 1)
     for each g in groups
         height = height + 34 + 38 * g.rows.Count()
@@ -229,9 +229,9 @@ end sub
 ' A station with nothing playing: its own image, else the brand mark, in
 ' the art's place, its name, when it is back or what is next, and Stop.
 sub offAir(now as object)
-    uiShape(m.top, 16, 96, 225, 500, 500, uiColor("raised"))
+    uiShape(m.top, 16, uiMargin(), 225, 500, 500, uiColor("raised"))
     if now.imageUrl <> invalid
-        uiArt(m.top, { id: 0 }, "poster", 96, 225, 500, 500, m.global.server + now.imageUrl)
+        uiArt(m.top, { id: 0 }, "poster", uiMargin(), 225, 500, 500, m.global.server + now.imageUrl)
     else
         uiImage(m.top, "brand.png", 266, 395, 160, 160)
     end if

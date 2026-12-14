@@ -34,7 +34,7 @@ sub onParams()
     m.sort = libraryStoredSort(stored)
     ' A sort no longer offered falls back in its default direction.
     m.reversed = (m.sort = stored and registryFlag(r.Read(m.sortKey + ".reversed")))
-    m.x = 96
+    m.x = uiMargin()
     m.columns = 7
     makeGrid(false)
     m.current = "grid"
@@ -74,7 +74,7 @@ sub makeGrid(wide as boolean)
     m.wide = wide
     columns = m.columns
     if wide then columns = 4
-    m.width = (1920 - 96 - m.x - (columns - 1) * 28) \ columns
+    m.width = (uiScreenWidth() - uiMargin() - m.x - (columns - 1) * 28) \ columns
     m.artHeight = Int(m.width * 1.5)
     extra = 80
     if wide

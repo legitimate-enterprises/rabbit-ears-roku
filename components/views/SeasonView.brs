@@ -8,11 +8,11 @@ end sub
 sub draw()
     season = m.d.item
     m.episodes = m.d.episodes[season.id.ToStr()]
-    uiArt(m.top, season, "poster", 96, 96, 280, 420)
+    uiArt(m.top, season, "poster", uiMargin(), uiMargin(), 280, 420)
     firstEpisode = invalid
     if m.episodes.Count() > 0 then firstEpisode = m.episodes[0]
-    y = headerDraw(headerSpec(season, m.d.show, invalid, firstEpisode), 96, 540, 48, 560) + 12
-    factsLine([{ text: formatDetailLine(season, "", invalid, m.episodes.Count()) }], 96, y)
+    y = headerDraw(headerSpec(season, m.d.show, invalid, firstEpisode), uiMargin(), 540, 48, 560) + 12
+    factsLine([{ text: formatDetailLine(season, "", invalid, m.episodes.Count()) }], uiMargin(), y)
     target = controlsPlayTarget(m.episodes, m.d.states)
     m.focus = -1
     if target <> invalid then m.focus = target.index
@@ -39,10 +39,10 @@ sub draw()
     row.Push(favoriteControl(m.top, true))
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
     row.Push(m.controls.more)
-    if m.focus >= 0 then containerRow(m.top, row, span, 712, 96, 20, 380) else uiRow(row, 712, 96, 20)
+    if m.focus >= 0 then containerRow(m.top, row, span, 712, uiMargin(), 20, 380) else uiRow(row, 712, uiMargin(), 20)
     overview = overviewOf(season)
     if overview = "" then overview = overviewOf(m.d.show)
-    l = uiLabel(m.top, overview, 26, false, "sub", 96, y + 70, 560)
+    l = uiLabel(m.top, overview, 26, false, "sub", uiMargin(), y + 70, 560)
     l.maxLines = 6
     list = m.top.CreateChild("MarkupList")
     list.itemComponentName = "EpisodeItem"

@@ -241,5 +241,5 @@ sub notice(text as string, icon as string)
     l.vertAlign = "center"
     w = x + Int(l.boundingRect().width) + 40
     shape.width = w
-    g.translation = [(1920 - w) \ 2, 486]
+    g.translation = [(uiScreenWidth() - w) \ 2, 486]
 end sub

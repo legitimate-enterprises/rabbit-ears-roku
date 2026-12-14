@@ -74,12 +74,12 @@ sub onEntries(event as object)
     if art = invalid then art = list.id
     url = uiArtUrl(list, "poster")
     if list.imageUrl <> invalid then url = m.global.server + list.imageUrl
-    uiArt(m.top, { id: art }, "poster", 96, 96, 360, 360, url, "playlist")
-    title = uiLabel(m.top, list.name, 60, true, "text", 96, 476, 560)
+    uiArt(m.top, { id: art }, "poster", uiMargin(), uiMargin(), 360, 360, url, "playlist")
+    title = uiLabel(m.top, list.name, 60, true, "text", uiMargin(), 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
-    uiFacts(m.top, [{ text: playlistCaption(list) }, { text: formatDuration(list.durationMs) }, { icon: "smart", show: list.smart = true }], 96, y)
-    m.notice = uiLabel(m.top, "", 26, false, "dim", 96, y + 70, 560)
+    uiFacts(m.top, [{ text: playlistCaption(list) }, { text: formatDuration(list.durationMs) }, { icon: "smart", show: list.smart = true }], uiMargin(), y)
+    m.notice = uiLabel(m.top, "", 26, false, "dim", uiMargin(), y + 70, 560)
     if m.entries.Count() = 0
         uiLabel(m.top, "Nothing in this playlist yet.", 28, false, "dim", 704, 196)
         return
@@ -104,7 +104,7 @@ sub onEntries(event as object)
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
     buttons.Push(m.controls.more)
     ids.Push("more")
-    m.span = containerRow(m.top, buttons, span, 704, 96, 20, 380)
+    m.span = containerRow(m.top, buttons, span, 704, uiMargin(), 20, 380)
     m.rowIds = ids
     m.list = m.top.CreateChild("MarkupList")
     m.list.itemComponentName = "EntryItem"

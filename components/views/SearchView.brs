@@ -5,7 +5,7 @@ sub init()
     m.controls = {}
     m.rings = {}
     m.keyboard = m.top.CreateChild("MiniKeyboard")
-    m.keyboard.translation = [96, 200]
+    m.keyboard.translation = [uiMargin(), 200]
     m.keyboard.observeFieldScoped("text", "onText")
     sectionsInit(680, 1240, "Search")
     netLoad("decor", { profileId: m.global.profileId }, "onStates")

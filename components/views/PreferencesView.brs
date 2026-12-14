@@ -76,12 +76,12 @@ sub draw()
     end if
     if m.level = 2 then crumbs.Push(m.rows[m.rowAt].label)
     header(crumbs)
-    m.left.translation = [96, 200]
+    m.left.translation = [uiMargin(), 200]
     m.left.menuWidth = w
     m.left.start = at
     m.left.options = m.rows
-    m.right.translation = [96 + w + 56, 200]
-    m.right.menuWidth = 1920 - 96 - w - 56 - 96
+    m.right.translation = [uiMargin() + w + 56, 200]
+    m.right.menuWidth = uiScreenWidth() - uiMargin() - w - 56 - uiMargin()
     drawRight()
     if focused then focusColumn()
 end sub
@@ -92,12 +92,12 @@ sub header(crumbs as object)
     uiClear(m.head)
     p = m.profile
     if crumbs.Count() = 1
-        uiAvatar(m.head, p, 96, 60, 88)
+        uiAvatar(m.head, p, uiMargin(), 60, 88)
         uiLabel(m.head, "Preferences", 48, true, "text", 212, 62)
         uiLabel(m.head, p.name, 26, false, "dim", 212, 120)
         return
     end if
-    x = 96
+    x = uiMargin()
     for i = 0 to crumbs.Count() - 1
         last = i = crumbs.Count() - 1
         l = uiLabel(m.head, crumbs[i], 30, last, uiPick(last, "accent", "dim"), x, 92)

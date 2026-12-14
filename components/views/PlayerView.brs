@@ -55,15 +55,15 @@ sub init()
     m.rings = {}
     m.video = m.top.CreateChild("Video")
     m.video.setHttpAgent(homeStreamAgent())
-    m.video.width = 1920
-    m.video.height = 1080
+    m.video.width = uiScreenWidth()
+    m.video.height = uiScreenHeight()
     m.video.enableUI = false
     m.video.observeFieldScoped("state", "onState")
     m.video.observeFieldScoped("position", "onPosition")
     m.video.observeFieldScoped("duration", "onDuration")
     m.video.observeFieldScoped("streamingSegment", "onSegment")
     m.loading = uiLabel(m.top, "Loading", 30, true, "sub", 0, 520)
-    m.loading.width = 1920
+    m.loading.width = uiScreenWidth()
     m.loading.horizAlign = "center"
     m.overlay = m.top.CreateChild("Group")
     m.overlay.visible = false
@@ -304,18 +304,18 @@ end sub
 ' A station between programs or off schedule: its own image or the brand
 ' mark, its name, and Next or Back.
 sub waiting(lines as object)
-    uiRect(m.waiting, 0, 0, 1920, 1080, uiColor("ground"))
+    uiRect(m.waiting, 0, 0, uiScreenWidth(), uiScreenHeight(), uiColor("ground"))
     if m.station.imageUrl <> invalid
         uiArt(m.waiting, { id: 0 }, "poster", 760, 152, 400, 400, m.global.server + m.station.imageUrl)
     else
         uiImage(m.waiting, "brand.png", 880, 352, 160, 160)
     end if
     name = uiLabel(m.waiting, m.station.name, 76, true, "text", 0, 572)
-    name.width = 1920
+    name.width = uiScreenWidth()
     name.horizAlign = "center"
     if lines.Count() = 0 then return
     line = uiLabel(m.waiting, lines[0], 36, false, "sub", 0, 690)
-    line.width = 1920
+    line.width = uiScreenWidth()
     line.horizAlign = "center"
 end sub
 
@@ -407,20 +407,20 @@ sub drawOverlay()
     uiClear(m.overlay)
     m.controls = {}
     m.rings = {}
-    uiRect(m.overlay, 0, 0, 1920, 260, "0x00000080")
-    uiImage(m.overlay, "fade.png", 0, 640, 1920, 440, "0x000000FF")
+    uiRect(m.overlay, 0, 0, uiScreenWidth(), 260, "0x00000080")
+    uiImage(m.overlay, "fade.png", 0, 640, uiScreenWidth(), 440, "0x000000FF")
     m.stripGroup = m.overlay.CreateChild("Group")
-    title = uiLabel(m.overlay, m.info.title, 44, true, "text", 96, 72)
+    title = uiLabel(m.overlay, m.info.title, 44, true, "text", uiMargin(), 72)
     m.pausedTag = m.overlay.CreateChild("Group")
-    m.pausedTag.translation = [96 + Int(title.boundingRect().width) + 24, 80]
+    m.pausedTag.translation = [uiMargin() + Int(title.boundingRect().width) + 24, 80]
     tag = uiShape(m.pausedTag, 12, 0, 0, 0, 40, uiColor("tag"))
     l = uiLabel(m.pausedTag, "Paused", 24, true, "text", 14, 0)
     l.height = 40
     l.vertAlign = "center"
     tag.width = Int(l.boundingRect().width) + 28
     markPaused()
-    uiLabel(m.overlay, m.info.subtitle, 28, false, "sub", 96, 130)
-    m.clock = uiLabel(m.overlay, "", 28, false, "text", 96, 888)
+    uiLabel(m.overlay, m.info.subtitle, 28, false, "sub", uiMargin(), 130)
+    m.clock = uiLabel(m.overlay, "", 28, false, "text", uiMargin(), 888)
     m.left = uiLabel(m.overlay, "", 28, false, "text", 1824 - 120, 888)
     m.left.width = 120
     m.left.horizAlign = "right"
@@ -461,7 +461,7 @@ sub drawOverlay()
     w = x + l.boundingRect().width + 22
     p.GetChild(0).width = w
     m.rings.pill.width = w + 20
-    p.translation = [(1920 - w) \ 2, 952]
+    p.translation = [(uiScreenWidth() - w) \ 2, 952]
     row = ["pill"]
     right = 1824
     if m.info.nextId <> invalid
@@ -479,7 +479,7 @@ sub drawOverlay()
     m.layout = [["seek"], row]
     if m.station <> invalid then m.layout = [row]
     m.hint = uiLabel(m.overlay, "", 26, false, "sub", 0, 972)
-    m.hint.width = 1920
+    m.hint.width = uiScreenWidth()
     m.hint.horizAlign = "center"
     togetherOverlay()
     if m.current = invalid or m.controls[m.current] = invalid then m.current = m.layout[0][0]
@@ -512,11 +512,11 @@ sub drawStrip()
     m.chapterLine.visible = not open
     if not open then return
     m.rings.seek.visible = false
-    uiImage(m.stripGroup, "fade.png", 0, 300, 1920, 780, "0x000000FF")
+    uiImage(m.stripGroup, "fade.png", 0, 300, uiScreenWidth(), 780, "0x000000FF")
     chapters = m.info.chapters
     playing = playerChapterAt(chapters, m.video.position * 1000)
     first = playerStripFirst(m.strip, chapters.Count())
-    x = 96
+    x = uiMargin()
     for i = first to first + 4
         if i >= chapters.Count() then exit for
         c = chapters[i]
@@ -1046,7 +1046,7 @@ sub openMenu(kind as string)
         if m.stream.away = true then m.menu.heading = "Away from home"
         m.menu.options = m.options
         h = m.menu.boundingRect().height
-        m.menu.translation = [(1920 - 660) \ 2, 928 - h]
+        m.menu.translation = [(uiScreenWidth() - 660) \ 2, 928 - h]
     else if kind = "subtitles"
         m.options = [{ key: "off", label: "Off", checked: m.subtitle = "off", disabled: false }]
         m.options.Push({ key: "forced", label: "Only for non-English", detail: "Shows the forced track when another language is spoken", checked: m.subtitle = "forced", disabled: false })
@@ -1068,7 +1068,7 @@ sub openMenu(kind as string)
         m.menu.menuWidth = 760
         m.menu.options = m.options
         h = m.menu.boundingRect().height
-        m.menu.translation = [(1920 - 760) \ 2, (1080 - h) \ 2]
+        m.menu.translation = [(uiScreenWidth() - 760) \ 2, (uiScreenHeight() - h) \ 2]
         m.overlay.visible = true
     end if
     m.menu.observeFieldScoped("chosen", "onChosen")

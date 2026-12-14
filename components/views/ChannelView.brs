@@ -37,7 +37,7 @@ sub onChannel(event as object)
     today = formatToday()
     m.page = m.top.CreateChild("Group")
     c = m.channel
-    uiRound(m.page, c.id, 96, 96, 280, "channel", uiArtUrl(c, "poster"))
+    uiRound(m.page, c.id, uiMargin(), uiMargin(), 280, "channel", uiArtUrl(c, "poster"))
     overview = c.overview
     facts = [formatCountOf(c.videoCount, "video"), formatCount(c.unwatchedCount) + " unwatched"]
     if c.lastVideoOn <> invalid then facts.Push("Last video " + formatAgo(c.lastVideoOn, today))
@@ -73,14 +73,14 @@ sub onChannel(event as object)
 end sub
 
 sub videoGrid(rest as dynamic)
-    uiLabel(m.page, "Videos", 30, true, "text", 96, 470)
-    m.tileWidth = (1920 - 192 - 3 * 28) \ 4
+    uiLabel(m.page, "Videos", 30, true, "text", uiMargin(), 470)
+    m.tileWidth = (uiScreenWidth() - 2 * uiMargin() - 3 * 28) \ 4
     m.tileHeight = Int(m.tileWidth * 9 / 16)
     grid = m.page.CreateChild("MarkupGrid")
     grid.itemComponentName = "TileItem"
     grid.numColumns = 4
     grid.numRows = 3
-    uiGridLayout(grid, 96, 524, m.tileWidth, m.tileHeight + 80, 28, 36)
+    uiGridLayout(grid, uiMargin(), 524, m.tileWidth, m.tileHeight + 80, 28, 36)
     ' Focus stays on the top row, whole on screen, with the next row peeking
     ' below; the last row too comes up to the top.
     grid.vertFocusAnimationStyle = "fixedFocus"

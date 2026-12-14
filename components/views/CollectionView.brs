@@ -34,13 +34,13 @@ end sub
 
 sub draw()
     c = m.top.params.collection
-    uiArt(m.top, c, "poster", 96, 96, 360, 360, uiArtUrl(c, "poster"), "collection")
-    title = uiLabel(m.top, c.name, 60, true, "text", 96, 476, 560)
+    uiArt(m.top, c, "poster", uiMargin(), uiMargin(), 360, 360, uiArtUrl(c, "poster"), "collection")
+    title = uiLabel(m.top, c.name, 60, true, "text", uiMargin(), 476, 560)
     title.maxLines = 2
     y = 476 + Int(title.boundingRect().height) + 12
-    uiFacts(m.top, [{ text: collectionCaption(c) }], 96, y)
+    uiFacts(m.top, [{ text: collectionCaption(c) }], uiMargin(), y)
     if c.overview <> invalid and c.overview <> ""
-        text = uiLabel(m.top, c.overview, 26, false, "sub", 96, y + 70, 560)
+        text = uiLabel(m.top, c.overview, 26, false, "sub", uiMargin(), y + 70, 560)
         text.maxLines = 8
     end if
     if m.movies.Count() = 0
@@ -61,7 +61,7 @@ sub draw()
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
     buttons.Push(m.controls.more)
     ids.Append(["watched", "favorite", "more"])
-    m.span = containerRow(m.top, buttons, m.place.span, 704, 96, 20, 380)
+    m.span = containerRow(m.top, buttons, m.place.span, 704, uiMargin(), 20, 380)
     list = m.top.CreateChild("MarkupList")
     list.itemComponentName = "EntryItem"
     uiGridLayout(list, 704, 196, 1128, 96, 0, 6)

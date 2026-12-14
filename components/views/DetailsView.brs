@@ -97,11 +97,11 @@ end function
 function peopleRow(label as string, people as object, field as string, prefix as string, y as integer, below = false as boolean) as integer
     if people.Count() = 0 or (y > 980 and not below) then return 0
     m.people[prefix] = people
-    uiLabel(m.top, label, 30, true, "text", 96, y)
-    x = 96
+    uiLabel(m.top, label, 30, true, "text", uiMargin(), y)
+    x = uiMargin()
     ids = []
     for i = 0 to people.Count() - 1
-        if x > 1920 then exit for
+        if x > uiScreenWidth() then exit for
         c = people[i]
         id = prefix + i.ToStr()
         g = m.top.CreateChild("Group")
@@ -136,7 +136,7 @@ end function
 
 sub drawMovie(item as object)
     shown = chooseEdition(item)
-    art = uiArt(m.top, item, "poster", 96, 96, 400, 600)
+    art = uiArt(m.top, item, "poster", uiMargin(), uiMargin(), 400, 600)
     uiProgress(art, 0, 594, 400, libraryResumeFraction({ item: item, state: m.d.state, video: false }, shown))
     x = 552
     top = headerDraw(headerSpec(item, invalid, invalid), x, 90, 76, 1272) + 12
@@ -185,7 +185,7 @@ function relatedRows(y as integer) as integer
     if m.d.occasions <> invalid then m.related.Append(m.d.occasions)
     for i = 0 to m.related.Count() - 1
         top = y + i * 400
-        uiLabel(m.top, m.related[i].collection.name, 30, true, "text", 96, top)
+        uiLabel(m.top, m.related[i].collection.name, 30, true, "text", uiMargin(), top)
         content = CreateObject("roSGNode", "ContentNode")
         row = content.CreateChild("ContentNode")
         for each item in m.related[i].items
@@ -204,7 +204,7 @@ function relatedRows(y as integer) as integer
         rows.numRows = 1
         rows.itemSize = [1824, 320]
         rows.rowItemSize = uiRowSizes([[160, 320]])
-        uiRowsAt(rows, 96, top + 56)
+        uiRowsAt(rows, uiMargin(), top + 56)
         rows.showRowLabel = [false]
         rows.rowFocusAnimationStyle = "floatingFocus"
         rows.drawFocusFeedback = false
@@ -258,7 +258,7 @@ function collectionsRow(item as object, x as integer, y as integer) as integer
 end function
 
 sub drawShow(item as object)
-    uiArt(m.top, item, "poster", 96, 96, 400, 600)
+    uiArt(m.top, item, "poster", uiMargin(), uiMargin(), 400, 600)
     x = 552
     top = headerDraw(headerSpec(item, invalid, invalid), x, 90, 76, 1272) + 12
     factsLine([{ text: formatDetailLine(item, genreNames(item), libraryRegularSeasons(m.d.seasons), invalid) }], x, top)
@@ -326,7 +326,7 @@ sub drawShow(item as object)
 end sub
 
 sub drawEpisode(item as object)
-    still = uiArt(m.top, item, "poster", 96, 96, 640, 360)
+    still = uiArt(m.top, item, "poster", uiMargin(), uiMargin(), 640, 360)
     state = m.d.state
     uiProgress(still, 0, 354, 640, libraryResumeFraction({ item: item, state: state, video: false }))
     x = 792
@@ -390,7 +390,7 @@ sub openAudio()
     m.menu = m.top.CreateChild("OptionMenu")
     m.menu.heading = "Audio"
     m.menu.options = libraryAudioOptions(m.audio, audioPlaying())
-    m.menu.translation = [(1920 - 660) \ 2, 200]
+    m.menu.translation = [(uiScreenWidth() - 660) \ 2, 200]
     m.menu.observeFieldScoped("chosen", "onAudioChosen")
     m.menu.observeFieldScoped("cancelled", "closeMenu")
     m.menu.setFocus(true)
@@ -404,7 +404,7 @@ sub openEdition()
     m.menu = m.top.CreateChild("OptionMenu")
     m.menu.heading = "Edition"
     m.menu.options = options
-    m.menu.translation = [(1920 - 660) \ 2, 200]
+    m.menu.translation = [(uiScreenWidth() - 660) \ 2, 200]
     m.menu.observeFieldScoped("chosen", "onEditionChosen")
     m.menu.observeFieldScoped("cancelled", "closeMenu")
     m.menu.setFocus(true)

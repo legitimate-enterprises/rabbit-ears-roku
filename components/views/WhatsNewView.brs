@@ -1,14 +1,14 @@
 ' Back is the router's, which gives focus back to Preferences on What's new.
 sub init()
-    uiLabel(m.top, "What's new", 48, true, "text", 96, 62)
+    uiLabel(m.top, "What's new", 48, true, "text", uiMargin(), 62)
     entries = changelogRead()
     if entries.Count() = 0
-        uiLabel(m.top, "Nothing here yet.", 30, false, "dim", 96, 200)
+        uiLabel(m.top, "Nothing here yet.", 30, false, "dim", uiMargin(), 200)
         return
     end if
     m.height = 800
     clip = m.top.CreateChild("Group")
-    clip.translation = [96, 200]
+    clip.translation = [uiMargin(), 200]
     clip.clippingRect = [0, 0, 1728, m.height]
     m.content = clip.CreateChild("Group")
     y = 0

@@ -49,10 +49,10 @@ sub draw()
     brandLogo(m.top)
     brandLabel(m.top, m.global.server, 150, 74, 1674)
     title = uiLabel(m.top, "Who's watching?", 64, true, "text", 0, 300)
-    title.width = 1920
+    title.width = uiScreenWidth()
     title.horizAlign = "center"
     profiles = ready()
-    x = (1920 - (profiles.Count() * 200 + (profiles.Count() - 1) * 80)) \ 2
+    x = (uiScreenWidth() - (profiles.Count() * 200 + (profiles.Count() - 1) * 80)) \ 2
     row = []
     for each p in profiles
         id = "p" + p.id.ToStr()
@@ -79,12 +79,12 @@ sub draw()
     line = uiLabel(m.top, "This TV is in " + owner + "'s household.", 26, false, "dim", 0, 0)
     if m.error <> invalid
         e = uiLabel(m.top, m.error, 28, false, "accent", 0, 730)
-        e.width = 1920
+        e.width = uiScreenWidth()
         e.horizAlign = "center"
     end if
     m.controls.switch = uiButton(m.top, "switch", "Sign in as someone else", "s", 0, 0, true)
     w = line.boundingRect().width + 28 + m.controls.switch.boundingRect().width
-    uiRow([line, m.controls.switch], (1920 - w) \ 2, 790, 28)
+    uiRow([line, m.controls.switch], (uiScreenWidth() - w) \ 2, 790, 28)
     line.translation = [line.translation[0], 806]
     m.layout = [row, ["switch"]]
     if m.pinFor <> invalid then pad()
@@ -94,7 +94,7 @@ end sub
 
 sub pad()
     p = m.pinFor
-    uiRect(m.top, 0, 0, 1920, 1080, "0x000000B3")
+    uiRect(m.top, 0, 0, uiScreenWidth(), uiScreenHeight(), "0x000000B3")
     dialog = m.top.CreateChild("Group")
     dialog.translation = [680, 150]
     uiShape(dialog, 28, 0, 0, 560, 780, uiColor("card"))

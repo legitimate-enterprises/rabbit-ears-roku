@@ -72,7 +72,7 @@ sub itemMenuShow()
     m.menuNode.start = 0
     m.menuNode.options = options
     ' A details page may have risen; the menu stays where the screen shows it.
-    m.menuNode.translation = [(1920 - 660) \ 2, 100 - m.top.translation[1]]
+    m.menuNode.translation = [(uiScreenWidth() - 660) \ 2, 100 - m.top.translation[1]]
     m.menuNode.observeFieldScoped("chosen", "onItemMenuChosen")
     m.menuNode.observeFieldScoped("cancelled", "itemMenuClose")
     m.menuNode.setFocus(true)
