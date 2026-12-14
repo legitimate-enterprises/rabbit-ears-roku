@@ -3,8 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { brsValues } from "./brs-eval.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const app = brsValues({ operations: "apiOperations()", names: "apiNames()", queued: "queueApiVersion()" });
 
 function specOperations(yaml) {
   const ops = new Set();
@@ -22,9 +24,9 @@ function specOperations(yaml) {
 test("the API client calls only operations in the spec", () => {
   const spec = specOperations(read("../openapi.yaml"));
   assert.ok(spec.has("GET /items/{itemId}"), "spec parser found no operations");
-  const client = [...read("../components/lib/api.brs").matchAll(/^\s+(\w+): \["(\w+)", "([^"]+)"\]$/gm)];
+  const client = Object.entries(app.operations);
   assert.ok(client.length > 20, "found no operations in apiOperations()");
-  const missing = client.map(([, name, method, path]) => [name, `${method} ${path}`]).filter(([, op]) => !spec.has(op));
+  const missing = client.map(([name, [method, path]]) => [name, `${method} ${path}`]).filter(([, op]) => !spec.has(op));
   assert.deepEqual(missing, []);
 });
 
@@ -38,9 +40,8 @@ test("apiNames() holds every camelCase name in the spec", () => {
     ...[...yaml.matchAll(/^\s+([a-z][a-z0-9]*[A-Z]\w*):/gm)].map((m) => m[1]).filter((n) => n !== "allOf"),
     ...[...yaml.matchAll(/\bname:\s*([a-z][a-z0-9]*[A-Z]\w*)/g)].map((m) => m[1]),
   ]);
-  const listed = /function apiNames\(\)[\s\S]*?names = \[([\s\S]*?)\]/.exec(read("../components/lib/api.brs"));
-  assert.ok(listed, "found no apiNames() list");
-  const names = new Set([...listed[1].matchAll(/"(\w+)"/g)].map((m) => m[1]));
+  const names = new Set(Object.values(app.names));
+  assert.ok(names.size > 20, "found no names in apiNames()");
   assert.deepEqual([...spec].filter((n) => !names.has(n)).sort(), []);
 });
 
@@ -48,7 +49,5 @@ test("apiNames() holds every camelCase name in the spec", () => {
 test("queueApiVersion() is the spec's info.version", () => {
   const version = /^info:[\s\S]*?^  version:\s*"?([^"\s]+)"?\s*$/m.exec(read("../openapi.yaml"));
   assert.ok(version, "found no info.version");
-  const queued = /function queueApiVersion\(\)[\s\S]*?return "([^"]+)"/.exec(read("../components/lib/queue.brs"));
-  assert.ok(queued, "found no queueApiVersion()");
-  assert.equal(queued[1], version[1]);
+  assert.equal(app.queued, version[1]);
 });
