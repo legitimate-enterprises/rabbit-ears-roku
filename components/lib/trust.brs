@@ -24,6 +24,24 @@ sub trustSetup(xfer as object, mode as string)
     end if
 end sub
 
+' Whether base is a Rabbit Ears server: its health, asked in mode with no
+' token, as an apiResult; no answer within waitMs is a timeout, -28.
+function trustHealth(base as string, mode as string, waitMs as integer) as object
+    xfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    xfer.SetMessagePort(port)
+    xfer.SetUrl(base + apiRequest("getHealth").path)
+    trustSetup(xfer, mode)
+    xfer.AddHeader("Accept", "application/json")
+    msg = invalid
+    if xfer.AsyncGetToString() then msg = Wait(waitMs, port)
+    if Type(msg) <> "roUrlEvent"
+        xfer.AsyncCancel()
+        return apiResult(-28, "")
+    end if
+    return apiResult(msg.GetResponseCode(), msg.GetString())
+end function
+
 ' The headers of a request to the server reached in mode: the client's,
 ' and the token, which nothing reached on first use, before the
 ' certificate is known, gets.

@@ -18,9 +18,11 @@ function before(text, a, b) {
 }
 
 test("the address probe asks only for health and carries no token", () => {
-  const probe = body(task, "loadProbe");
-  assert.match(probe, /apiRequest\("getHealth"\)\.path/);
-  assert.doesNotMatch(probe, /token|Authorization|transfer\(|send\(|deliver\(/i);
+  assert.match(body(task, "loadProbe"), /trustHealth\(/);
+  const health = body(read("../components/lib/trust.brs"), "trustHealth");
+  assert.match(health, /apiRequest\("getHealth"\)\.path/);
+  assert.doesNotMatch(health, /token|Authorization|transfer\(|send\(|deliver\(/i);
+  assert.match(read("../components/tasks/DiscoveryTask.brs"), /trustHealth\(base, "pin"/);
 });
 
 test("finding public addresses asks through the probe alone", () => {

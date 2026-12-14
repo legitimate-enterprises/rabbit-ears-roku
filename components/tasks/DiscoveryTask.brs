@@ -47,26 +47,10 @@ sub work()
     WriteAsciiFile(trustFile(), m.global.serverCert)
     for each s in found
         base = "https://" + s.address
-        if trustSame(pinnedHealth(base), m.top.serverId)
+        if trustSame(trustHealth(base, "pin", 3000), m.top.serverId)
             m.top.found = base
             return
         end if
     end for
     m.top.found = ""
 end sub
-
-function pinnedHealth(base as string) as object
-    xfer = CreateObject("roUrlTransfer")
-    port = CreateObject("roMessagePort")
-    xfer.SetMessagePort(port)
-    xfer.SetUrl(base + apiRequest("getHealth").path)
-    trustSetup(xfer, "pin")
-    xfer.AddHeader("Accept", "application/json")
-    msg = invalid
-    if xfer.AsyncGetToString() then msg = Wait(3000, port)
-    if Type(msg) <> "roUrlEvent"
-        xfer.AsyncCancel()
-        return apiResult(-28, "")
-    end if
-    return apiResult(msg.GetResponseCode(), msg.GetString())
-end function

@@ -174,19 +174,13 @@ function transfer(path as string) as object
     return xfer
 end function
 
-' Whether a.base is a Rabbit Ears server: its health, asked before the
-' address is chosen, so with no token and for no longer than 5 seconds, in
-' a.trust's mode, the stock certificates when none is given.
+' Whether a.base is a Rabbit Ears server, asked before the address is
+' chosen, for no longer than 5 seconds, in a.trust's mode, the stock
+' certificates when none is given.
 function loadProbe(a as object) as object
-    xfer = CreateObject("roUrlTransfer")
-    xfer.SetMessagePort(CreateObject("roMessagePort"))
-    xfer.SetUrl(a.base + apiRequest("getHealth").path)
     mode = ""
     if a.trust <> invalid then mode = a.trust
-    trustSetup(xfer, mode)
-    xfer.AddHeader("Accept", "application/json")
-    reply = finish(xfer, xfer.AsyncGetToString(), 5000)
-    return apiResult(reply.code, reply.text)
+    return trustHealth(a.base, mode, 5000)
 end function
 
 ' Whether a.base presents a.key's certificate and is its server: the
