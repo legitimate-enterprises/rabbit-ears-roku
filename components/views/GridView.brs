@@ -308,7 +308,7 @@ sub batchRows(rows as object)
 end sub
 
 sub countNote()
-    noun = { playlists: "playlist", collections: "collection", stations: "station" }[m.view]
+    noun = libraryTileKinds()[m.view].noun
     m.note = formatCountOfTotal(m.totals[m.view], m.items.Count(), noun, batchMore())
     drawBar()
 end sub
@@ -374,14 +374,12 @@ end sub
 
 sub onPick(event as object)
     x = m.items[event.getData()]
-    if m.view = "playlists"
-        m.top.navigate = { to: "details", view: "PlaylistView", list: x }
-    else if m.view = "collections"
-        m.top.navigate = { to: "details", view: "CollectionView", collection: x }
-    else if m.view = "stations"
+    if m.view = "stations"
         stationTuneIn(x)
-    else
+    else if m.view = "library"
         m.top.navigate = { to: "details", item: x }
+    else
+        m.top.navigate = libraryTileRoute(m.view, x)
     end if
 end sub
 
@@ -399,18 +397,17 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if itemMenuKey(key) then return true
-    if key = "options" and m.current = "grid" and m.grid.content <> invalid and m.listed = "" and m.items.Count() > 0
-        item = m.items[m.grid.itemFocused]
-        itemMenu(itemMenuTitle(item, m.data.states, m.data.progress, m.data.favorites.DoesExist(item.id.ToStr())))
-        return true
-    end if
-    if key = "options" and m.current = "grid" and m.grid.content <> invalid and m.view = "playlists" and m.playlists.Count() > 0
-        itemMenu(itemMenuContainer(m.playlists[m.grid.itemFocused], "playlist"))
-        return true
-    end if
-    if key = "options" and m.current = "grid" and m.grid.content <> invalid and m.view = "collections" and m.collections.Count() > 0
-        itemMenu(itemMenuContainer(m.collections[m.grid.itemFocused], "collection"))
-        return true
+    if key = "options" and m.current = "grid" and m.grid.content <> invalid and m.items.Count() > 0
+        x = m.items[m.grid.itemFocused]
+        if m.listed = ""
+            t = itemMenuTitle(x, m.data.states, m.data.progress, m.data.favorites.DoesExist(x.id.ToStr()))
+        else
+            t = itemMenuOf(m.view, x)
+        end if
+        if t <> invalid
+            itemMenu(t)
+            return true
+        end if
     end if
     if barKey(key) then return true
     if key = "OK" and m.current <> "grid"

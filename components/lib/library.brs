@@ -482,6 +482,38 @@ function libraryKnownItemKind(kind as string) as boolean
     return kind = "movie" or kind = "show" or kind = "season" or kind = "episode"
 end function
 
+' Each kind of tile a listing view or a Search section shows: view and
+' param, the details view it opens and the navigate param that view reads
+' ("" view for a title's details); menu, the builder itemMenuOf opens on
+' the options key ("" for none); noun, what its count names. A kind with
+' no param plays or tunes in instead.
+function libraryTileKinds() as object
+    return {
+        albums: { view: "AlbumView", param: "album", menu: "album", noun: "album" }
+        artists: { view: "ArtistView", param: "artist", menu: "container", noun: "artist" }
+        channels: { view: "ChannelView", param: "channel", menu: "container", noun: "channel" }
+        collections: { view: "CollectionView", param: "collection", menu: "container", noun: "collection" }
+        movies: { view: "", param: "item", menu: "title", noun: "movie" }
+        people: { view: "PersonView", param: "person", menu: "", noun: "person" }
+        playlists: { view: "PlaylistView", param: "list", menu: "container", noun: "playlist" }
+        shows: { view: "", param: "item", menu: "title", noun: "show" }
+        songs: { view: "", param: "", menu: "song", noun: "song" }
+        stations: { view: "", param: "", menu: "", noun: "station" }
+        videos: { view: "VideoView", param: "video", menu: "video", noun: "video" }
+    }
+end function
+
+' Where a tile x of kind, as libraryTileKinds names it, navigates; invalid
+' for one that opens no view.
+function libraryTileRoute(kind as string, x as object) as dynamic
+    entry = libraryTileKinds()[kind]
+    if entry = invalid or entry.param = "" then return invalid
+    n = { to: "details" }
+    if entry.view <> "" then n.view = entry.view
+    n[entry.param] = x
+    return n
+end function
+
 ' The browse tabs' ids, which formatTabName names: home and search always,
 ' and each library kind, tv, movies, music and youtube, when kinds, the
 ' kinds of the server's libraries, has its own; every one while kinds is

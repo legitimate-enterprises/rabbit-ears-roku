@@ -87,15 +87,7 @@ sub onPick(event as object)
         m.global.music.command = { op: "play", songs: s.items, index: at[1], from: m.from, shuffle: false, playlistId: invalid }
         return
     end if
-    views = { artists: ["ArtistView", "artist"], albums: ["AlbumView", "album"], channels: ["ChannelView", "channel"], videos: ["VideoView", "video"], people: ["PersonView", "person"] }
-    v = views[s.kind]
-    if v = invalid
-        m.top.navigate = { to: "details", item: x }
-    else
-        n = { to: "details", view: v[0] }
-        n[v[1]] = x
-        m.top.navigate = n
-    end if
+    m.top.navigate = libraryTileRoute(s.kind, x)
 end sub
 
 ' The options key on a tile of a title, video or album opens its menu.
@@ -106,17 +98,8 @@ function sectionsMenuKey(key as string) as boolean
     at = m.results.rowItemFocused
     if at.Count() < 2 or at[0] < 0 or at[1] < 0 then return true
     s = m.sections[at[0]]
-    x = s.items[at[1]]
-    if s.kind = "videos"
-        itemMenu(itemMenuVideo(x))
-    else if s.kind = "albums"
-        itemMenu(itemMenuAlbum(x))
-    else if s.kind = "artists"
-        itemMenu(itemMenuContainer(x, "artist"))
-    else if s.kind = "channels"
-        itemMenu(itemMenuContainer(x, "channel"))
-    else if s.kind = "movies" or s.kind = "shows"
-        itemMenu(itemMenuTitle(x, m.states, m.progress))
-    end if
+    if s.kind = "songs" then return true
+    t = itemMenuOf(s.kind, s.items[at[1]], m.states, m.progress)
+    if t <> invalid then itemMenu(t)
     return true
 end function

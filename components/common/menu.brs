@@ -264,6 +264,20 @@ function itemMenuTitle(item as object, states as object, progress as object, fav
     return t
 end function
 
+' The target of a tile x of kind, by the menu libraryTileKinds names for
+' it; invalid for a kind with none. A title's reads states, progress and
+' favorite.
+function itemMenuOf(kind as string, x as object, states = {} as object, progress = {} as object, favorite = invalid as dynamic) as dynamic
+    entry = libraryTileKinds()[kind]
+    if entry = invalid then return invalid
+    if entry.menu = "video" then return itemMenuVideo(x)
+    if entry.menu = "album" then return itemMenuAlbum(x)
+    if entry.menu = "song" then return itemMenuSong(x, invalid)
+    if entry.menu = "title" then return itemMenuTitle(x, states, progress, favorite)
+    if entry.menu = "container" then return itemMenuContainer(x, entry.noun)
+    return invalid
+end function
+
 ' A YouTube video's target; it carries its own watch state.
 function itemMenuVideo(v as object, favorite = invalid as dynamic) as object
     unwatched = 1

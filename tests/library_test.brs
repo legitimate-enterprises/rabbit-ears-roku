@@ -989,3 +989,28 @@ sub testAFilesFactsAreItsAudioItsFirstVideoAndItsPickableSubtitles()
     assertEqual(f.subtitles, [tracks[4]], "full text tracks only")
     assertEqual(libraryFileFacts({ tracks: [] }), { container: invalid, chapters: invalid, source: {}, subtitles: [], audio: [] })
 end sub
+
+sub testEachTileKindOpensItsViewUnderTheParamItReads()
+    x = { id: uid(1) }
+    views = { albums: ["AlbumView", "album"], artists: ["ArtistView", "artist"], channels: ["ChannelView", "channel"], collections: ["CollectionView", "collection"], people: ["PersonView", "person"], playlists: ["PlaylistView", "list"], videos: ["VideoView", "video"] }
+    for each k in views
+        n = { to: "details", view: views[k][0] }
+        n[views[k][1]] = x
+        assertEqual(libraryTileRoute(k, x), n, k)
+    end for
+    assertEqual(libraryTileRoute("movies", x), { to: "details", item: x }, "a movie's details")
+    assertEqual(libraryTileRoute("shows", x), { to: "details", item: x }, "a show's details")
+    for each k in ["songs", "stations", "later"]
+        assertEqual(libraryTileRoute(k, x), invalid, k)
+    end for
+end sub
+
+sub testEachTileKindNamesItsNounAndMenu()
+    tiles = libraryTileKinds()
+    nouns = { albums: "album", artists: "artist", channels: "channel", collections: "collection", movies: "movie", people: "person", playlists: "playlist", shows: "show", songs: "song", stations: "station", videos: "video" }
+    menus = { albums: "album", artists: "container", channels: "container", collections: "container", movies: "title", people: "", playlists: "container", shows: "title", songs: "song", stations: "", videos: "video" }
+    assertEqual(tiles.Count(), nouns.Count())
+    for each k in nouns
+        assertEqual([tiles[k].noun, tiles[k].menu], [nouns[k], menus[k]], k)
+    end for
+end sub

@@ -251,7 +251,7 @@ sub batchRows(rows as object)
 end sub
 
 sub countNote()
-    noun = { albums: "album", artists: "artist", playlists: "playlist", songs: "song", stations: "station", videos: "video", channels: "channel" }[m.chip]
+    noun = libraryTileKinds()[m.chip].noun
     m.note = formatCountOfTotal(m.total, m.items.Count(), noun, batchMore())
     shown = m.items.Count()
     if m.total <> invalid then shown = m.total
@@ -306,13 +306,9 @@ end sub
 sub onPick(event as object)
     i = event.getData()
     x = m.items[i]
-    views = { albums: ["AlbumView", "album"], artists: ["ArtistView", "artist"], videos: ["VideoView", "video"], channels: ["ChannelView", "channel"] }
-    views.playlists = ["PlaylistView", "list"]
-    v = views[m.chip]
-    if v <> invalid
-        n = { to: "details", view: v[0] }
-        n[v[1]] = x
-        m.top.navigate = n
+    route = libraryTileRoute(m.chip, x)
+    if route <> invalid
+        m.top.navigate = route
     else if m.chip = "songs"
         ' A copy: the player appends the rows it loads as the queue plays.
         songs = []
@@ -329,13 +325,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if itemMenuKey(key) then return true
     if key = "options" and m.current = "grid" and m.grid <> invalid and m.items.Count() > 0
-        x = m.items[m.grid.itemFocused]
-        if m.chip = "videos" then itemMenu(itemMenuVideo(x))
-        if m.chip = "albums" then itemMenu(itemMenuAlbum(x))
-        if m.chip = "songs" then itemMenu(itemMenuSong(x, invalid))
-        if m.chip = "artists" then itemMenu(itemMenuContainer(x, "artist"))
-        if m.chip = "channels" then itemMenu(itemMenuContainer(x, "channel"))
-        if m.chip = "playlists" then itemMenu(itemMenuContainer(x, "playlist"))
+        t = itemMenuOf(m.chip, m.items[m.grid.itemFocused])
+        if t <> invalid then itemMenu(t)
         return true
     end if
     if barKey(key) then return true
