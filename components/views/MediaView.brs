@@ -38,7 +38,7 @@ sub onParams()
     ' Oldest is Newest reversed, as on tvOS.
     for each chip in m.sorts
         stored = r.Read(sortKey(chip))
-        for each s in sortsOf(chip)
+        for each s in libraryMediaSorts(chip)
             if s[0] = stored
                 m.sorts[chip] = stored
                 m.reversed[chip] = r.Read(sortKey(chip) + ".reversed") = "true"
@@ -170,20 +170,8 @@ sub store(key as string, value as string)
     r.Flush()
 end sub
 
-' Each view's sorts as [value, name], first the default; [] for none.
-function sortsOf(chip as string) as object
-    sorts = {
-        albums: [["added", "Recently added"], ["title", "Title"], ["artist", "Artist"], ["year", "Year"]]
-        songs: [["title", "Title"], ["artist", "Artist"], ["album", "Album"], ["added", "Recently added"], ["popular", "Popular"]]
-        videos: [["newest", "Newest"], ["title", "Title"], ["channel", "Channel"], ["length", "Length"], ["played", "Recently played"]]
-        channels: [["title", "Title"], ["latest", "Latest video"]]
-    }[chip]
-    if sorts = invalid then return []
-    return sorts
-end function
-
 function barSorts() as object
-    return sortsOf(m.chip)
+    return libraryMediaSorts(m.chip)
 end function
 
 function barSorted() as string

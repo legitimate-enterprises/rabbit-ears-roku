@@ -328,14 +328,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
         favoriteToggle("song", now.song.id)
         return true
     end if
-    op = { play: "toggle", rewind: "previous", fastforward: "next" }[key]
-    if op = invalid and key = "OK" then op = { seek: "toggle", shuffle: "shuffle", repeat: "repeat" }[m.current]
+    op = musicKeyOp(key, m.current)
     if op <> invalid
         m.music.command = { op: op }
-        return true
-    end if
-    if m.current = "seek" and (key = "left" or key = "right")
-        m.music.command = { op: uiPick(key = "left", "previous", "next") }
         return true
     end if
     return listArrow(key)

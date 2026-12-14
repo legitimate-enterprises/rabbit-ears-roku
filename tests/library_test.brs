@@ -224,6 +224,63 @@ sub testEachProfileKeepsItsOwnSortOfEachList()
     assertTrue(librarySortKey("movie", uid(1), "library") <> librarySortKey("show", uid(1), "library"), "another screen")
 end sub
 
+function labels(rows as object) as object
+    out = []
+    for each r in rows
+        out.Push(r.label)
+    end for
+    return out
+end function
+
+sub testTheSortMenuEndsWithReverseOrderBoxedWhileReversed()
+    options = librarySortOptions([["added", "Recently added"], ["title", "Title"]], "title", true)
+    assertEqual(labels(options), ["Recently added", "Title", "Reverse order"])
+    assertEqual([options[0].checked, options[1].checked, options[1].rule, options[2].id, options[2].box], [false, true, true, "reverse", true])
+    assertEqual(librarySortOptions([["title", "Title"]], "title", false)[1].box, false)
+end sub
+
+sub testReverseOrderTurnsTheSortAroundAndAnotherSortStartsInItsDefaultDirection()
+    options = librarySortOptions([["added", "Recently added"], ["title", "Title"]], "title", false)
+    assertEqual(librarySortChoice(options[2], "title", false), { sort: "title", reversed: true })
+    assertEqual(librarySortChoice(options[2], "title", true), { sort: "title", reversed: false })
+    assertEqual(librarySortChoice(options[0], "title", true), { sort: "added", reversed: false }, "another sort")
+    assertEqual(librarySortChoice(options[1], "title", true), { sort: "title", reversed: true }, "the same sort")
+end sub
+
+sub testVideosHaveNoOldestSinceItIsNewestReversed()
+    for each view in ["albums", "songs", "videos", "channels"]
+        for each s in libraryMediaSorts(view)
+            assertTrue(s[0] <> "oldest", view)
+        end for
+    end for
+    assertEqual(libraryMediaSorts("videos")[0], ["newest", "Newest"], "the default first")
+    assertEqual(libraryMediaSorts("artists"), [], "none")
+end sub
+
+sub testAReversedListingLoadsWholeUnlessTheServerSortsItThatWay()
+    assertEqual(libraryMediaQuery("newest", true, {}), { query: { sort: "oldest" }, reversed: false, max: 2000 }, "Newest reversed is the server's Oldest")
+    assertEqual(libraryMediaQuery("title", true, {}), { query: { sort: "title" }, reversed: true, max: 0 })
+    assertEqual(libraryMediaQuery("newest", false, {}), { query: { sort: "newest" }, reversed: false, max: 2000 })
+    assertEqual(libraryMediaQuery(invalid, false, {}).query, {}, "no sort")
+end sub
+
+sub testFavoritesKeepsOnlyTheListsOwnKindFromEveryPage()
+    assertEqual(libraryMediaQuery("added", false, { favorites: true }).max, 0)
+    kinds = []
+    for each view in ["albums", "artists", "songs", "channels", "videos"]
+        kinds.Push(libraryFavoriteKind(view))
+    end for
+    assertEqual(kinds, ["album", "artist", "song", "channel", "video"])
+end sub
+
+sub testYouTubesFiltersAskForVideosByTheirOwnNames()
+    q = libraryVideoQuery({ sort: "newest" }, { unwatched: true, progress: true }, uid(9))
+    assertEqual(q, { channelId: uid(9), inProgress: true, sort: "newest", unwatched: true })
+    assertTrue(Instr(1, FormatJson(q), """inProgress"":true") > 0, "spelled as the spec spells it")
+    assertEqual(libraryVideoQuery({}, {}, invalid), {}, "nothing on")
+    assertEqual(libraryVideoQuery({}, { favorites: true }, invalid), {}, "Favorites is the app's own")
+end sub
+
 sub testUnwatchedCountsEpisodesWithoutAWatchedState()
     states = { "11": { watched: true, positionMs: 0 }, "12": { watched: false, positionMs: 900 } }
     assertEqual(libraryUnwatched([11, 12, 13], states), 2)
@@ -358,6 +415,16 @@ sub testTheLibraryFiltersAndCollectionsPlaylistsAndStationsDoNot()
         bar = libraryBar("movie", true, view)
         assertEqual([bar.filters, bar.pick], [[], ""], view)
     end for
+end sub
+
+sub testFavoritesIsAFilterNeverATabOrAView()
+    assertTrue(not libraryHas(libraryTabs(invalid), "Favorites"), "a tab")
+    for each screen in ["movie", "show", "music", "youtube"]
+        for each v in libraryBar(screen, true, "", true).views
+            assertTrue(v.id <> "favorites", screen)
+        end for
+    end for
+    assertEqual(texts(libraryBar("movie", true, "library").filters).Peek(), "Favorites")
 end sub
 
 sub testMusicAndYouTubeListsHaveTheirOwnFilters()

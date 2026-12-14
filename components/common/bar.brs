@@ -165,13 +165,7 @@ end sub
 
 sub openSort()
     m.menuLevel = "sort"
-    options = []
-    for each s in barSorts()
-        options.Push({ label: s[1], value: s[0], checked: s[0] = barSorted(), disabled: false })
-    end for
-    options.Peek().rule = true
-    options.Push({ label: "Reverse order", id: "reverse", box: barReversed(), checked: false, disabled: false })
-    barMenu("Sort by", false, options, -1)
+    barMenu("Sort by", false, librarySortOptions(barSorts(), barSorted(), barReversed()), -1)
 end sub
 
 ' The menu under the focused button, its right edge on the button's; a
@@ -201,14 +195,10 @@ end sub
 sub onBarChosen(event as object)
     i = event.getData()
     o = m.options[i]
-    ' Another sort starts in its default direction, as on tvOS.
     if m.menuLevel = "sort"
         closeMenu()
-        if o.id = "reverse"
-            barSort(barSorted(), not barReversed())
-        else
-            barSort(o.value, o.value = barSorted() and barReversed())
-        end if
+        s = librarySortChoice(o, barSorted(), barReversed())
+        barSort(s.sort, s.reversed)
         return
     end if
     if m.menuLevel = "audience"

@@ -735,21 +735,13 @@ end function
 ' as no list takes a favorite parameter; slow on a very large library,
 ' until the API filters on favorites.
 function loadMedia(a as object) as object
-    ' AddReplace keeps a key's case; dot assignment would lowercase it.
-    q = {}
-    if a.sort <> invalid then q.sort = a.sort
     on = a.on
     if on = invalid then on = {}
-    reversed = a.reversed = true
-    ' Videos' Newest reversed is the server's Oldest, which pages.
-    if reversed and a.sort = "newest"
-        q.sort = "oldest"
-        reversed = false
-    end if
-    max = 2000
-    ' shortcut: the server sorts one way only, so a reversed list loads whole,
-    ' as one filtered to favorites does; a direction parameter would page it.
-    if on.DoesExist("favorites") or reversed then max = 0
+    listing = libraryMediaQuery(a.sort, a.reversed = true, on)
+    ' AddReplace keeps a key's case; dot assignment would lowercase it.
+    q = listing.query
+    reversed = listing.reversed
+    max = listing.max
     rest = invalid
     if a.kind = "music"
         if a.filterId <> invalid then q.AddReplace("genreId", a.filterId)
@@ -771,7 +763,7 @@ function loadMedia(a as object) as object
             if whole.ok then data.all = whole.data.total
         end if
         if on.DoesExist("favorites")
-            kept = favoritesOnly(r.data, a.profileId, { albums: "album", artists: "artist", songs: "song" }[a.chip])
+            kept = favoritesOnly(r.data, a.profileId, libraryFavoriteKind(a.chip))
             if not kept.ok then return kept
             data.items = kept.data
             data.total = kept.data.Count()
@@ -802,7 +794,7 @@ function loadMedia(a as object) as object
         end if
         if on.DoesExist("favorites")
             data.all = r.data.Count()
-            kept = favoritesOnly(data.items, a.profileId, "channel")
+            kept = favoritesOnly(data.items, a.profileId, libraryFavoriteKind(a.chip))
             if not kept.ok then return kept
             data.items = kept.data
             data.total = kept.data.Count()
@@ -810,9 +802,7 @@ function loadMedia(a as object) as object
         if reversed then data.items = libraryReversed(data.items, a.sort)
         return done(data)
     end if
-    if a.filterId <> invalid then q.AddReplace("channelId", a.filterId)
-    if on.DoesExist("unwatched") then q.AddReplace("unwatched", true)
-    if on.DoesExist("progress") then q.AddReplace("inProgress", true)
+    q = libraryVideoQuery(q, on, a.filterId)
     r = sendAll("listYouTubeVideos", {}, q, max)
     if not r.ok then return r
     data.items = r.data
@@ -823,7 +813,7 @@ function loadMedia(a as object) as object
         data.all = data.all + c.videoCount
     end for
     if on.DoesExist("favorites")
-        kept = favoritesOnly(r.data, a.profileId, "video")
+        kept = favoritesOnly(r.data, a.profileId, libraryFavoriteKind(a.chip))
         if not kept.ok then return kept
         data.items = kept.data
         data.total = kept.data.Count()

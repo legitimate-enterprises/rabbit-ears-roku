@@ -213,6 +213,39 @@ function librarySortKey(screen as string, profileId as string, view as string) a
     return "sort." + profileId + "." + screen + "." + view
 end function
 
+' Music's and YouTube's sorts of a view as [value, name], first the
+' default; [] for none. Videos have no Oldest: it is Newest reversed.
+function libraryMediaSorts(view as string) as object
+    sorts = {
+        albums: [["added", "Recently added"], ["title", "Title"], ["artist", "Artist"], ["year", "Year"]]
+        songs: [["title", "Title"], ["artist", "Artist"], ["album", "Album"], ["added", "Recently added"], ["popular", "Popular"]]
+        videos: [["newest", "Newest"], ["title", "Title"], ["channel", "Channel"], ["length", "Length"], ["played", "Recently played"]]
+        channels: [["title", "Title"], ["latest", "Latest video"]]
+    }[view]
+    if sorts = invalid then return []
+    return sorts
+end function
+
+' The Sort menu's rows: the sorts as [value, name], the one in force,
+' sorted, checked, then Reverse order, boxed while reversed.
+function librarySortOptions(sorts as object, sorted as string, reversed as boolean) as object
+    options = []
+    for each s in sorts
+        options.Push({ label: s[1], value: s[0], checked: s[0] = sorted, disabled: false })
+    end for
+    options.Peek().rule = true
+    options.Push({ label: "Reverse order", id: "reverse", box: reversed, checked: false, disabled: false })
+    return options
+end function
+
+' The sort and direction after choosing a row of librarySortOptions:
+' Reverse order turns the sort in force around; another sort starts in its
+' default direction, as on tvOS, and the same one keeps its direction.
+function librarySortChoice(option as object, sorted as string, reversed as boolean) as object
+    if option.id = "reverse" then return { sort: sorted, reversed: not reversed }
+    return { sort: option.value, reversed: option.value = sorted and reversed }
+end function
+
 ' A grid's remembered sort, while the grid still offers it; else "added".
 function libraryStoredSort(stored as string) as string
     for each s in librarySorts()
@@ -262,6 +295,40 @@ function libraryReversed(items as object, sort as string) as object
         out.Push(lacking[i])
     end for
     return out
+end function
+
+' A Music or YouTube listing's query from its sort, whether it is reversed
+' and the filters on: { query, reversed, max }. reversed is whether the
+' rows still need reversing here, and max how many rows load before the
+' rest page in, 0 for all of them.
+function libraryMediaQuery(sort as dynamic, reversed as boolean, on as object) as object
+    q = {}
+    if sort <> invalid then q.sort = sort
+    ' Videos' Newest reversed is the server's Oldest, which pages.
+    if reversed and sort = "newest"
+        q.sort = "oldest"
+        reversed = false
+    end if
+    max = 2000
+    ' shortcut: the server sorts one way only, so a reversed list loads whole,
+    ' as one filtered to favorites does; a direction parameter would page it.
+    if on.DoesExist("favorites") or reversed then max = 0
+    return { query: q, reversed: reversed, max: max }
+end function
+
+' query with YouTube's video filters on, by listYouTubeVideos' names, and
+' the channel picked, filterId, invalid for any.
+function libraryVideoQuery(query as object, on as object, filterId as dynamic) as object
+    ' AddReplace keeps a key's case; dot assignment would lowercase it.
+    if filterId <> invalid then query.AddReplace("channelId", filterId)
+    if on.DoesExist("unwatched") then query.AddReplace("unwatched", true)
+    if on.DoesExist("progress") then query.AddReplace("inProgress", true)
+    return query
+end function
+
+' The FavoriteKind a Music or YouTube view's Favorites filter keeps.
+function libraryFavoriteKind(view as string) as dynamic
+    return { albums: "album", artists: "artist", songs: "song", channels: "channel", videos: "video" }[view]
 end function
 
 ' How many of the ids the profile has not watched: a show's "N new".

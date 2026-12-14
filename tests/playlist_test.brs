@@ -6,6 +6,12 @@ sub testPlaylistCaptionCountsItsKind()
     assertEqual(playlistCaption({ kind: "tv", itemCount: 1, access: "owner", ownerName: "Me" }), "1 episode")
 end sub
 
+' smart.png marks a smart list; no caption says so in words.
+sub testASmartListsCaptionIsItsCountAlone()
+    assertEqual(playlistCaption({ kind: "movies", itemCount: 3, smart: true }), "3 movies")
+    assertEqual(playlistCaption({ kind: "tv", itemCount: 12, smart: true, access: "read", ownerName: "Ana" }), "12 episodes · Shared by Ana")
+end sub
+
 sub testEntryTitleByKind()
     assertEqual(playlistEntryTitle({ kind: "movie", item: { parsedTitle: "dune part two", metadata: { title: "Dune: Part Two" } } }), "Dune: Part Two")
     assertEqual(playlistEntryTitle({ kind: "show", item: { parsedTitle: "Harbor Lights" } }), "Harbor Lights")

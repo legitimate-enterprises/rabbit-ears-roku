@@ -222,3 +222,15 @@ sub testClearingEmptiesUpNextAndKeepsTheRest()
     musicClearUpNext(q, q, 0)
     assertEqual(entryIds(q), [0], "already empty")
 end sub
+
+sub testLeftAndRightOnTheSeekBarChangeTrackAndNoKeySeeks()
+    assertEqual([musicKeyOp("left", "seek"), musicKeyOp("right", "seek")], ["previous", "next"])
+    assertEqual([musicKeyOp("OK", "seek"), musicKeyOp("OK", "shuffle"), musicKeyOp("OK", "repeat")], ["toggle", "shuffle", "repeat"])
+    assertEqual([musicKeyOp("play", "stop"), musicKeyOp("rewind", "repeat"), musicKeyOp("fastforward", "seek")], ["toggle", "previous", "next"], "the transport keys anywhere")
+    assertEqual([musicKeyOp("left", "shuffle"), musicKeyOp("up", "seek"), musicKeyOp("OK", "stop")], [invalid, invalid, invalid], "a key that sends none")
+    for each key in ["left", "right", "OK", "play", "rewind", "fastforward", "up", "down"]
+        for each current in ["seek", "shuffle", "repeat", "stop"]
+            assertTrue(musicKeyOp(key, current) <> "seek", key + " on " + current)
+        end for
+    end for
+end sub

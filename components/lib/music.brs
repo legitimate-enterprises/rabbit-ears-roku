@@ -101,6 +101,18 @@ function musicRepeatIcon(repeat as string) as string
     return "repeat"
 end function
 
+' The command op Now playing sends for key on the control focused, current:
+' the transport keys anywhere, OK on the seek bar, Shuffle or Repeat, and
+' left and right on the bar, which change track, as on tvOS, and never
+' seek; invalid for a key that sends none.
+function musicKeyOp(key as string, current as string) as dynamic
+    op = { play: "toggle", rewind: "previous", fastforward: "next" }[key]
+    if op = invalid and key = "OK" then op = { seek: "toggle", shuffle: "shuffle", repeat: "repeat" }[current]
+    if op = invalid and current = "seek" and key = "left" then op = "previous"
+    if op = invalid and current = "seek" and key = "right" then op = "next"
+    return op
+end function
+
 ' The lines under Now playing's seek bar, for the control focused: left and
 ' right change track only on the bar; * swaps the art and the file details
 ' (details, whether they show; hasDetails, whether the song has any), or on
