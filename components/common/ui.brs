@@ -216,11 +216,14 @@ end function
 
 ' Shows server artwork at url in Poster p. The scene's HTTP agent fetches
 ' it with the token, but trusts only the stock certificates; a server
-' trusted by its pin, or met on first use, has the artwork loader fetch it
-' and set p's uri once it lands.
+' trusted by its pin, or met on first use, has the artwork loader fetch it,
+' also with the token, and set p's uri once it lands. The only way a remote
+' address reaches a Poster or the loader, so a url off the server shows
+' nothing; tests/credentials.test.mjs holds that.
 sub uiServerImage(p as object, url as string)
-    server = m.global.server
-    if url <> "" and m.global.trust <> enumTrustModes().stock and Left(url, Len(server)) = server
+    if not apiOnServer(m.global.server, url)
+        p.uri = ""
+    else if m.global.trust <> enumTrustModes().stock
         m.global.art.want = { url: url, poster: p }
     else
         p.uri = url
