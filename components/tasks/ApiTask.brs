@@ -880,7 +880,6 @@ function songFavoriteIds(profileId as string) as object
     return {}
 end function
 
-' Channel details: the channel and its videos newest first.
 ' A playlist's or collection's place for the profile: its rows in play order,
 ' none for a music playlist, which keeps no place, the progress through them,
 ' invalid for none, its star and the profile's watch states.
@@ -902,6 +901,7 @@ function loadContainer(a as object) as object
     return done({ rows: rows.data, progress: progress, favorite: favoriteOf(a.profileId, a.kind, a.id), states: decorStates(a.profileId) })
 end function
 
+' Channel details: the channel and its videos newest first.
 function loadChannel(a as object) as object
     r = send("getYouTubeChannel", { channelId: a.channelId })
     if not r.ok then return r
