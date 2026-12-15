@@ -27,11 +27,11 @@ test("skips with a message, and touches nothing, when no Roku answers", () => {
   assert.match(r.stdout, /^skipping screenshots\/tv: no Roku answers/);
 });
 
-test("the store set is the seven shots, each 1280x720", () => {
-  const names = ["01-home", "02-movie-details", "03-player", "04-now-playing", "05-whos-watching", "06-stations", "07-watch-together"];
+test("the store set is the six shots the Roku store allows, each 1920x1080", () => {
+  const names = ["01-home", "03-player", "04-now-playing", "05-whos-watching", "06-stations", "07-watch-together"];
   for (const name of names) {
     const png = readFileSync(join(root, "screenshots/tv", `${name}.png`));
     assert.equal(png.toString("ascii", 12, 16), "IHDR", name);
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1280, 720], name);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1920, 1080], name);
   }
 });

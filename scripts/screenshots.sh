@@ -193,7 +193,8 @@ open_tab() {
 }
 
 # shot <name> [frame.png] -- <text>...: checks the screen and writes
-# screenshots/tv/<name>.png at 1280x720, with frame.png under a video plane.
+# screenshots/tv/<name>.png at 1920x1080, the size the Roku store takes, with
+# frame.png under a video plane.
 shot() {
     local name="$1" frame="" raw="$work/$1.jpg" path
     shift
@@ -221,10 +222,10 @@ shot() {
     if [ -n "$frame" ]; then
         composite "$raw" "$frame" "$OUT/$name.png"
     else
-        ffmpeg -loglevel error -y -i "$raw" -vf scale=1280:720:flags=lanczos -frames:v 1 "$OUT/$name.png"
+        ffmpeg -loglevel error -y -i "$raw" -vf scale=1920:1080:flags=lanczos -frames:v 1 "$OUT/$name.png"
     fi
-    [ "$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$OUT/$name.png")" = 1280,720 ] ||
-        die "$OUT/$name.png is not 1280x720"
+    [ "$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$OUT/$name.png")" = 1920,1080 ] ||
+        die "$OUT/$name.png is not 1920x1080"
     echo "wrote $OUT/$name.png"
 }
 
@@ -252,7 +253,7 @@ composite() {
          [s0]format=gray,lut=y='255*(1-clip((val-4)/30\,0\,1))',format=gbrp[under];
          [dimmed][under]blend=all_mode=multiply[video];
          [s1]format=gbrp[ui];
-         [ui][video]blend=all_mode=addition,scale=1280:720:flags=lanczos,format=rgb24" \
+         [ui][video]blend=all_mode=addition,scale=1920:1080:flags=lanczos,format=rgb24" \
         -frames:v 1 "$3"
 }
 
@@ -322,11 +323,6 @@ occasion="$(api maya GET "/profiles/$maya_profile/home?date=$(date +%F)" | jq -r
 choose_maya
 focus_until Down 8 "${FOCUSED}[self::RowListItem]/Label[@text=\"$occasion\"]"
 shot 01-home -- "Continue watching" "Sprite Fright" "8m left" "$occasion"
-
-open_details
-# The header and the Video line name one resolution.
-wait_xp 20 "//Label[@text='1080p'] and //Label[starts-with(@text, '1080p · ')]"
-shot 02-movie-details -- "Sprite Fright (2021)" Resume 1080p
 
 # Resume starts at the keyframe before 2:48; pause once past it.
 set_sprite
