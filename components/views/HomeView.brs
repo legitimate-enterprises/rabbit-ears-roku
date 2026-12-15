@@ -2,6 +2,9 @@ sub init()
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("stateVersion", "onVersion")
     m.global.observeFieldScoped("stationVersion", "onVersion")
+    m.global.observeFieldScoped("watch", "onWatch")
+    m.global.observeFieldScoped("shownVersion", "onUncovered")
+    m.top.observeField("visible", "onUncovered")
     m.controls = {}
     m.rings = {}
     m.layout = []
@@ -13,6 +16,26 @@ end sub
 ' A view the router dropped stops listening.
 sub onVersion(event as object)
     if not uiDropped(m.global, event.getField()) then load()
+end sub
+
+' A change to a title Home shows reads it at once; one to any other title may
+' start or end a watch row, so it reads under the once-a-minute rule.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") then return
+    if m.model <> invalid and liveTouches(event.getData(), liveIds([m.model.hero, m.model.rows]))
+        watchedNow()
+        load()
+    else
+        watchedList(true)
+    end if
+end sub
+
+sub onWatchRead()
+    load()
+end sub
+
+sub onUncovered()
+    if not uiDropped(m.global, "shownVersion") then watchedShown()
 end sub
 
 sub load()

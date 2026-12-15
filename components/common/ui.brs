@@ -390,6 +390,18 @@ function uiDetached() as boolean
     return not n.isSubtype("Scene")
 end function
 
+' Whether this component is on the scene with it and every ancestor
+' visible, as a tab's view is while no pushed view covers its tabs.
+function uiShown() as boolean
+    if uiDetached() then return false
+    n = m.top
+    while n <> invalid
+        if not n.visible then return false
+        n = n.getParent()
+    end while
+    return true
+end function
+
 ' Whether this component is off the scene; if so, it stops observing
 ' node's named field.
 function uiDropped(node as object, name as string) as boolean

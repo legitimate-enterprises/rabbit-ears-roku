@@ -62,6 +62,9 @@ sub onParams()
     loadShared()
     ' Unwatched dots follow playback, and Favorites a star toggled.
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("watch", "onWatch")
+    m.global.observeFieldScoped("shownVersion", "onUncovered")
+    m.top.observeField("visible", "onUncovered")
     m.empty = uiLabel(m.top, "", 30, false, "dim", m.x, 300)
     load()
 end sub
@@ -302,4 +305,21 @@ sub choose(chip as string)
     if m.grid <> invalid then m.grid.content = invalid
     drawBar()
     load()
+end sub
+
+' A watch change names no title this list shows: it follows watch state only
+' as the playlists with their counts, Songs by Popular or Videos by Recently
+' played.
+sub onWatch()
+    if uiDropped(m.global, "watch") then return
+    watchedList(m.view = "playlists" or (m.view = "songs" and m.sorts.songs = "popular") or (m.view = "videos" and m.sorts.videos = "played"))
+end sub
+
+sub onWatchRead()
+    if m.grid <> invalid then m.keep = m.grid.itemFocused
+    load()
+end sub
+
+sub onUncovered()
+    if not uiDropped(m.global, "shownVersion") then watchedShown()
 end sub

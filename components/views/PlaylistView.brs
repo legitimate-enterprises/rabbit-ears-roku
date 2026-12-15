@@ -10,6 +10,9 @@ sub init()
     m.rings = {}
     m.layout = []
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("watch", "onWatch")
+    m.global.observeFieldScoped("shownVersion", "onUncovered")
+    m.top.observeField("visible", "onUncovered")
 end sub
 
 sub load()
@@ -266,4 +269,25 @@ sub onStateVersion()
     if m.list <> invalid
         netLoad("container", { kind: enumKinds().playlist, id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
     end if
+end sub
+
+' A smart playlist's rules read watch state across every title, so it
+' reads under the once-a-minute rule; another playlist reloads only for a
+' title it holds or its own progress.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") or m.list = invalid then return
+    list = m.top.params.list
+    if list.smart = true
+        watchedList(true)
+    else if liveTouches(event.getData(), liveIds([m.rows, list]))
+        onWatchRead()
+    end if
+end sub
+
+sub onWatchRead()
+    netLoad("container", { kind: enumKinds().playlist, id: m.top.params.list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
+end sub
+
+sub onUncovered()
+    if not uiDropped(m.global, "shownVersion") then watchedShown()
 end sub

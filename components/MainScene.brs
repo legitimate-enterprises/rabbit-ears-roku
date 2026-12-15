@@ -3,8 +3,8 @@ sub init()
     m.top.backgroundColor = uiColor("ground")
     ' stateVersion rises whenever the profile's watch state may have moved
     ' by its own doing, or the server says more than a watch change; views
-    ' that show it reload. locked holds while Who's watching shows.
-    m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, locked: false, signedOut: false })
+    ' that show it reload; shownVersion rises as a view is uncovered. locked holds while Who's watching shows.
+    m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, shownVersion: 0, locked: false, signedOut: false })
     ' server is the base in use and trust how it is reached, as
     ' lib/trust.brs names the modes; hint is the base kept, which differs
     ' only while a public server is reached on this network. serverId and
@@ -525,6 +525,7 @@ sub pop()
     drop(m.stack.Pop())
     top = m.stack.Peek()
     top.visible = true
+    m.global.shownVersion = m.global.shownVersion + 1
     top.setFocus(true)
     bannerDraw()
     if m.stale
