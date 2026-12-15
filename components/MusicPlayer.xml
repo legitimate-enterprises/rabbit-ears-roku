@@ -11,6 +11,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/localcheck.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/quality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/position.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/playlist.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/station.brs" />
     <interface>

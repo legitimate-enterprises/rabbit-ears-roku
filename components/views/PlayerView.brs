@@ -242,7 +242,7 @@ sub onStarted(event as object)
     end if
     m.info = r.data
     m.info.nextId = playerNextId(m.info.nextId, m.top.params, m.tg <> invalid, m.shuffle, m.queue)
-    m.watch.control = "run"
+    if m.watch.state <> "run" then m.watch.control = "run"
     m.report.control = "start"
     ' In a Watch together the stream waits held for its shared state to start it.
     load(r.data.stream, m.tg <> invalid)
@@ -780,9 +780,10 @@ sub onSegment(event as object)
     if moved and m.stream.auto = true and m.overlay.visible and m.menu = invalid then drawOverlay()
 end sub
 
-' Position and throughput every 10 seconds and on every stall.
+' Position and throughput every 10 seconds while it plays, and on every
+' stall.
 sub onReport()
-    if m.stream = invalid then return
+    if m.stream = invalid or not playerReports(m.video.state, m.hold) then return
     path = { sessionId: m.stream.sessionId }
     measured = 0
     info = m.video.streamInfo
@@ -794,7 +795,44 @@ sub onReport()
 end sub
 
 sub onThroughput(event as object)
-    onUpdate(event)
+    r = event.getData()
+    if r <> invalid and r.status = 404 and m.stream <> invalid
+        askReaped()
+    else
+        onUpdate(event)
+    end if
+end sub
+
+' A 404 for the session: the server ends one after 30 minutes without a
+' report, as a long pause leaves it.
+sub askReaped()
+    netCall("getPlaybackSession", { sessionId: m.stream.sessionId }, {}, invalid, "onReapAsked")
+end sub
+
+sub onReapAsked(event as object)
+    if m.gone or m.stream = invalid then return
+    if playerReaped(event.getData())
+        restartSession()
+    else if m.video.state = "error"
+        fail("This won't play on this TV.")
+    end if
+end sub
+
+' A new session from where the viewer was.
+sub restartSession()
+    at = nowMs()
+    m.stream = invalid
+    m.video.control = "stop"
+    m.loading.visible = true
+    if m.station <> invalid
+        tune()
+        return
+    end if
+    p = {}
+    p.Append(m.top.params)
+    p.positionMs = at
+    p.Delete("together")
+    begin(p)
 end sub
 
 sub onReported()
@@ -838,6 +876,8 @@ sub onFailed(event as object)
     r = event.getData()
     if r.ok
         load(r.data.stream, m.hold)
+    else if r.status = 404 and m.stream <> invalid
+        askReaped()
     else
         fail("This won't play on this TV. " + r.message)
     end if

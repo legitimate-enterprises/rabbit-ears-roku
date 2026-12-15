@@ -1,6 +1,6 @@
 ' One audio-only session per song: started when the song starts, its
-' position reported every 10 seconds, ended when it stops. The queue lives
-' here, not on the server. A station sets the queue aside as it was and
+' position reported every 10 seconds while it plays, ended when it stops.
+' The queue lives here, not on the server. A station sets the queue aside as it was and
 ' plays what the server has on, one session per song, ignoring every
 ' command but Stop; Stop brings the queue back held at its song, which
 ' play resumes where it was. A queue that starts from part of a list grows
@@ -260,6 +260,8 @@ sub onState()
     else if state = "error" and m.stream <> invalid
         clientFailure(m.audio.errorMsg + " (" + m.audio.errorCode.ToStr() + ")")
     else if state = "playing" or state = "paused"
+        ' A pause tells the server where it stopped; no report follows until it plays.
+        if state = "paused" and m.stream <> invalid then netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: nowMs(), paused: true }, "onReported")
         publish()
     end if
 end sub
@@ -276,6 +278,8 @@ sub onFailover(event as object)
         play(r.data.stream, m.onAir.song.title)
     else if r.ok
         play(r.data.stream, m.queue[m.index].title)
+    else if r.status = 404 and m.stream <> invalid
+        askReaped()
     else if m.station <> invalid
         stopStation()
         alert(message)
@@ -294,8 +298,37 @@ function nowMs() as integer
 end function
 
 sub onReport()
+    if m.stream = invalid or not playerReports(m.audio.state, false) then return
+    netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: nowMs() }, "onPositionReported")
+end sub
+
+sub onPositionReported(event as object)
+    if event.getData().status = 404 and m.stream <> invalid then askReaped()
+end sub
+
+' A 404 for the session: the server ends one after 30 minutes without a
+' report, as a long pause leaves it.
+sub askReaped()
+    netCall("getPlaybackSession", { sessionId: m.stream.sessionId }, {}, invalid, "onReapAsked")
+end sub
+
+' A reaped song starts again from where it was; a station tunes in again.
+' Any other end of the session is a failure.
+sub onReapAsked(event as object)
+    r = event.getData()
     if m.stream = invalid then return
-    netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: nowMs(), paused: m.audio.state = "paused" }, "onReported")
+    if not playerReaped(r)
+        if m.audio.state = "error" then failed(r, "This song won't play on this TV.")
+        return
+    end if
+    if m.station <> invalid
+        endSession()
+        m.audio.control = "stop"
+        askStation()
+    else
+        m.heldMs = nowMs()
+        startSong()
+    end if
 end sub
 
 sub onReported()

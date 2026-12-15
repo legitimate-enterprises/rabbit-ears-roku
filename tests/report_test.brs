@@ -39,6 +39,9 @@ sub testLeavesOutWhatIsExpected()
     assertEqual(reportWorth("unlockProfile", answer(403, "forbidden")), false, "wrong PIN")
     assertEqual(reportWorth("getWatchState", answer(404, "not_found")), false, "no watch state yet")
     assertEqual(reportWorth("getWatchTogether", answer(404, "not_found")), false, "ended")
+    for each op in ["reportPlaybackPosition", "reportPlaybackThroughput", "reportPlaybackEvent", "getPlaybackSession", "endPlayback"]
+        assertEqual(reportWorth(op, answer(404, "not_found")), false, op + " for a session the server reaped")
+    end for
     assertEqual(reportWorth("startStationPlayback", answer(409, "off_air")), false, "off the air")
     assertEqual(reportWorth("signIn", answer(400, "bad_request")), false, "sign-in")
     assertEqual(reportWorth("pollDeviceLink", answer(404, "not_found")), false, "sign-in by code")
