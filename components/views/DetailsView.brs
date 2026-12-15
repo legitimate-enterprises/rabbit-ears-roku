@@ -2,6 +2,7 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("stateVersion", "reload")
+    m.global.observeFieldScoped("watch", "onWatch")
     m.audioTrackId = invalid
     m.editionId = invalid
 end sub

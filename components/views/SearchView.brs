@@ -10,6 +10,7 @@ sub init()
     sectionsInit(680, 1240, "Search")
     netLoad("decor", { profileId: m.global.profileId }, "onStates")
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("watch", "onWatch")
     m.wait = uiTimer(0.3, false, "onWait")
     m.controls.keyboard = m.keyboard
     m.controls.results = m.results
@@ -77,3 +78,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "right" and m.sections.Count() = 0 then return true
     return uiArrow(key)
 end function
+
+' Only a change to a title among the results reads the states again.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") then return
+    if liveTouches(event.getData(), liveIds([m.sections])) then netLoad("decor", { profileId: m.global.profileId }, "onStates")
+end sub

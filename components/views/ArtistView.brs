@@ -3,6 +3,7 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.music.observeFieldScoped("now", "onNow")
+    m.global.observeFieldScoped("watch", "onWatch")
     m.list = invalid
     m.shuffle = false
     m.controls = {}
@@ -152,3 +153,17 @@ function onKeyEvent(key as string, press as boolean) as boolean
     m.page.translation = [0, y]
     return moved
 end function
+
+' Popular follows the songs' play counts: it is read again only when a
+' change is to one of its songs.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") or m.list = invalid then return
+    if liveTouches(event.getData(), liveIds([m.popular])) then netCall("listMusicSongs", {}, { artistId: m.artist.id, sort: "popular", limit: 5 }, invalid, "onPopular")
+end sub
+
+sub onPopular(event as object)
+    r = event.getData()
+    if not r.ok then return
+    m.popular = r.data.items
+    onNow()
+end sub

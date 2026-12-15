@@ -11,6 +11,13 @@ sub reload()
     netLoad("details", { itemId: m.top.params.item.id, profileId: m.global.profileId }, "onDetails")
 end sub
 
+' Only a change to a title the page shows reloads it.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") or m.d = invalid then return
+    d = m.d
+    if liveTouches(event.getData(), liveIds([d.item, d.show, d.season, d.seasons, d.episodes, d.next, d.related])) then reload()
+end sub
+
 sub onDetails(event as object)
     r = event.getData()
     if not r.ok

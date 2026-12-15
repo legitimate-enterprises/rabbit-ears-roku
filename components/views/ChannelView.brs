@@ -2,6 +2,7 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("watch", "onWatch")
     m.page = invalid
     m.controls = {}
     m.rings = {}
@@ -157,3 +158,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     m.page.translation = [0, y]
     return moved
 end function
+
+' Only a change to a video of the channel reloads it.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") or m.page = invalid then return
+    if liveTouches(event.getData(), liveIds([m.channel, m.videos])) then load()
+end sub

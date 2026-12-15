@@ -6,6 +6,7 @@ sub init()
     m.rings = {}
     m.layout = []
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("watch", "onWatch")
 end sub
 
 sub load()
@@ -107,4 +108,10 @@ sub onDecor(event as object)
     addTiles(m.items)
     list.content = root
     if at > 0 then list.jumpToItem = at
+end sub
+
+' Only a change to a title of the person reads the states again.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") or m.controls.grid = invalid then return
+    if liveTouches(event.getData(), liveIds([m.items])) then netLoad("decor", { profileId: m.global.profileId }, "onDecor")
 end sub

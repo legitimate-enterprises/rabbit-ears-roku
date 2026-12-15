@@ -9,6 +9,7 @@ sub init()
     m.layout = []
     m.progress = invalid
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("watch", "onWatch")
 end sub
 
 sub load()
@@ -175,4 +176,10 @@ sub onStateVersion()
     if m.controls.movies <> invalid
         load()
     end if
+end sub
+
+' Only a change to a movie of the collection, or its own progress, reloads it.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") then return
+    if m.controls.movies <> invalid and liveTouches(event.getData(), liveIds([m.movies, m.top.params.collection])) then load()
 end sub

@@ -3,6 +3,7 @@
 sub init()
     m.top.observeField("focusedChild", "uiRestore")
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
+    m.global.observeFieldScoped("watch", "onWatch")
     m.d = invalid
     m.controls = {}
     m.rings = {}
@@ -161,3 +162,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return true
 end function
+
+' Only a change to the video or one shown beside it reloads it.
+sub onWatch(event as object)
+    if uiDropped(m.global, "watch") or m.d = invalid then return
+    if liveTouches(event.getData(), liveIds([m.d.video, m.d.related, m.d.more])) then load()
+end sub
