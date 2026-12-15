@@ -28,20 +28,120 @@ function liveStep(state as object, r as object) as object
     return { state: { cursor: state.cursor, waitMs: longer }, events: invalid, waitMs: state.waitMs, done: r.status > 0 and r.status < 500 }
 end function
 
-' Whether a batch changes what the browsing views show. This device's own
-' playback does not, since the app reloads after it; nor a start, which
-' moves no watch state; nor Watch together, which details asks about; nor
-' a household's change, which the app reads /me for.
-function liveMoves(events as object, deviceId as dynamic) as boolean
+' Whether a batch changes what every browsing view shows: a resync, a scan,
+' a station or a playlist. Watch changes reach only the views they touch,
+' by liveWatched; nor does a household's change, which the app reads /me
+' for, nor Watch together, which details asks about.
+function liveMoves(events as object) as boolean
     if events.Count() = 0 then return true
     for each e in events
-        if e.kind = "playback"
-            if e.change <> "started" and (e.deviceId = invalid or e.deviceId <> deviceId) then return true
-        else if e.kind <> "watch_together" and e.kind <> "household"
-            return true
-        end if
+        if e.kind <> "watch_together" and e.kind <> "household" and not liveWatchKind(e.kind) then return true
     end for
     return false
+end function
+
+function liveWatchKind(kind as string) as boolean
+    return kind = "watch_state" or kind = "progress" or kind = "playback"
+end function
+
+' Whether a batch holds only watch changes and playback events.
+function liveOnlyWatched(events as object) as boolean
+    if events.Count() = 0 then return false
+    for each e in events
+        if not liveWatchKind(e.kind) then return false
+    end for
+    return true
+end function
+
+' What a batch moves of the profile's watch state, as { ids } keyed by the
+' id of each title, playlist or collection; invalid for none. The server
+' sends a profile only its own events. A start moves nothing, nor does this
+' device's own playback, since the app reloads after it; a stop or a move
+' naming no title has none to match.
+function liveWatched(events as object, deviceId as dynamic) as dynamic
+    ids = {}
+    for each e in events
+        id = invalid
+        if e.kind = "watch_state"
+            id = e.itemId
+        else if e.kind = "progress"
+            id = e.playlistId
+            if id = invalid then id = e.collectionId
+        else if e.kind = "playback" and e.change <> "started" and (e.deviceId = invalid or e.deviceId <> deviceId)
+            id = e.itemId
+        end if
+        if id <> invalid then ids[id.ToStr()] = true
+    end for
+    if ids.Count() = 0 then return invalid
+    return { ids: ids }
+end function
+
+' Two watch changes as one; either may be invalid.
+function liveJoined(a as dynamic, b as dynamic) as dynamic
+    if a = invalid then return b
+    if b = invalid then return a
+    ids = {}
+    ids.Append(a.ids)
+    ids.Append(b.ids)
+    return { ids: ids }
+end function
+
+' The ids of the titles, shows, playlists and collections a screen shows,
+' by the id, itemId and showId of what its parts hold, however deep. Pass
+' the parts that are shown, never a map of every state the profile has.
+function liveIds(parts as dynamic) as object
+    ids = {}
+    liveCollect(parts, ids)
+    return ids
+end function
+
+sub liveCollect(node as dynamic, ids as object)
+    kind = Type(node)
+    if kind = "roArray"
+        for each x in node
+            liveCollect(x, ids)
+        end for
+    else if kind = "roAssociativeArray"
+        for each k in node
+            v = node[k]
+            if (k = "id" or k = "itemId" or k = "showId") and GetInterface(v, "ifString") <> invalid
+                ids[v] = true
+            else
+                liveCollect(v, ids)
+            end if
+        end for
+    end if
+end sub
+
+' Whether a watch change moves something shown, as liveIds gives it.
+function liveTouches(change as dynamic, shown as object) as boolean
+    if change = invalid then return false
+    for each id in change.ids
+        if shown.DoesExist(id) then return true
+    end for
+    return false
+end function
+
+' A list that follows watch changes without naming what it shows: state,
+' from liveReadNew, says whether one arrived since its last read and when
+' that was, in seconds. The first change reads at once, later ones at most
+' once a minute, and one that arrived while hidden reads once on showing.
+function liveReadNew() as object
+    return { dirty: false, last: invalid }
+end function
+
+function liveReadNote(state as object) as object
+    return { dirty: true, last: state.last }
+end function
+
+' { state, read, wait }: whether to read now, else seconds to wait before
+' asking again, 0 for none.
+function liveReadStep(state as object, visible as boolean, now as float, shown as boolean) as object
+    if not state.dirty or not visible then return { state: state, read: false, wait: 0 }
+    if shown or state.last = invalid or now - state.last >= limitSeconds("watchRead")
+        return { state: { dirty: false, last: now }, read: true, wait: 0 }
+    end if
+    return { state: state, read: false, wait: limitSeconds("watchRead") - (now - state.last) }
 end function
 
 ' Whether the active profile's Hide kids' content differs between two

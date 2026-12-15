@@ -1,8 +1,9 @@
 sub init()
     m.top.backgroundURI = ""
     m.top.backgroundColor = uiColor("ground")
-    ' stateVersion rises whenever the profile's watch state may have moved;
-    ' views that show it reload. locked holds while Who's watching shows.
+    ' stateVersion rises whenever the profile's watch state may have moved
+    ' by its own doing, or the server says more than a watch change; views
+    ' that show it reload. locked holds while Who's watching shows.
     m.global.addFields({ server: "", serverName: "", token: "", discovered: false, me: {}, profileId: "", servers: [], decoder: {}, stateVersion: 0, locked: false, signedOut: false })
     ' server is the base in use and trust how it is reached, as
     ' lib/trust.brs names the modes; hint is the base kept, which differs
@@ -26,6 +27,9 @@ sub init()
     ' player and details to read their own from.
     m.global.addFields({ stationVersion: 0, playlistVersion: 0, libraryVersion: 0, hideVersion: 0 })
     m.global.addField("live", "assocarray", true)
+    ' watch holds { ids } of the titles, playlists and collections whose
+    ' watch state moved, for the views that show them.
+    m.global.addField("watch", "assocarray", true)
     ' What ApiTask keeps: cacheExpired is the second of the last write the
     ' server answered, and cacheVersion rises when a refresh changed a kept answer.
     m.global.addFields({ cacheExpired: 0, cacheVersion: 0 })
@@ -42,6 +46,7 @@ sub init()
     m.global.addField("recentErrors", "array", false)
     m.live = { cursor: "", waitMs: 1000 }
     m.stale = false
+    m.held = invalid
     m.liveTimer = uiTimer(1, false, "follow")
     m.sayTimer = uiTimer(4, false, "onSaid")
     ' Music plays on under every view until a video plays or Who's watching shows.
@@ -270,16 +275,20 @@ sub onEvents(event as object)
     end if
 end sub
 
-' Views reload as their counter rises. Under the player they wait for it
-' to close, so that a library is not read again while a title plays.
+' Views reload as their counter rises, and those a watch change touches as
+' watch names it. Under the player they wait for it to close, so that a
+' library is not read again while a title plays.
 sub tell(events as object)
     if m.global.locked or m.global.me.device = invalid then return
     m.global.live = { events: events }
+    watched = liveWatched(events, m.global.me.device.id)
     if m.stack.Peek().subtype() = "PlayerView"
-        m.stale = true
+        if not liveOnlyWatched(events) then m.stale = true
+        m.held = liveJoined(m.held, watched)
         return
     end if
-    if liveMoves(events, m.global.me.device.id) then m.global.stateVersion = m.global.stateVersion + 1
+    if watched <> invalid then m.global.watch = watched
+    if liveMoves(events) then m.global.stateVersion = m.global.stateVersion + 1
     if liveNames(events, "station") then m.global.stationVersion = m.global.stationVersion + 1
     if liveNames(events, "playlist") then m.global.playlistVersion = m.global.playlistVersion + 1
     if liveNames(events, "library") then m.global.libraryVersion = m.global.libraryVersion + 1
@@ -520,7 +529,12 @@ sub pop()
     bannerDraw()
     if m.stale
         m.stale = false
+        m.held = invalid
         tell([])
+    else if m.held <> invalid
+        watched = m.held
+        m.held = invalid
+        m.global.watch = watched
     end if
 end sub
 
