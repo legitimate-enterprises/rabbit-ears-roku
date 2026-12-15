@@ -19,7 +19,10 @@ Ears server or is invited to one.
   on that Roku, signed in to a demo server through a build that keeps its
   own registry section, so a store install's sign-in stays untouched. The run
   fails on a screen it does not expect, so it doubles as an end-to-end check;
-  `docs/manual-checks.md` lists what a person still judges.
+  `docs/manual-checks.md` lists what a person still judges. The store takes
+  six 1920x1080 shots; the set skips `02` (movie details, which Watch
+  Together's shot already shows) and keeps the numbering the other clients'
+  sets share.
 - The version is `M.m.N`: `major_version` and `minor_version` from
   `manifest`, which only the owner raises, and the commit count on `main`.
 - `make deploy` tags `origin/main` `v<version>` once CI is green there.
