@@ -307,12 +307,10 @@ sub choose(chip as string)
     load()
 end sub
 
-' A watch change names no title this list shows: it follows watch state only
-' as the playlists with their counts, Songs by Popular or Videos by Recently
-' played.
+' A watch change names no title this list shows.
 sub onWatch()
     if uiDropped(m.global, "watch") then return
-    watchedList(m.view = "playlists" or (m.view = "songs" and m.sorts.songs = "popular") or (m.view = "videos" and m.sorts.videos = "played"))
+    watchedList(liveListFollows(m.view, m.sorts[m.view]))
 end sub
 
 sub onWatchRead()

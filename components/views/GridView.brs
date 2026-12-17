@@ -113,20 +113,11 @@ sub onVisible()
     onUncovered()
 end sub
 
-' A watch change names no title this list shows: it follows watch state
-' only as a list of playlists or collections with their counts, or of shows
-' with theirs, or when sorted by Last watched or filtered to Unwatched or In
-' progress.
+' A watch change names no title this list shows.
 sub onWatch()
     if uiDropped(m.global, "watch") then return
-    watchedList(watchDepends())
+    watchedList(liveListFollows(m.view, m.sort))
 end sub
-
-function watchDepends() as boolean
-    if m.view = "playlists" or m.view = "collections" then return true
-    if m.view <> "library" then return false
-    return m.top.params.kind = enumKinds().show or m.sort = "watched" or m.on.DoesExist("unwatched") or m.on.DoesExist("progress")
-end function
 
 sub onWatchRead()
     if m.view = "playlists"

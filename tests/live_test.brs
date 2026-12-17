@@ -185,3 +185,14 @@ end sub
 sub testMoveHereComesFirstAndEveryProfileIsOfferedWatchTogether()
     assertEqual(liveChoices(), ["Move here", "Watch Together", "Cancel"])
 end sub
+
+sub testAListFollowsWatchChangesWhereItsTilesShowWatchState()
+    for each view in ["library", "videos", "channels", "playlists", "collections"]
+        assertTrue(liveListFollows(view, "title"), view)
+    end for
+    assertTrue(liveListFollows("songs", "popular"), "plays order Popular")
+    assertTrue(not liveListFollows("songs", "title"))
+    for each view in ["stations", "albums", "artists"]
+        assertTrue(not liveListFollows(view, invalid), view)
+    end for
+end sub

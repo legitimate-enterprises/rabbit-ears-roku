@@ -122,6 +122,14 @@ function liveTouches(change as dynamic, shown as object) as boolean
     return false
 end function
 
+' Whether a list in view, sorted by sort, follows a watch change that names
+' none of its tiles: its tiles show watched marks, resume bars or unwatched
+' counts, its rows their counts, or Popular orders it by plays.
+function liveListFollows(view as string, sort as dynamic) as boolean
+    if view = "library" or view = "videos" or view = "channels" or view = "playlists" or view = "collections" then return true
+    return view = "songs" and sort = "popular"
+end function
+
 ' A list that follows watch changes without naming what it shows: state,
 ' from liveReadNew, says whether one arrived since its last read and when
 ' that was, in seconds. The first change reads at once, later ones at most
