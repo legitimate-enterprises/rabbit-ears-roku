@@ -123,6 +123,7 @@ sub onHome(event as object)
     end if
     m.rows = invalid
     uiClear(m.top)
+    watchedRedrawn()
     m.controls = {}
     m.rings = {}
     m.layout = []

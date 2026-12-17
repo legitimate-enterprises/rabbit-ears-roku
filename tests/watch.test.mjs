@@ -3,7 +3,8 @@
 // for the names its observers are given as strings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { brsValues } from "./brs-eval.mjs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -54,4 +55,62 @@ test("a watch change from elsewhere expires what is kept before the views it rea
   }
   const pop = scene.match(/^sub pop\(\)[\s\S]*?^end sub$/m)[0];
   assert.ok(pop.indexOf("m.global.cacheExpired = ") < pop.indexOf("if m.stale"), "a held change expires even when everything loads again");
+});
+
+test("a list's wait for its next read survives a redraw that clears the view", () => {
+  mkdirSync(join(root, "build/tests"), { recursive: true });
+  // A view's m with a Timer as a child that a redraw takes away, as
+  // uiClear does; onWatchRead counts reads.
+  writeFileSync(
+    join(root, "build/tests/watching-stub.brs"),
+    `function waited(redraw as string) as object
+    m.top = { appendChild: function(n as object) as boolean
+            n.parent = m
+            return true
+        end function }
+    m.reads = invalid
+    m.readTimer = invalid
+    m.read = 0
+    watchedList(true)
+    if redraw = "before" then m.readTimer.parent = invalid
+    watchedList(true)
+    if redraw = "after"
+        m.readTimer.parent = invalid
+        m.readTimer.control = "stop"
+        watchedRedrawn()
+    end if
+    return { read: m.read, attached: m.readTimer.parent <> invalid, control: m.readTimer.control }
+end function
+
+function uiTimer(seconds as float, again as boolean, handler as string) as object
+    t = { duration: seconds, control: "", parent: invalid, getParent: function() as dynamic
+            return m.parent
+        end function }
+    m.top.appendChild(t)
+    return t
+end function
+
+function uiShown() as boolean
+    return true
+end function
+
+' The device's, which brs lacks: both changes come in the same second.
+function Uptime(dummy as integer) as float
+    return 100.0
+end function
+
+function uiDetached() as boolean
+    return false
+end function
+
+sub onWatchRead()
+    m.read = m.read + 1
+end sub
+`,
+  );
+  const v = brsValues({ before: 'waited("before")', after: 'waited("after")' }, ["components/common/watching.brs", "build/tests/watching-stub.brs"]);
+  assert.deepEqual(v.before, { read: 1, attached: true, control: "start" }, "a timer a redraw took is put back before it starts");
+  assert.deepEqual(v.after, { read: 1, attached: true, control: "start" }, "one running when a redraw took it starts again");
+  const home = readFileSync(join(root, "components/views/HomeView.brs"), "utf8");
+  assert.match(home, /uiClear\(m\.top\)\n(?:.*\n)*?\s+watchedRedrawn\(\)/, "Home's redraw puts back the wait it cleared");
 });
