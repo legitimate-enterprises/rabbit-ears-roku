@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   roku:
-    runs-on: [self-hosted, macOS, m4, release]
+    runs-on: [self-hosted, macOS, mac-arm, release]
     permissions:
       actions: read
       contents: write

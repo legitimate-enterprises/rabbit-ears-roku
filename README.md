@@ -1,5 +1,5 @@
 # Rabbit Ears for Roku
-The Roku app for [Rabbit Ears](https://github.com/legitimate-enterprises/rabbit-ears),
+The Roku app for [Rabbit Ears](https://github.com/rabbitears-media/server),
 a self-hosted open-source media server. It is for anyone who runs a Rabbit
 Ears server or is invited to one.
 
