@@ -287,7 +287,11 @@ sub tell(events as object)
         m.held = liveJoined(m.held, watched)
         return
     end if
-    if watched <> invalid then m.global.watch = watched
+    if watched <> invalid
+        ' The views it reaches read from the server, not what is kept.
+        m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
+        m.global.watch = watched
+    end if
     if liveMoves(events) then m.global.stateVersion = m.global.stateVersion + 1
     if liveNames(events, "station") then m.global.stationVersion = m.global.stationVersion + 1
     if liveNames(events, "playlist") then m.global.playlistVersion = m.global.playlistVersion + 1
@@ -528,6 +532,7 @@ sub pop()
     m.global.shownVersion = m.global.shownVersion + 1
     top.setFocus(true)
     bannerDraw()
+    if m.held <> invalid then m.global.cacheExpired = CreateObject("roDateTime").AsSeconds()
     if m.stale
         m.stale = false
         m.held = invalid

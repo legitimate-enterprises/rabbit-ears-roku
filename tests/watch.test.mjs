@@ -41,5 +41,17 @@ test("a view that follows watch changes includes what its handler calls", () => 
 test("no view reloads on a watch change by stateVersion alone, which user actions raise", () => {
   const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
   assert.match(scene, /if liveMoves\(events\) then m\.global\.stateVersion/);
-  assert.match(scene, /if watched <> invalid then m\.global\.watch = watched/);
+  assert.match(scene, /m\.global\.watch = watched/);
+});
+
+test("a watch change from elsewhere expires what is kept before the views it reaches read again", () => {
+  const scene = readFileSync(join(root, "components/MainScene.brs"), "utf8");
+  const subs = scene.split(/^end sub$/m).filter((s) => /m\.global\.watch = /.test(s));
+  assert.equal(subs.length, 2, "the batch told at once, and the one held while the player was up");
+  for (const s of subs) {
+    const expired = s.indexOf("m.global.cacheExpired = ");
+    assert.ok(expired >= 0 && expired < s.indexOf("m.global.watch = "), s.match(/^sub \w+/m)[0]);
+  }
+  const pop = scene.match(/^sub pop\(\)[\s\S]*?^end sub$/m)[0];
+  assert.ok(pop.indexOf("m.global.cacheExpired = ") < pop.indexOf("if m.stale"), "a held change expires even when everything loads again");
 });
