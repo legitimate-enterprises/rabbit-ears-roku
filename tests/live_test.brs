@@ -4,8 +4,8 @@ function answer(cursor as string, events as object, resync = false as boolean) a
     return { ok: true, status: 200, data: { cursor: cursor, resync: resync, events: events } }
 end function
 
-function failure(status as integer) as object
-    return { ok: false, status: status, data: invalid }
+function failure(status as integer, code = "" as string) as object
+    return { ok: false, status: status, data: invalid, code: code }
 end function
 
 function session(id as integer, thisDevice as boolean, positionMs as integer) as object
@@ -39,9 +39,14 @@ sub testAFailureWaitsLongerEachTimeFromTheSameCursor()
     assertTrue(not liveStep(state, failure(0)).done)
 end sub
 
-sub testSignedOutLockedOrAServerWithoutTheStreamStops()
-    for each status in [401, 403, 404]
-        assertTrue(liveStep({ cursor: "3.2", waitMs: 1000 }, failure(status)).done, status.ToStr())
+sub testOnlySignedOutOrLockedStops()
+    assertTrue(liveStep({ cursor: "3.2", waitMs: 1000 }, failure(401, "unauthorized")).done, "signed out")
+    assertTrue(liveStep({ cursor: "3.2", waitMs: 1000 }, failure(403, "device_locked")).done, "locked")
+    for each status in [400, 403, 404, 409, 429]
+        took = liveStep({ cursor: "3.2", waitMs: 2000 }, failure(status, "bad_request"))
+        assertTrue(not took.done, status.ToStr())
+        assertEqual(took.waitMs, 2000, "waits as for any failure")
+        assertEqual(took.state, { cursor: "3.2", waitMs: 4000 })
     end for
 end sub
 

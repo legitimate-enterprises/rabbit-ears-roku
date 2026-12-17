@@ -16,7 +16,7 @@ end function
 ' waitMs }: the state to go on from; events to tell, invalid for none and
 ' empty for a resync, when everything loads again; waitMs before the next
 ' poll, which a failure doubles to 30 seconds; and done, for a device
-' signed out or locked or a server without the stream.
+' signed out or locked. Any other failure, a 4xx too, is tried again.
 function liveStep(state as object, r as object) as object
     if r.ok
         events = invalid
@@ -25,7 +25,7 @@ function liveStep(state as object, r as object) as object
     end if
     longer = state.waitMs * 2
     if longer > 30000 then longer = 30000
-    return { state: { cursor: state.cursor, waitMs: longer }, events: invalid, waitMs: state.waitMs, done: r.status > 0 and r.status < 500 }
+    return { state: { cursor: state.cursor, waitMs: longer }, events: invalid, waitMs: state.waitMs, done: r.status = 401 or (r.status = 403 and apiLocked(r)) }
 end function
 
 ' Whether a batch changes what every browsing view shows: a resync, a scan,
