@@ -473,10 +473,8 @@ function libraryEmptyText(kind as string, view as string, filtered = false as bo
     return ""
 end function
 
-' Whether a Track is forced: forced from server 0.53.0, isForced before it.
 function libraryTrackForced(t as object) as boolean
-    if t.forced <> invalid then return t.forced = true
-    return t.isForced = true
+    return t.forced = true
 end function
 
 ' Whether kind is one of the spec's ItemKind values this build shows.

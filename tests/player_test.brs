@@ -140,7 +140,7 @@ sub testTheStripShowsFiveCardsAroundTheFocusedOne()
 end sub
 
 function subtitleTracks() as object
-    return [{ id: uid(1), language: "eng", isForced: true }, { id: uid(2), language: "fre", isForced: false }, { id: uid(3), language: "eng", isForced: false }]
+    return [{ id: uid(1), language: "eng", forced: true }, { id: uid(2), language: "fre", forced: false }, { id: uid(3), language: "eng", forced: false }]
 end function
 
 sub testCaptionsOffStartsWithTheForcedTrackOnly()
@@ -176,7 +176,7 @@ sub testTheViewersAudioPickWinsOverTheProfilesLanguage()
 end sub
 
 function languageSubtitles() as object
-    return [{ id: uid(1), language: "eng", isForced: false }, { id: uid(2), language: "FRE", isForced: false }, { id: uid(3), language: "fre", isForced: false }]
+    return [{ id: uid(1), language: "eng", forced: false }, { id: uid(2), language: "FRE", forced: false }, { id: uid(3), language: "fre", forced: false }]
 end function
 
 sub testAudioInAnotherLanguageTurnsOnTheFirstFullTrackInTheSubtitleLanguage()
@@ -184,7 +184,7 @@ sub testAudioInAnotherLanguageTurnsOnTheFirstFullTrackInTheSubtitleLanguage()
     assertEqual(playerSubtitleByLanguage("fre", japanese, languageSubtitles(), []), uid(2), "the first, case ignored")
     assertEqual(playerSubtitleByLanguage("eng", japanese, languageSubtitles(), [{ language: "eng" }]), uid(1), "a forced track does not stand in")
     assertEqual(playerSubtitleByLanguage("spa", japanese, languageSubtitles(), [{ language: "spa" }]), "off", "no full track in it")
-    assertEqual(playerSubtitleByLanguage("eng", japanese, [{ id: uid(5), language: "eng", isForced: true }], []), "off", "only a forced one")
+    assertEqual(playerSubtitleByLanguage("eng", japanese, [{ id: uid(5), language: "eng", forced: true }], []), "off", "only a forced one")
 end sub
 
 sub testAudioInTheSubtitleLanguageTurnsOnItsForcedTrackElseOff()
