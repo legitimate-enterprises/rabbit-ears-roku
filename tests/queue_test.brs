@@ -78,6 +78,17 @@ sub testAnUnsupportedVersionKeepsEverything()
     assertEqual(out, { remove: [], tell: [], stop: "unsupported" })
 end sub
 
+sub testAnUnsupportedVersionSaysWhichSideToUpdate()
+    server = "Update the Rabbit Ears server to keep this device in sync."
+    app = "Update Rabbit Ears to keep this device in sync."
+    assertEqual(queueUnsupportedNotice("0.53.0", "0.52.4"), server, "a server older than the build")
+    assertEqual(queueUnsupportedNotice("0.53.0", "0.9.0"), server, "by number, not by text")
+    assertEqual(queueUnsupportedNotice("1.0.0", "0.99.9"), server)
+    assertEqual(queueUnsupportedNotice("0.53.0", "0.53.0"), app, "the server no longer replays this build")
+    assertEqual(queueUnsupportedNotice("0.53.0", "0.60.0"), app)
+    assertEqual(queueUnsupportedNotice("0.53.0", ""), app, "a server that did not say")
+end sub
+
 sub testABatchRefusedWholeGoesAgainOneByOne()
     refused = { ok: false, status: 400, data: invalid, code: "bad_request", message: "" }
     assertEqual(queueAnswer(sent(2), refused), { remove: [], tell: [], stop: "single" })

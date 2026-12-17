@@ -6,7 +6,8 @@
 ' is out of reach. command { op: "settle", id } sends what waits and then
 ' acks, before a sign-out or a lock; { op: "drop" } forgets it. pending is the
 ' entries, which reads show over the server's answers; notice is what the
-' screen says of a write the server rejected.
+' screen says of a write the server rejected, or of every write once the
+' server replays nothing from this build.
 sub init()
     m.top.functionName = "work"
 end sub
@@ -18,7 +19,9 @@ sub work()
     m.global.observeField("token", m.port)
     m.clock = CreateObject("roTimespan")
     m.registry = registryOpen()
-    m.unsupported = false
+    ' What the screen says once the server replays nothing from this build,
+    ' which stops sending until the app starts again; "" until then.
+    m.unsupported = ""
     m.settles = []
     m.due = -1
     m.state = queueLoad(m.registry.Read("queue"))
@@ -78,6 +81,8 @@ function keep(submit as object) as object
     end if
     save()
     schedule(1000)
+    ' Kept, and shown over reads, but not sent: the screen says why.
+    if m.unsupported <> "" then m.top.notice = m.unsupported
     return { ok: true, status: 202, data: invalid, code: "", message: "" }
 end function
 
@@ -105,7 +110,7 @@ end function
 ' Once any write left it, views read again what the server now holds.
 sub flush()
     m.due = -1
-    if m.state.entries.Count() = 0 or m.unsupported or m.global.token = "" then return
+    if m.state.entries.Count() = 0 or m.unsupported <> "" or m.global.token = "" then return
     if not ours()
         m.state.entries = []
         save()
@@ -124,7 +129,10 @@ sub flush()
             tell(t)
         end for
         if out.stop = enumQueueStops().single then limit = 1
-        if out.stop = enumQueueStops().unsupported then m.unsupported = true
+        if out.stop = enumQueueStops().unsupported
+            m.unsupported = queueUnsupportedNotice(queueApiVersion(), serverVersion())
+            m.top.notice = m.unsupported
+        end if
         if out.stop = enumQueueStops().offline then schedule(30000)
         if out.stop <> enumQueueStops().done and out.stop <> enumQueueStops().single then exit while
     end while
@@ -134,12 +142,24 @@ sub flush()
     end if
 end sub
 
-' The server's answer to one batch, through an ApiTask; writes kept while
-' it is out join the queue behind it.
+' The server's answer to one batch.
 function replay(batch as object) as object
+    return ask({ op: "replaySyncActions", params: {}, query: {}, body: batch })
+end function
+
+' The server's own version, the newest it replays, or "" when it does not say.
+function serverVersion() as string
+    r = ask({ op: "getHealth", params: {}, query: {}, body: invalid })
+    if r.ok and Type(r.data) = "roAssociativeArray" and GetInterface(r.data.version, "ifString") <> invalid then return r.data.version
+    return ""
+end function
+
+' The server's answer to request, through an ApiTask; writes kept while it
+' is out join the queue behind it.
+function ask(request as object) as object
     t = CreateObject("roSGNode", "ApiTask")
     t.observeField("response", m.port)
-    t.request = { op: "replaySyncActions", params: {}, query: {}, body: batch }
+    t.request = request
     t.control = "run"
     r = { ok: false, status: 0, data: invalid, code: enumAppErrors().network, message: "" }
     msg = Wait(limitWaitMs("replay"), m.port)

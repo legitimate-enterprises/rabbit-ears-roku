@@ -135,6 +135,28 @@ function queueNotice(op as string) as string
     return "Couldn't save " + queueOp(op, queueOps()).notice + "."
 end function
 
+' What the screen says when the server replays nothing from this build, by
+' which side is older: mine is this build's API version, server the
+' server's own, the newest it replays, or "" when it did not say.
+function queueUnsupportedNotice(mine as string, server as string) as string
+    if server <> "" and queueNewer(mine, server) then return "Update the Rabbit Ears server to keep this device in sync."
+    return "Update Rabbit Ears to keep this device in sync."
+end function
+
+' Whether version a is above b, by major, minor and patch as numbers.
+function queueNewer(a as string, b as string) as boolean
+    x = a.Split(".")
+    y = b.Split(".")
+    for i = 0 to 2
+        p = 0
+        q = 0
+        if i < x.Count() then p = x[i].ToInt()
+        if i < y.Count() then q = y[i].ToInt()
+        if p <> q then return p > q
+    end for
+    return false
+end function
+
 ' Whether a rejection's code means this app sent what it should not, which
 ' is reported as its own error.
 function queueClientBug(code as dynamic) as boolean
