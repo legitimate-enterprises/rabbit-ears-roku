@@ -6,6 +6,13 @@ sub init()
     m.global.observeFieldScoped("watch", "onWatch")
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("watch")
+    return invalid
+end function
+
 sub draw()
     season = m.d.item
     m.episodes = m.d.episodes[season.id.ToStr()]

@@ -22,6 +22,12 @@ sub init()
     netCall("listTrackLanguages", {}, {}, invalid, "onLanguages")
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("hideVersion")
+    return invalid
+end function
+
 ' The pickers list the library's languages; until they arrive, or if they
 ' cannot, a picker lists None and the profile's own.
 sub onLanguages(event as object)

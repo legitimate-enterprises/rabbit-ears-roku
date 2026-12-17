@@ -13,6 +13,15 @@ sub init()
     load()
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("stationVersion")
+    m.global.unobserveFieldScoped("watch")
+    m.global.unobserveFieldScoped("shownVersion")
+    return invalid
+end function
+
 ' A view the router dropped stops listening.
 sub onVersion(event as object)
     if not uiDropped(m.global, event.getField()) then load()

@@ -7,6 +7,14 @@ sub init()
     m.editionId = invalid
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("watch")
+    m.global.unobserveFieldScoped("live")
+    return invalid
+end function
+
 ' Leaves this TV's Watch together when the router drops or covers the view.
 function leaveTogether() as dynamic
     return togetherHeld()

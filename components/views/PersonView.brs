@@ -9,6 +9,13 @@ sub init()
     m.global.observeFieldScoped("watch", "onWatch")
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("watch")
+    return invalid
+end function
+
 sub load()
     p = m.top.params.person
     uiRound(m.top, p.id, uiMargin(), uiMargin(), 160, "person", uiPersonArtUrl(p), formatPersonColor(p.id))

@@ -69,6 +69,17 @@ sub onParams()
     load()
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.music.unobserveFieldScoped("now")
+    m.global.unobserveFieldScoped("stationVersion")
+    m.global.unobserveFieldScoped("playlistVersion")
+    m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("watch")
+    m.global.unobserveFieldScoped("shownVersion")
+    return invalid
+end function
+
 sub placeChip()
     if m.chipNode <> invalid then m.chipNode.translation = [m.top.chipRight, 44]
 end sub

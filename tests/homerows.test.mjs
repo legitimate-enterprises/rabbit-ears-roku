@@ -18,7 +18,7 @@ test("a saved Home row list replaces the profile's and Home asks for itself agai
   assert.match(body(prefs, "onHomeSaved"), /s = m\.homeSave[\s\S]*?profileSaved\(who\.profiles, m\.profile\.id, s\.body\)/);
   const closed = body(tabs, "preferencesClosed");
   assert.match(closed, /profileHomeShown\(m\.profile\) <> m\.homeShown/);
-  assert.match(closed, /m\.page\.removeChild\(v\)\s+m\.views\.Delete\("home"\)\s+if m\.tabs\[m\.tab\] = "home" then show\(m\.tab\)/);
+  assert.match(closed, /drop\(v\)\s+m\.views\.Delete\("home"\)\s+if m\.tabs\[m\.tab\] = "home" then show\(m\.tab\)/);
 });
 
 test("Preferences is a view the profile menu pushes, and Back from it reopens the menu on it", () => {

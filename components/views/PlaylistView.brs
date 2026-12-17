@@ -15,6 +15,15 @@ sub init()
     m.top.observeField("visible", "onUncovered")
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("watch")
+    m.global.unobserveFieldScoped("shownVersion")
+    m.global.music.unobserveFieldScoped("now")
+    return invalid
+end function
+
 sub load()
     list = m.top.params.list
     m.music = list.kind = enumLibraries().music

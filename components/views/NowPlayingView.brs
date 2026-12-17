@@ -27,6 +27,14 @@ sub init()
     m.details = false
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.music.unobserveFieldScoped("now")
+    m.music.unobserveFieldScoped("position")
+    m.global.unobserveFieldScoped("stateVersion")
+    return invalid
+end function
+
 sub load()
     draw()
 end sub

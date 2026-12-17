@@ -52,6 +52,17 @@ sub onParams()
     loadShared()
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("stateVersion")
+    m.global.unobserveFieldScoped("libraryVersion")
+    m.global.unobserveFieldScoped("stationVersion")
+    m.global.unobserveFieldScoped("playlistVersion")
+    m.global.unobserveFieldScoped("watch")
+    m.global.unobserveFieldScoped("shownVersion")
+    return invalid
+end function
+
 ' The titles load again as a scan changes the library, their states as
 ' watch states change, and the stations or playlists showing as the server
 ' says they changed; a view the router dropped stops listening.

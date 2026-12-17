@@ -29,5 +29,6 @@
     <interface>
         <field id="params" type="assocarray" onChange="load" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />
+        <function name="close" />
     </interface>
 </component>

@@ -34,5 +34,6 @@
         <!-- Where the tab bar leaves room for the now-playing chip, left of the profile. -->
         <field id="chipRight" type="integer" onChange="placeChip" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />
+        <function name="close" />
     </interface>
 </component>

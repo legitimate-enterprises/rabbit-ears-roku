@@ -15,6 +15,24 @@ sub init()
     loadLibraries()
 end sub
 
+' The router drops the view: an observer left on m.global would keep it, or
+' a tab's view, alive.
+function close() as dynamic
+    m.global.unobserveFieldScoped("libraryVersion")
+    m.global.unobserveFieldScoped("hideVersion")
+    m.global.unobserveFieldScoped("serverName")
+    m.global.unobserveFieldScoped("me")
+    for each name in m.views
+        drop(m.views[name])
+    end for
+    return invalid
+end function
+
+sub drop(v as object)
+    v.callFunc("close")
+    m.page.removeChild(v)
+end sub
+
 ' A view the router dropped stops listening.
 sub onLibraryVersion()
     if not uiDropped(m.global, "libraryVersion") then loadLibraries()
@@ -164,7 +182,7 @@ sub preferencesClosed()
     if profileHomeShown(m.profile) <> m.homeShown
         v = m.views.home
         if v <> invalid
-            m.page.removeChild(v)
+            drop(v)
             m.views.Delete("home")
             if m.tabs[m.tab] = "home" then show(m.tab)
         end if
@@ -206,7 +224,7 @@ end sub
 sub onHideChanged()
     if uiDropped(m.global, "hideVersion") then return
     for each name in m.views
-        m.page.removeChild(m.views[name])
+        drop(m.views[name])
     end for
     m.views = {}
     show(m.tab)

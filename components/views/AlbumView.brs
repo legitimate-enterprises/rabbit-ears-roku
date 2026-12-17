@@ -9,6 +9,12 @@ sub init()
     m.layout = []
 end sub
 
+' The router drops the view: an observer left on m.global would keep it alive.
+function close() as dynamic
+    m.global.music.unobserveFieldScoped("now")
+    return invalid
+end function
+
 sub load()
     netLoad("album", { albumId: m.top.params.album.id, profileId: m.global.profileId }, "onAlbum")
 end sub
