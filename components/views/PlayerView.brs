@@ -78,6 +78,10 @@ sub init()
     m.quickGone = uiTimer(0.6, false, "onQuickGone")
     m.hide = uiTimer(5, false, "onHide")
     m.report = uiTimer(limitSeconds("report"), true, "onReport")
+    ' The uptime second playback paused, and where a resume that asked the
+    ' server first plays from; invalid for none.
+    m.pausedAt = invalid
+    m.resuming = invalid
     m.watch = CreateObject("roSGNode", "DeviceWatchTask")
     m.watch.observeFieldScoped("changed", "onChanged")
     m.top.observeField("focusedChild", "uiRestore")
@@ -641,7 +645,9 @@ sub onState()
     state = m.video.state
     m.loading.visible = state = "buffering" and m.waitCard = invalid
     markPaused()
+    if state = "paused" and m.pausedAt = invalid then m.pausedAt = Uptime(0)
     if state = "playing"
+        m.pausedAt = invalid
         m.played = true
         if m.overlay.visible
             m.hide.control = "stop"
@@ -813,14 +819,20 @@ sub onReapAsked(event as object)
     if m.gone or m.stream = invalid then return
     if playerReaped(event.getData())
         restartSession()
+    else if m.resuming <> invalid
+        ' Ended some other way: it plays on, for the stream's own failure to show.
+        m.resuming = invalid
+        m.video.control = "resume"
     else if m.video.state = "error"
         fail("This won't play on this TV.")
     end if
 end sub
 
-' A new session from where the viewer was.
+' A new session from where the viewer was, or was resuming from.
 sub restartSession()
     at = nowMs()
+    if m.resuming <> invalid then at = m.resuming
+    m.resuming = invalid
     m.stream = invalid
     m.video.control = "stop"
     m.loading.visible = true
@@ -1081,7 +1093,7 @@ sub endScrub(commit as boolean, resume = false as boolean)
         seekTo(m.scrub)
         if resume
             m.hold = false
-            m.video.control = "resume"
+            resumeAt(Int(m.scrub * 1000))
         end if
         syncLocal(resume or not playerPaused(m.video.state, m.hold), Int(m.scrub * 1000))
     end if
@@ -1264,11 +1276,35 @@ sub toggle(play as boolean)
         ' Nothing plays yet: Play only lets the held stream run.
         m.hold = not play
     else if play
-        m.video.control = "resume"
+        resumeAt(nowMs())
     else
+        m.resuming = invalid
         m.video.control = "pause"
     end if
     syncLocal(play, nowMs())
     ' A pause tells the server where it stopped at once, not at the next report.
     if not play and m.stream <> invalid then netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: nowMs(), paused: true }, "onReported")
+end sub
+
+' Plays on from atMs. After a long pause the server may have ended the
+' session: where it is goes first, and a 404 for that starts a new session there.
+sub resumeAt(atMs as integer)
+    if m.resuming <> invalid then return
+    if m.stream = invalid or not playerAsksFirst(m.pausedAt, Uptime(0))
+        m.video.control = "resume"
+        return
+    end if
+    m.resuming = atMs
+    netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: atMs, paused: true }, "onResumeAsked")
+end sub
+
+' Any answer but a 404, none included, plays on.
+sub onResumeAsked(event as object)
+    if m.gone or m.stream = invalid or m.resuming = invalid then return
+    if event.getData().status = 404
+        askReaped()
+    else
+        m.resuming = invalid
+        m.video.control = "resume"
+    end if
 end sub

@@ -14,3 +14,10 @@ sub testOnlyASessionTheServerReapedStartsAgain()
     assertTrue(not playerReaped({ ok: true, data: { id: "s", movedToDeviceName: "Kitchen iPad" } }), "moved to another device")
     assertTrue(not playerReaped({ ok: false, status: 404, data: invalid }), "not this profile's")
 end sub
+
+sub testAResumeAfterALongPauseReportsFirst()
+    assertTrue(not playerAsksFirst(invalid, 5000.0), "never paused")
+    assertTrue(not playerAsksFirst(1000.0, 1059.0), "a short pause plays on at once")
+    assertTrue(playerAsksFirst(1000.0, 1060.0), "a minute or more")
+    assertTrue(playerAsksFirst(1000.0, 3000.0), "past the 30 minutes the server keeps a silent session")
+end sub

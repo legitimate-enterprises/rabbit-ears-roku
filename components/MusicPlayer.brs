@@ -22,6 +22,10 @@ sub init()
     m.saved = invalid
     m.heldMs = invalid
     m.startMs = 0
+    ' The uptime second the song paused, invalid while it plays, and whether
+    ' a resume waits on the server.
+    m.pausedAt = invalid
+    m.resuming = false
     m.more = invalid
     m.loadingMore = false
     m.tuning = false
@@ -75,8 +79,11 @@ sub onCommand(event as object)
         return
     else if c.op = "toggle" and m.heldMs <> invalid
         startSong()
+    else if c.op = "toggle" and m.audio.state = "paused"
+        resume()
     else if c.op = "toggle"
-        if m.audio.state = "paused" then m.audio.control = "resume" else m.audio.control = "pause"
+        m.resuming = false
+        m.audio.control = "pause"
     else if c.op = "next" or c.op = "previous"
         m.heldMs = invalid
         stepBy = 1
@@ -260,6 +267,8 @@ sub onState()
     else if state = "error" and m.stream <> invalid
         clientFailure(m.audio.errorMsg + " (" + m.audio.errorCode.ToStr() + ")")
     else if state = "playing" or state = "paused"
+        if state = "playing" then m.pausedAt = invalid
+        if state = "paused" and m.pausedAt = invalid then m.pausedAt = Uptime(0)
         ' A pause tells the server where it stopped; no report follows until it plays.
         if state = "paused" and m.stream <> invalid then netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: nowMs(), paused: true }, "onReported")
         publish()
@@ -318,6 +327,9 @@ sub onReapAsked(event as object)
     r = event.getData()
     if m.stream = invalid then return
     if not playerReaped(r)
+        ' Ended some other way: a resume plays on, for the stream's own failure to show.
+        if m.resuming then m.audio.control = "resume"
+        m.resuming = false
         if m.audio.state = "error" then failed(r, "This song won't play on this TV.")
         return
     end if
@@ -334,7 +346,31 @@ end sub
 sub onReported()
 end sub
 
+' Plays on. After a long pause the server may have ended the session: where
+' it is goes first, and a 404 for that starts a new session there.
+sub resume()
+    if m.resuming then return
+    if m.stream = invalid or not playerAsksFirst(m.pausedAt, Uptime(0))
+        m.audio.control = "resume"
+        return
+    end if
+    m.resuming = true
+    netCall("reportPlaybackPosition", { sessionId: m.stream.sessionId }, {}, { positionMs: nowMs(), paused: true }, "onResumeAsked")
+end sub
+
+' Any answer but a 404, none included, plays on.
+sub onResumeAsked(event as object)
+    if not m.resuming or m.stream = invalid then return
+    if event.getData().status = 404
+        askReaped()
+    else
+        m.resuming = false
+        m.audio.control = "resume"
+    end if
+end sub
+
 sub endSession()
+    m.resuming = false
     m.report.control = "stop"
     ' A failure answer for the session that ends here is moot, and would play into the next state.
     netDrop("onFailover")

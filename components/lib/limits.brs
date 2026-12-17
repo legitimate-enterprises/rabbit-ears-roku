@@ -46,12 +46,14 @@ end function
 
 ' How often what repeats repeats: a local check stands 10 minutes,
 ' whatever it found, as the server forgets a confirmation after 15; a
-' player reports its position or throughput every 10 seconds; a list that
-' follows watch changes reads again at most once a minute.
+' player reports its position or throughput every 10 seconds, and asks
+' first on a resume after a pause of a minute or more; a list that follows
+' watch changes reads again at most once a minute.
 function limitSeconds(name as string) as integer
     return {
         localCheck: 600
         report: 10
+        pauseAsk: 60
         watchRead: 60
     }[name]
 end function
