@@ -53,6 +53,13 @@ function controlsButtonIds(plays as boolean, shuffles as boolean) as object
     return ids
 end function
 
+' controlsButtonIds with Play on a line of its own, when it has one.
+function controlsPlayRows(plays as boolean, shuffles as boolean) as object
+    ids = controlsButtonIds(plays, shuffles)
+    if not plays then return [ids]
+    return [[ids.Shift()], ids]
+end function
+
 ' The title a play-order row, or a collection's movie, names.
 function controlsRowTitle(row as object) as string
     if row.video <> invalid then return row.video.title

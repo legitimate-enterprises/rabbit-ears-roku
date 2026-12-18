@@ -4,14 +4,21 @@
 
 ' h is { eyebrow: [{ id, text }], title, rating }. Answers where the line
 ' under the title starts. A title that cannot share its line with the badge
-' wraps to two lines and the badge sits at the line's end.
-function headerDraw(h as object, x as integer, y as integer, size as integer, w as integer) as integer
+' wraps to two lines and the badge sits at the line's end. centered puts
+' the links and the title with its badge in the middle of the w from x.
+function headerDraw(h as object, x as integer, y as integer, size as integer, w as integer, centered = false as boolean) as integer
     m.headerIds = []
     ex = x
+    drawn = []
     for i = 0 to h.eyebrow.Count() - 1
         e = h.eyebrow[i]
-        if i > 0 then ex = ex + uiLabel(m.top, " · ", 28, false, "dim", ex, y + 8).boundingRect().width
+        if i > 0
+            dot = uiLabel(m.top, " · ", 28, false, "dim", ex, y + 8)
+            drawn.Push(dot)
+            ex = ex + dot.boundingRect().width
+        end if
         p = uiPanel(m.top, e.id, 12, ex - 12, y, 0, 52, "ground")
+        drawn.Push(p)
         l = uiLabel(p, e.text, 28, true, "accent", 12, 10)
         width = Int(l.boundingRect().width) + 24
         p.GetChild(0).width = width
@@ -19,6 +26,11 @@ function headerDraw(h as object, x as integer, y as integer, size as integer, w 
         ex = ex + width - 24
         m.headerIds.Push(e.id)
     end for
+    if centered
+        for each n in drawn
+            n.translation = [n.translation[0] + (w - (ex - x)) \ 2, n.translation[1]]
+        end for
+    end if
     if h.eyebrow.Count() > 0 then y = y + 60
     t = uiLabel(m.top, h.title, size, true, "text", x, y)
     badge = invalid
@@ -37,6 +49,12 @@ function headerDraw(h as object, x as integer, y as integer, size as integer, w 
         t.wrap = true
         t.maxLines = 2
         bx = x + w - bw
+        if centered then t.horizAlign = "center"
+    else if centered
+        shift = (w - nat - bw) \ 2
+        if bw > 0 then shift = (w - nat - 20 - bw) \ 2
+        t.translation = [x + shift, y]
+        bx = bx + shift
     end if
     if badge <> invalid then badge.translation = [bx, y + Int(size / 4)]
     return y + Int(t.boundingRect().height) + 12

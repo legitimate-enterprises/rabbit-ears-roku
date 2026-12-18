@@ -127,6 +127,13 @@ sub testAShowSeasonOrChannelRowIsPlayShuffleWatchedFavoriteThenMore()
     assertEqual(controlsButtonIds(false, false), ["watched", "favorite", "more"], "nothing to play")
 end sub
 
+sub testASeasonsPlayIsOnALineOfItsOwn()
+    assertEqual(controlsPlayRows(true, true), [["play"], ["shuffle", "watched", "favorite", "more"]])
+    assertEqual(controlsPlayRows(true, false), [["play"], ["watched", "favorite", "more"]])
+    assertEqual(controlsPlayRows(false, true), [["shuffle", "watched", "favorite", "more"]], "no empty line without a Play")
+    assertEqual(controlsPlayRows(false, false), [["watched", "favorite", "more"]])
+end sub
+
 sub testAnItemsMoreMenuHasStartOverDismissTogetherThenGoToAddThenFor()
     t = { kind: "episode", startOver: true, dismiss: true, together: true, show: {}, season: {}, addable: true, forKind: "title", mark: "everyone" }
     rows = controlsMenu(t)

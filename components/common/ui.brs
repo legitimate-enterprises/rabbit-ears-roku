@@ -380,6 +380,20 @@ sub uiRow(nodes as object, x as integer, y as integer, gap as integer)
     end for
 end sub
 
+' Lays out buttons left to right, centered on cx, from the widths of their
+' fills, which a ring does not add to.
+sub uiButtonsCentered(buttons as object, cx as integer, y as integer, gap as integer)
+    w = -gap
+    for each b in buttons
+        w = w + b.GetChild(0).width + gap
+    end for
+    x = cx - Int(w / 2)
+    for each b in buttons
+        b.translation = [x, y]
+        x = x + b.GetChild(0).width + gap
+    end for
+end sub
+
 ' Whether this component is off the scene, as a view the router dropped
 ' that still hears the observers it set; it then stops listening.
 function uiDetached() as boolean

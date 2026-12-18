@@ -16,11 +16,16 @@ end function
 sub draw()
     season = m.d.item
     m.episodes = m.d.episodes[season.id.ToStr()]
-    uiArt(m.top, season, "poster", uiMargin(), uiMargin(), 280, 420)
+    ' The left column, 560 wide from the margin, holds the poster, the header,
+    ' the facts and the buttons, all centered on its middle; the episodes fill the right.
+    cx = uiMargin() + 280
+    uiArt(m.top, season, "poster", cx - 120, uiMargin(), 240, 360)
     firstEpisode = invalid
     if m.episodes.Count() > 0 then firstEpisode = m.episodes[0]
-    y = headerDraw(headerSpec(season, m.d.show, invalid, firstEpisode), uiMargin(), 540, 48, 560) + 12
-    factsLine([{ text: formatDetailLine(season, "", invalid, m.episodes.Count()) }], uiMargin(), y)
+    y = headerDraw(headerSpec(season, m.d.show, invalid, firstEpisode), uiMargin(), 480, 48, 560, true) + 12
+    facts = m.top.CreateChild("Group")
+    uiFacts(facts, [{ text: formatDetailLine(season, "", invalid, m.episodes.Count()) }], 0, 0, true)
+    facts.translation = [cx - Int(facts.boundingRect().width / 2), y]
     target = controlsPlayTarget(m.episodes, m.d.states)
     m.focus = -1
     if target <> invalid then m.focus = target.index
@@ -30,13 +35,17 @@ sub draw()
     end for
     m.watchStatus = libraryChildrenStatus(ids, m.d.states)
     m.allWatched = m.watchStatus = "WATCHED"
+    m.layout = controlsPlayRows(m.focus >= 0, libraryShuffles(m.episodes))
+    m.leftHome = m.layout[0][0]
     row = []
-    m.layout = [controlsButtonIds(m.focus >= 0, libraryShuffles(m.episodes))]
-    span = ""
+    by = y + 56
     if m.focus >= 0
-        span = target.span
         m.controls.play = uiButton(m.top, "play", target.label, "p", 0, 0, true, "play")
-        row.Push(m.controls.play)
+        uiButtonsCentered([m.controls.play], cx, by, 20)
+        span = uiLabel(m.top, target.span, 26, false, "sub", uiMargin(), by + 72, 560)
+        span.horizAlign = "center"
+        span.maxLines = 1
+        by = by + 124
     end if
     if libraryShuffles(m.episodes)
         m.controls.shuffle = uiButton(m.top, "shuffle", "", "s", 0, 0, true, "shuffle")
@@ -47,15 +56,17 @@ sub draw()
     row.Push(favoriteControl(m.top, true))
     m.controls.more = uiButton(m.top, "more", "", "s", 0, 0, true, "more")
     row.Push(m.controls.more)
-    if m.focus >= 0 then containerRow(m.top, row, span, 712, uiMargin(), 20, 380) else uiRow(row, 712, uiMargin(), 20)
+    uiButtonsCentered(row, cx, by, 20)
     overview = overviewOf(season)
     if overview = "" then overview = overviewOf(m.d.show)
-    l = uiLabel(m.top, overview, 26, false, "sub", uiMargin(), y + 70, 560)
-    l.maxLines = 6
+    oy = by + 88
+    l = uiLabel(m.top, overview, 26, false, "sub", uiMargin(), oy, 560)
+    l.maxLines = 1
+    if (1040 - oy) \ 32 > 1 then l.maxLines = (1040 - oy) \ 32
     list = m.top.CreateChild("MarkupList")
     list.itemComponentName = "EpisodeItem"
-    uiGridLayout(list, 712, 196, 1080, 163, 0, 12)
-    list.numRows = 4
+    uiGridLayout(list, 712, uiMargin(), 1080, 163, 0, 12)
+    list.numRows = 5
     list.vertFocusAnimationStyle = "floatingFocus"
     list.drawFocusFeedback = false
     content = CreateObject("roSGNode", "ContentNode")
@@ -126,6 +137,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "OK" and m.current = "favorite"
         favoriteToggle(enumKinds().season, m.d.item.id)
+        return true
+    end if
+    ' The buttons stand left of the episodes: Right from the column's end reaches them, and Left returns.
+    if key = "right" and m.current <> "list"
+        if not uiArrow(key) then uiFocus("list")
+        return true
+    end if
+    if key = "left" and m.current = "list"
+        uiFocus(m.leftHome)
         return true
     end if
     return uiArrow(key)

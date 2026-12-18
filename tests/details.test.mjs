@@ -43,9 +43,10 @@ test("every detail page has Play, Watched and Favorite", () => {
   }
 });
 
+// A season's Play is on a line of its own, from the same ids.
 test("a show, a season and a channel order their row by controlsButtonIds, with an icon-only Shuffle", () => {
   for (const [page, source] of [["show", pages.show], ["season", pages.season], ["channel", channel]]) {
-    assert.match(source, /controlsButtonIds\(/, page);
+    assert.match(source, page === "season" ? /controlsPlayRows\(/ : /controlsButtonIds\(/, page);
     assert.match(source, /uiButton\([^,]+, "shuffle", ""/, page);
   }
 });
