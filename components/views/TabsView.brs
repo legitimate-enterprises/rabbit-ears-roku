@@ -4,11 +4,13 @@ sub init()
     m.global.observeFieldScoped("libraryVersion", "onLibraryVersion")
     m.global.observeFieldScoped("hideVersion", "onHideChanged")
     m.views = {}
+    m.chipUp = false
     m.tab = 0
     m.onBar = false
     m.top.observeField("focusedChild", "onFocus")
     m.global.observeFieldScoped("serverName", "onServerName")
     m.global.observeFieldScoped("me", "onMe")
+    m.global.music.observeFieldScoped("now", "onMusic")
     m.page = m.top.CreateChild("Group")
     m.bar = m.top.CreateChild("Group")
     show(0)
@@ -22,6 +24,7 @@ function close() as dynamic
     m.global.unobserveFieldScoped("hideVersion")
     m.global.unobserveFieldScoped("serverName")
     m.global.unobserveFieldScoped("me")
+    m.global.music.unobserveFieldScoped("now")
     for each name in m.views
         drop(m.views[name])
     end for
@@ -83,6 +86,12 @@ sub onMe()
     end if
 end sub
 
+' The mini player takes the bar's left while a song plays.
+sub onMusic()
+    if uiDropped(m.global.music, "now") then return
+    if chipShown("TabsView", m.global.music.now) <> m.chipUp then drawBar()
+end sub
+
 sub onServerName()
     if not uiDropped(m.global, "serverName") then drawBar()
 end sub
@@ -91,9 +100,16 @@ end sub
 ' has it.
 sub drawBar()
     uiClear(m.bar)
-    uiImage(m.bar, "brand.png", uiMargin(), 64, 40, 40)
-    brand = brandLabel(m.bar, m.global.server, 150, 66, 480)
-    x = 150 + brand.boundingRect().width + 64
+    ' The mini player, a Group of the scene's, stands level with the bar in
+    ' the brand's place, and the tabs follow it.
+    m.chipUp = chipShown("TabsView", m.global.music.now)
+    if m.chipUp
+        x = uiMargin() + chipWidth() + 64
+    else
+        uiImage(m.bar, "brand.png", uiMargin(), 64, 40, 40)
+        brand = brandLabel(m.bar, m.global.server, 150, 66, 480)
+        x = 150 + brand.boundingRect().width + 64
+    end if
     m.tabNodes = []
     names = []
     for each id in m.tabs
@@ -109,8 +125,6 @@ sub drawBar()
     ax = uiScreenWidth() - uiMargin() - nameW - 14 - 52
     uiAvatar(m.bar, profile, ax, 62, 52)
     m.tabNodes.Push(uiRing(m.bar, ax, 62, uiScreenWidth() - uiMargin() - ax, 52))
-    ' Music draws its now-playing chip in the bar, left of the profile.
-    if m.views.music <> invalid then m.views.music.chipRight = ax - 32
     markBar()
 end sub
 

@@ -56,13 +56,12 @@ sub onAlbum(event as object)
     end if
     m.list = songList(704, 196, 1128, 11)
     m.controls.songs = m.list
-    nowChip()
     m.current = "play"
     onNow()
     if m.top.isInFocusChain() then uiFocus(m.current)
 end sub
 
-' The playing song's row and the chip follow the queue.
+' The playing song's row follows the queue.
 sub onNow()
     if uiDropped(m.global.music, "now") then return
     if m.list = invalid then return
@@ -70,12 +69,6 @@ sub onNow()
     m.list.content = songRows(m.songs, true, m.songFavorites)
     if at > 0 then m.list.jumpToItem = at
     m.layout = [["play", "shuffle", "favorite", "more", "songs"]]
-    if m.global.music.now.song <> invalid
-        m.layout = [["chip"], ["play", "shuffle", "favorite", "more", "songs"]]
-    else if m.current = "chip"
-        m.current = "play"
-        if m.top.isInFocusChain() then uiFocus("play")
-    end if
 end sub
 
 sub onSong(event as object)
@@ -101,8 +94,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
         playSongs(m.songs, Rnd(m.songs.Count()) - 1, m.album.title, true)
     else if key = "OK" and m.current = "favorite"
         favoriteToggle(enumKinds().album, m.album.id)
-    else if key = "OK" and m.current = "chip"
-        openNowPlaying()
     else
         return uiArrow(key)
     end if

@@ -114,3 +114,15 @@ test("a load that fails before it answers still answers as unreadable, and genre
   assert.match(genres, /for each libraryId in libraryIdsOf\(items\)/);
   assert.doesNotMatch(genres, /\.libraryId/);
 });
+
+// What shows, where and on which key is chip_test's; the scene alone owns the
+// one chip, so no view draws or places its own.
+test("the mini player is the scene's alone, placed by chipShown and chipRoom and keyed by chipKey", () => {
+  for (const [file, source] of sources("components/views")) assert.doesNotMatch(source, /NowChip|nowChip\(|"chip"/, file);
+  const scene = read("components/MainScene.brs");
+  assert.match(scene, /CreateChild\("NowChip"\)/);
+  assert.match(body(scene, "place"), /chipShown\(top, now\)[\s\S]*chipRoom\(top, now\)/);
+  assert.match(body(scene, "chipKeyed"), /chipKey\(key, m\.chip\.isInFocusChain\(\), m\.chip\.visible,/);
+  assert.match(body(scene, "onKeyEvent"), /chipKeyed\(key\)/);
+  assert.match(body(read("components/views/TabsView.brs"), "drawBar"), /chipShown\("TabsView", m\.global\.music\.now\)[\s\S]*chipWidth\(\)/);
+});

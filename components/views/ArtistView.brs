@@ -60,7 +60,6 @@ sub onArtist(event as object)
         m.rows.Push(["songs"])
     end if
     if m.albums.Count() > 0 then albumRow()
-    nowChip()
     m.current = "play"
     onNow()
     if m.top.isInFocusChain() then uiFocus(m.current)
@@ -105,12 +104,6 @@ sub onNow()
         if at > 0 then m.list.jumpToItem = at
     end if
     m.layout = []
-    if m.global.music.now.song <> invalid
-        m.layout.Push(["chip"])
-    else if m.current = "chip"
-        m.current = "play"
-        if m.top.isInFocusChain() then uiFocus("play")
-    end if
     m.layout.Append(m.rows)
 end sub
 
@@ -135,10 +128,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "OK" and (m.current = "play" or m.current = "shuffle")
         m.shuffle = m.current = "shuffle"
         netLoad("rest", { op: "listMusicSongs", params: {}, query: { artistId: m.artist.id, sort: "album" }, offset: 0 }, "onAllSongs")
-        return true
-    end if
-    if key = "OK" and m.current = "chip"
-        openNowPlaying()
         return true
     end if
     if key = "OK" and m.current = "favorite"

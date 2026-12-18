@@ -18,7 +18,6 @@ sub init()
     m.channels = []
     m.grid = invalid
     m.shape = ""
-    m.chipNode = invalid
     m.keep = invalid
     m.shared = false
     m.sorts = { albums: "added", songs: "title", videos: "newest", channels: "title" }
@@ -49,14 +48,7 @@ sub onParams()
     m.current = m.view
     m.bar = m.top.CreateChild("Group")
     m.bar.translation = [0, 172]
-    if m.music
-        m.chipNode = nowChip()
-        placeChip()
-        m.global.music.observeFieldScoped("now", "onNow")
-        nowRow()
-    else
-        drawBar()
-    end if
+    drawBar()
     m.global.observeFieldScoped("stationVersion", "onListingVersion")
     m.global.observeFieldScoped("playlistVersion", "onListingVersion")
     loadShared()
@@ -71,7 +63,6 @@ end sub
 
 ' The router drops the view: an observer left on m.global would keep it alive.
 function close() as dynamic
-    m.global.music.unobserveFieldScoped("now")
     m.global.unobserveFieldScoped("stationVersion")
     m.global.unobserveFieldScoped("playlistVersion")
     m.global.unobserveFieldScoped("stateVersion")
@@ -79,25 +70,6 @@ function close() as dynamic
     m.global.unobserveFieldScoped("shownVersion")
     return invalid
 end function
-
-sub placeChip()
-    if m.chipNode <> invalid then m.chipNode.translation = [m.top.chipRight, 44]
-end sub
-
-' The chip takes a row above the bar while something plays.
-sub onNow()
-    if not uiDropped(m.global.music, "now") then nowRow()
-end sub
-
-sub nowRow()
-    m.above = invalid
-    if m.global.music.now.song <> invalid
-        m.above = [["chip"]]
-    else if m.current = "chip"
-        m.current = m.view
-    end if
-    drawBar()
-end sub
 
 ' The stations or playlists showing load again as the server says they
 ' changed, keeping their place.
@@ -287,9 +259,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' A tile without a menu, a station's, still takes the options key.
     if key = "options" and m.current = "grid" and m.grid <> invalid and m.items.Count() > 0 then return true
     if barKey(key) then return true
-    if key = "OK" and m.current = "chip"
-        openNowPlaying()
-    else if key = "OK" and m.current = m.view
+    if key = "OK" and m.current = m.view
         ' The view showing stays as it is.
     else if key = "OK" and m.current <> "grid"
         choose(m.current)

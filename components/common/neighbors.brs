@@ -31,14 +31,16 @@ function neighborCards(related as dynamic, states as object, y as integer) as in
 end function
 
 ' A page taller than the screen rises while id, the focused control, ends
-' past the bottom margin, and settles once focus leaves it.
+' past the bottom margin, and settles once focus leaves it. The margin is
+' the screen's, whatever the views were moved down for.
 sub lift(id as dynamic)
     m.liftFor = id
     y = 0
     if id <> invalid and m.controls[id] <> invalid
         r = m.controls[id].boundingRect()
         page = m.top.localBoundingRect()
-        if r.y + r.height > 1040 then y = 1040 - page.y - page.height
+        bottom = 1040 - m.top.getParent().translation[1]
+        if r.y + r.height > bottom then y = bottom - page.y - page.height
     end if
     m.top.translation = [0, y]
 end sub

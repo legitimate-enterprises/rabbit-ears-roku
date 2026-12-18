@@ -4,8 +4,7 @@
 ' none, and barSorted(), the value in force; barPicks() as [{ id, name }],
 ' the choices of its pick; and barSort(value) and barFiltered(), which
 ' apply a change. It keeps m.on, the set of filters on, m.pick, the pick's
-' choice or invalid, m.note, m.items and m.bar, and may put rows above the
-' line in m.above.
+' choice or invalid, m.note, m.items and m.bar.
 
 function barOn() as boolean
     return m.on.Count() > 0 or m.pick <> invalid
@@ -42,7 +41,6 @@ sub drawBar()
     uiClear(m.bar)
     bar = barTabs()
     m.layout = []
-    if m.above <> invalid then m.layout.Append(m.above)
     texts = []
     row = []
     current = 0

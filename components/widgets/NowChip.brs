@@ -10,7 +10,7 @@ sub onNow()
     draw()
 end sub
 
-' Empty and zero wide while nothing plays.
+' Empty while nothing plays.
 sub draw()
     uiClear(m.top)
     m.ring = invalid
@@ -22,16 +22,12 @@ sub draw()
     uiImage(g, "bars.png", 72, 19, 26, 26, uiColor("accent"))
     l = uiLabel(g, song.title, 24, true, "text", 108, 4)
     artist = uiLabel(g, song.artistName, 22, false, "dim", 108, 34)
-    textW = l.boundingRect().width
-    if artist.boundingRect().width > textW then textW = artist.boundingRect().width
-    w = 108 + textW + 18
-    if w > 560
-        w = 560
-        l.width = 560 - 126
-        artist.width = 560 - 126
-    end if
+    w = chipWidth()
+    l.width = w - 126
+    l.maxLines = 1
+    artist.width = w - 126
+    artist.maxLines = 1
     shape.width = w
-    g.translation = [-w, 0]
     m.ring = uiRing(g, 0, 0, w, 64)
     onFocus()
 end sub

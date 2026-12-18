@@ -20,14 +20,12 @@ function close() as dynamic
     m.global.unobserveFieldScoped("stateVersion")
     m.global.unobserveFieldScoped("watch")
     m.global.unobserveFieldScoped("shownVersion")
-    m.global.music.unobserveFieldScoped("now")
     return invalid
 end function
 
 sub load()
     list = m.top.params.list
     m.music = list.kind = enumLibraries().music
-    if m.music then m.global.music.observeFieldScoped("now", "onNow")
     netLoad("container", { kind: enumKinds().playlist, id: list.id, profileId: m.global.profileId, music: m.music }, "onContainer")
 end sub
 
@@ -130,10 +128,9 @@ sub onEntries(event as object)
     addRows(root, m.entries)
     m.list.content = root
     batchStart(m.list, r.rest)
-    if m.music then nowChip()
     m.current = "play"
     refresh()
-    onNow()
+    m.layout = [m.rowIds, ["entries"]]
     if m.top.isInFocusChain() then uiFocus(m.current)
 end sub
 
@@ -166,19 +163,6 @@ sub addRows(root as object, entries as object)
         current = controlsProgressOpen(m.progress) and m.progress.entryId = e.id
         c.addFields({ itemId: artId, rowWidth: 1128, glyph: glyph, watchStatus: status, current: current })
     end for
-end sub
-
-' The chip rides above the entries while music plays.
-sub onNow()
-    if uiDropped(m.global.music, "now") then return
-    if m.list = invalid then return
-    m.layout = [m.rowIds, ["entries"]]
-    if m.music and m.global.music.now.song <> invalid
-        m.layout = [["chip"], m.rowIds, ["entries"]]
-    else if m.current = "chip"
-        m.current = "play"
-        if m.top.isInFocusChain() then uiFocus("play")
-    end if
 end sub
 
 ' entryId invalid plays from the place a playlist of movies, tv or YouTube
@@ -248,8 +232,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
         play(invalid, false)
     else if key = "OK" and m.current = "shuffle"
         play(invalid, true)
-    else if key = "OK" and m.current = "chip"
-        openNowPlaying()
     else if key = "OK" and m.current = "favorite"
         favoriteToggle(enumKinds().playlist, m.top.params.list.id)
     else if key = "OK" and m.current = "watched"

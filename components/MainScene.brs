@@ -76,6 +76,13 @@ sub init()
     ' The views go under the Join banner and the launch's splash, which
     ' holds focus until it lifts.
     m.screens = m.top.CreateChild("Group")
+    ' The mini player rides over the views and under the banner; place sets
+    ' where, and whether it shows, as the music and the views change.
+    m.chipLayer = m.top.CreateChild("Group")
+    m.chip = m.chipLayer.CreateChild("NowChip")
+    m.chip.translation = [uiMargin(), 48]
+    m.chip.visible = false
+    m.global.music.observeFieldScoped("now", "place")
     m.banner = m.top.CreateChild("Group")
     m.offers = []
     m.offer = invalid
@@ -322,7 +329,7 @@ sub bannerDraw()
     uiClear(m.banner)
     m.offer = w
     if w = invalid
-        m.screens.translation = [0, 0]
+        place()
         if focused then m.stack.Peek().setFocus(true)
         return
     end if
@@ -344,9 +351,37 @@ sub bannerDraw()
     l.height = 120
     l.vertAlign = "center"
     l.maxLines = 2
-    m.screens.translation = [0, 120]
+    place()
     if focused then m.join.setFocus(true)
 end sub
+
+' The Join banner pushes the views and the mini player down; the mini
+' player pushes the views, but the tab bar, further.
+sub place()
+    top = ""
+    if m.stack.Count() > 0 then top = m.stack.Peek().subtype()
+    down = 0
+    if m.offer <> invalid then down = 120
+    now = m.global.music.now
+    m.chip.visible = chipShown(top, now)
+    m.chipLayer.translation = [0, down]
+    m.screens.translation = [0, down + chipRoom(top, now)]
+    if not m.chip.visible and m.chip.isInFocusChain() and m.stack.Count() > 0 then m.stack.Peek().setFocus(true)
+end sub
+
+' Up from a view's top reaches the mini player, OK on it opens Now playing,
+' and Down or Back return to the view.
+function chipKeyed(key as string) as boolean
+    if m.splash <> invalid or m.stack.Count() = 0 or m.banner.isInFocusChain() then return false
+    act = chipKey(key, m.chip.isInFocusChain(), m.chip.visible, m.offer <> invalid)
+    if act = "focus" then m.chip.setFocus(true)
+    if act = "view" then m.stack.Peek().setFocus(true)
+    if act = "open"
+        leaveBehind(m.stack.Peek())
+        push("details", { to: "details", view: "NowPlayingView" })
+    end if
+    return act <> ""
+end function
 
 ' Up from a view's top reaches Join; on the banner Left and Right move, OK
 ' acts, and Down or Back go back to the view.
@@ -586,6 +621,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.global.music.command = { op: op }
         return true
     end if
+    if press and chipKeyed(key) then return true
     if press and bannerKey(key) then return true
     if not press or key <> "back" then return false
     if m.stack.Count() > 1

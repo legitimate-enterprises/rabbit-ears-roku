@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The router: a stack of full-screen views under the Join banner, deep links, and leaving the app. -->
+<!-- The router: a stack of full-screen views under the mini player and the Join banner, deep links, and leaving the app. -->
 <component name="MainScene" extends="Scene">
     <script type="text/brightscript" uri="MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/source/registry.brs" />
@@ -9,6 +9,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/trust.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/brand.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/cache.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/chip.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/deeplink.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/discovery.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/launch.brs" />

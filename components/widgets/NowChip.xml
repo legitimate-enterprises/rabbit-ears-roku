@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The now-playing chip. Its right edge is at its translation. -->
+<!-- The now-playing chip, chipWidth() wide. Its left edge is at its translation. -->
 <component name="NowChip" extends="Group">
     <script type="text/brightscript" uri="NowChip.brs" />
     <script type="text/brightscript" uri="pkg:/components/common/ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/limits.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/enums.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/chip.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/format.brs" />
 </component>
