@@ -591,6 +591,12 @@ sub tick()
     duration = m.video.duration
     if m.station <> invalid then duration = m.info.durationMs / 1000
     at = m.video.position
+    ' A Watch together and a station keep what the node reports.
+    if m.station = invalid and m.tg = invalid
+        bar = playerBarClock(m.startMs, at, duration, m.top.params.item)
+        at = bar.at
+        duration = bar.duration
+    end if
     if m.scrub <> invalid then at = m.scrub
     m.clock.text = formatClock(at)
     i = playerChapterAt(m.info.chapters, at * 1000)

@@ -12,6 +12,22 @@ function playerStarted(state as string, seconds as double) as boolean
     return (state = "playing" or state = "paused") and seconds > 0
 end function
 
+' Where the bar stands and how long it runs, in seconds. Until the player
+' has the stream (startMs set) it reads 0, or the stream before; the bar then
+' stands at the stream's start. Until it reports a length, the item's own.
+function playerBarClock(startMs as dynamic, seconds as double, duration as double, item as object) as object
+    at = seconds
+    if startMs <> invalid then at = startMs / 1000
+    if duration <= 0
+        if item.durationMs <> invalid
+            duration = item.durationMs / 1000
+        else if item.metadata <> invalid and item.metadata.runtimeMinutes <> invalid
+            duration = item.metadata.runtimeMinutes * 60
+        end if
+    end if
+    return { at: at, duration: duration }
+end function
+
 ' Where the viewer is, in ms: startMs, the stream's positionMs, until
 ' playerStarted, when the caller passes invalid.
 function playerPositionMs(startMs as dynamic, seconds as double) as integer

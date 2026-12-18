@@ -39,3 +39,11 @@ test("both players step a tune-in answer through the same lib decision", () => {
   const music = read("../components/MusicPlayer.brs").match(/^sub onStation\([\s\S]*?^end sub/m)?.[0] ?? "";
   assert.ok(music.includes("stationTuneStep(enumLibraries().music, r,"));
 });
+
+// Until the video node has the stream it reads 0; a bar drawn then shows the
+// stream's start. A station and a Watch together keep the node's readings.
+test("the bar stands at the stream's start until the node plays, outside stations and Watch together", () => {
+  const tick = body("tick");
+  assert.match(tick, /if m\.station = invalid and m\.tg = invalid\s+bar = playerBarClock\(m\.startMs, at, duration, m\.top\.params\.item\)/);
+  assert.ok(tick.indexOf("playerBarClock") < tick.indexOf("if m.scrub <> invalid then at = m.scrub"));
+});

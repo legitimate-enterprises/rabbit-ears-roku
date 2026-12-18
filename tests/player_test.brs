@@ -11,6 +11,20 @@ sub testPositionIsTheStreamsStartUntilItPlays()
     assertEqual(playerPositionMs(invalid, 4372.5), 4372500, "playing")
 end sub
 
+sub testTheBarShowsTheExpectedStartAndRuntimeUntilThePlayerReports()
+    film = { id: 1, metadata: { runtimeMinutes: 122 } }
+    bar = playerBarClock(4360000, 0, 0, film)
+    assertEqual([bar.at, bar.duration], [4360, 7320], "a resumed film still buffering")
+    bar = playerBarClock(4360000, 0, 7300.5, film)
+    assertEqual([bar.at, bar.duration], [4360, 7300.5], "the player's own length wins once it has it")
+    bar = playerBarClock(invalid, 4372.5, 7300.5, film)
+    assertEqual([bar.at, bar.duration], [4372.5, 7300.5], "playing")
+    bar = playerBarClock(0, 0, 0, { id: 2, channelId: 3, durationMs: 754000 })
+    assertEqual([bar.at, bar.duration], [0, 754], "a video's own length")
+    bar = playerBarClock(0, 0, 0, { id: 3 })
+    assertEqual([bar.at, bar.duration], [0, 0], "no runtime known")
+end sub
+
 sub testTheNodesPositionCountsOnceItHasPlayed()
     assertTrue(not playerStarted("buffering", 0), "loading")
     assertTrue(not playerStarted("buffering", 4372.5), "the stream before, still read while the next loads")
