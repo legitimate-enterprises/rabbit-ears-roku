@@ -161,7 +161,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     moved = uiArrow(key)
     ' The page rises to give the grid the screen while it has focus.
     y = 0
-    if m.current = "grid" then y = -430
+    if m.current = "grid" then y = -430 - m.top.getParent().translation[1]
     m.page.translation = [0, y]
     return moved
 end function

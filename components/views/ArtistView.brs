@@ -145,7 +145,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     moved = uiArrow(key)
     y = 0
-    if m.current = "albums" then y = -420
+    ' Rises past whatever the views were moved down for, as the mini player does.
+    if m.current = "albums" then y = -420 - m.top.getParent().translation[1]
     m.page.translation = [0, y]
     return moved
 end function
