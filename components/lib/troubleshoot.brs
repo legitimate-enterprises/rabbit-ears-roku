@@ -136,7 +136,7 @@ end function
 ' error }, in place of the row's detail.
 function troubleActions(d as object) as object
     kept = "Library " + troubleBytes(d.library) + " and artwork " + troubleBytes(d.art)
-    clear = { key: "cache", label: "Clear cached data", detail: kept, checked: false, disabled: false }
+    clear = { key: "cache", label: "Clear cached data", labelTone: "bad", detail: kept, checked: false, disabled: false }
     if d.online = invalid
         clear.detail = "Checking your server"
         clear.disabled = true
@@ -145,9 +145,9 @@ function troubleActions(d as object) as object
         clear.disabled = true
     end if
     rows = [
-        { key: "send", label: "Send to server log", detail: "Sends this page to your server's log for an admin to read.", checked: false, disabled: false, under: "Danger" }
+        { key: "send", label: "Send to server log", detail: "Sends this page to your server's log for an admin to read.", checked: false, disabled: false, rule: true, under: "Danger" }
         clear
-        { key: "reset", label: "Reset", callout: "Nuke everything; the factory reset button.", detail: kept + " and every preference, then signs out", checked: false, disabled: false }
+        { key: "reset", label: "Reset", labelTone: "bad", callout: "Nuke everything; the factory reset button.", detail: kept + " and every preference, then signs out", checked: false, disabled: false }
     ]
     for each row in rows
         note = d.notes[row.key]

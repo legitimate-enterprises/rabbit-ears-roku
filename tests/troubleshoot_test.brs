@@ -130,6 +130,13 @@ sub testTheRowsPutActionsAndDangerUnderTheirCaptions()
     assertEqual(captions, ["Recent errors>Actions", "Send to server log>Danger"])
 end sub
 
+sub testTheDangersAreRedAndSitBelowARule()
+    rows = troubleActions({ online: true, library: 0, art: 0, notes: {} })
+    assertEqual([rows[0].labelTone, rows[1].labelTone, rows[2].labelTone], [invalid, "bad", "bad"], "only Clear cached data and Reset are red")
+    assertEqual([rows[0].rule, rows[1].rule, rows[2].rule], [true, invalid, invalid], "a rule closes the safe rows, above the Danger caption")
+    assertEqual(rows[0].under, "Danger")
+end sub
+
 sub testEachDangerConfirmsAndNamesWhatItWouldDrop()
     c = troubleConfirm("cache", 0)
     assertEqual([c.title, c.button, c.message.Count()], ["Clear cached data?", "Clear", 1])
