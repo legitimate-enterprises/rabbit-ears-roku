@@ -1,6 +1,6 @@
 ' Draws the MusicPlayer's now and follows it; Back returns to where it was
-' opened. Play/pause, or OK on the bar, toggles; left and right on the
-' bar, and rewind and fast forward, change track; Favorite stars the song;
+' opened. Play/pause, or OK on the bar, toggles; Previous and Next, and
+' rewind and fast forward, change track; Favorite stars the song;
 ' Stop clears the queue; the options key (*) swaps the art for the song's
 ' file details and back. Right from Stop goes to Up next, whose rows play
 ' when selected and leave it on *, and whose Clear empties it. A station has
@@ -14,7 +14,7 @@ sub init()
     m.global.observeFieldScoped("stateVersion", "onStateVersion")
     m.controls = {}
     m.rings = {}
-    m.layout = [["shuffle", "repeat", "favorite", "stop"], ["seek"]]
+    m.layout = [["previous", "next", "shuffle", "repeat", "favorite", "stop"], ["seek"]]
     m.list = []
     m.current = "seek"
     m.favorite = false
@@ -97,7 +97,7 @@ sub draw()
     m.clock = invalid
     m.knob = invalid
     m.hint = invalid
-    m.layout = [["shuffle", "repeat", "favorite", "stop"], ["seek"]]
+    m.layout = [["previous", "next", "shuffle", "repeat", "favorite", "stop"], ["seek"]]
     m.list = []
     if now.station <> invalid then m.layout = [["stop"]]
     if song = invalid
@@ -128,12 +128,14 @@ sub draw()
     if now.station <> invalid
         m.controls.stop = uiButton(m.top, "stop", "", "s", x, 683, true, "stop")
     else
+        m.controls.previous = uiButton(m.top, "previous", "", "s", 0, 0, true, "previous")
+        m.controls.next = uiButton(m.top, "next", "", "s", 0, 0, true, "next")
         m.controls.shuffle = uiButton(m.top, "shuffle", "", uiPick(now.shuffle, "p", "s"), 0, 0, true, "shuffle")
         m.controls.repeat = uiButton(m.top, "repeat", "", uiPick(now.repeat <> "off", "p", "s"), 0, 0, true, musicRepeatIcon(now.repeat))
         askFavorite(song)
         favoriteControl(m.top, true)
         m.controls.stop = uiButton(m.top, "stop", "", "s", 0, 0, true, "stop")
-        uiRow([m.controls.shuffle, m.controls.repeat, m.controls.favorite, m.controls.stop], x, 683, 20)
+        uiRow([m.controls.previous, m.controls.next, m.controls.shuffle, m.controls.repeat, m.controls.favorite, m.controls.stop], x, 683, 20)
     end if
     m.clock = uiLabel(m.top, "", 30, false, "text", uiMargin(), 764)
     m.left = uiLabel(m.top, "", 30, false, "text", 1012, 764)

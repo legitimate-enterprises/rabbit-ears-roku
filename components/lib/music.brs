@@ -102,24 +102,20 @@ function musicRepeatIcon(repeat as string) as string
 end function
 
 ' The command op Now playing sends for key on the control focused, current:
-' the transport keys anywhere, OK on the seek bar, Shuffle or Repeat, and
-' left and right on the bar, which change track, as on tvOS, and never
-' seek; invalid for a key that sends none.
+' the transport keys anywhere, and OK on the seek bar, Previous, Next,
+' Shuffle or Repeat. Left and right only move focus, and no key seeks;
+' invalid for a key that sends none.
 function musicKeyOp(key as string, current as string) as dynamic
     op = { play: "toggle", rewind: "previous", fastforward: "next" }[key]
-    if op = invalid and key = "OK" then op = { seek: "toggle", shuffle: "shuffle", repeat: "repeat" }[current]
-    if op = invalid and current = "seek" and key = "left" then op = "previous"
-    if op = invalid and current = "seek" and key = "right" then op = "next"
+    if op = invalid and key = "OK" then op = { seek: "toggle", previous: "previous", next: "next", shuffle: "shuffle", repeat: "repeat" }[current]
     return op
 end function
 
-' The lines under Now playing's seek bar, for the control focused: left and
-' right change track only on the bar; * swaps the art and the file details
-' (details, whether they show; hasDetails, whether the song has any), or on
-' an Up next row removes it.
+' The lines under Now playing's seek bar, for the control focused: * swaps
+' the art and the file details (details, whether they show; hasDetails,
+' whether the song has any), or on an Up next row removes it.
 function musicHints(current as string, details as boolean, hasDetails as boolean) as object
     lines = []
-    if current = "seek" then lines.Push("Press left or right to change track")
     if Left(current, 1) = "u"
         lines.Push("* removes the song from Next up.")
     else if hasDetails and details

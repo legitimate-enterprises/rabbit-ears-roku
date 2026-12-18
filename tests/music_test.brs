@@ -88,8 +88,8 @@ sub testRepeatCyclesOffAllOne()
 end sub
 
 sub testNowPlayingHintsSayWhatTheFocusedControlDoes()
-    assertEqual(musicHints("seek", false, true), ["Press left or right to change track", "* shows the file details."])
-    assertEqual(musicHints("seek", true, true), ["Press left or right to change track", "* shows the album art."])
+    assertEqual(musicHints("seek", false, true), ["* shows the file details."], "no hint to change track")
+    assertEqual(musicHints("seek", true, true), ["* shows the album art."])
     assertEqual(musicHints("shuffle", false, true), ["* shows the file details."], "left and right move between the buttons")
     assertEqual(musicHints("stop", false, false), [], "no file details to show")
     assertEqual(musicHints("u2", false, true), ["* removes the song from Next up."])
@@ -223,13 +223,18 @@ sub testClearingEmptiesUpNextAndKeepsTheRest()
     assertEqual(entryIds(q), [0], "already empty")
 end sub
 
-sub testLeftAndRightOnTheSeekBarChangeTrackAndNoKeySeeks()
-    assertEqual([musicKeyOp("left", "seek"), musicKeyOp("right", "seek")], ["previous", "next"])
+sub testPreviousAndNextAreButtonsAndNoArrowChangesTrackOrSeeks()
+    assertEqual([musicKeyOp("OK", "previous"), musicKeyOp("OK", "next")], ["previous", "next"])
+    for each key in ["left", "right"]
+        for each current in ["seek", "previous", "next", "shuffle", "repeat", "stop"]
+            assertEqual(musicKeyOp(key, current), invalid, key + " on " + current + " only moves focus")
+        end for
+    end for
     assertEqual([musicKeyOp("OK", "seek"), musicKeyOp("OK", "shuffle"), musicKeyOp("OK", "repeat")], ["toggle", "shuffle", "repeat"])
     assertEqual([musicKeyOp("play", "stop"), musicKeyOp("rewind", "repeat"), musicKeyOp("fastforward", "seek")], ["toggle", "previous", "next"], "the transport keys anywhere")
     assertEqual([musicKeyOp("left", "shuffle"), musicKeyOp("up", "seek"), musicKeyOp("OK", "stop")], [invalid, invalid, invalid], "a key that sends none")
     for each key in ["left", "right", "OK", "play", "rewind", "fastforward", "up", "down"]
-        for each current in ["seek", "shuffle", "repeat", "stop"]
+        for each current in ["seek", "previous", "next", "shuffle", "repeat", "stop"]
             assertTrue(musicKeyOp(key, current) <> "seek", key + " on " + current)
         end for
     end for
