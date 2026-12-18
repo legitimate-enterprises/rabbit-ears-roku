@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-17",
+    "changes": [
+      "Movie and YouTube grids update watched marks and progress made on other devices.",
+      "Changes made on another device show at once, without reloading every screen.",
+      "Home's watch rows catch up with changes made on other devices while it stays on screen.",
+      "Long browsing sessions use less memory.",
+      "Says when the server or the app needs an update for changes to sync.",
+      "Live updates resume after a server error.",
+      "Resuming after a long pause picks up where you left off."
+    ]
+  },
+  {
     "date": "2026-12-14",
     "changes": [
       "Home shows a YouTube station on now instead of stopping the app.",
