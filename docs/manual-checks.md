@@ -15,6 +15,13 @@ plus anything a device must show.
   stream's frame in. Pause Sprite Fright at 2:48 on the Roku.
 - When someone else in the household opens Watch Together, the banner on the
   Roku names that person. Open one as Theo on another client.
+- While a song plays, the mini player sits top left on every screen but Now
+  playing: level with the tabs on a tab, and above the content on a detail
+  page, which moves down 60 px for it. Up from a view's top reaches it, OK
+  opens Now playing, and a detail page's bottom row still scrolls fully on
+  screen.
+- A season's poster, titles, facts and both button rows are centered in its
+  left column, with Play alone on the first, and the episodes fill the right.
 
 
 ------------------------------------------------------------------------
