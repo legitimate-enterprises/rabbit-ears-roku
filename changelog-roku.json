@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-18",
+    "changes": [
+      "The Filter menu no longer offers In progress.",
+      "Troubleshooting shows Clear cached data and Reset in red, below a line.",
+      "Now playing has Previous and Next buttons; left and right no longer change track.",
+      "A season's poster, details and buttons are centered, with Play on its own line.",
+      "The mini player shows on every screen while a song plays, at the top left."
+    ]
+  },
+  {
     "date": "2026-12-17",
     "changes": [
       "Movie and YouTube grids update watched marks and progress made on other devices.",
