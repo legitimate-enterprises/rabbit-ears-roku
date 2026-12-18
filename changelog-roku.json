@@ -8,7 +8,8 @@
       "Long browsing sessions use less memory.",
       "Says when the server or the app needs an update for changes to sync.",
       "Live updates resume after a server error.",
-      "Resuming after a long pause picks up where you left off."
+      "Resuming after a long pause picks up where you left off.",
+      "The player's bar shows where a resume starts, and the runtime, while it loads."
     ]
   },
   {
