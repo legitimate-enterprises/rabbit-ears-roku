@@ -27,7 +27,7 @@ function specParams(yaml, op) {
 test("YouTube's filters ask listYouTubeVideos by the spec's names", () => {
   const params = specParams(read("../openapi.yaml"), "listYouTubeVideos");
   // The names libraryVideoQuery sends, as library_test asserts them.
-  for (const name of ["channelId", "unwatched", "inProgress"]) assert.ok(params.has(name), name);
+  for (const name of ["channelId", "unwatched"]) assert.ok(params.has(name), name);
   assert.match(body(tasks, "loadMedia"), /libraryVideoQuery\(/);
 });
 

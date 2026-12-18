@@ -273,9 +273,10 @@ sub testFavoritesKeepsOnlyTheListsOwnKindFromEveryPage()
 end sub
 
 sub testYouTubesFiltersAskForVideosByTheirOwnNames()
-    q = libraryVideoQuery({ sort: "newest" }, { unwatched: true, progress: true }, uid(9))
-    assertEqual(q, { channelId: uid(9), inProgress: true, sort: "newest", unwatched: true })
-    assertTrue(Instr(1, FormatJson(q), """inProgress"":true") > 0, "spelled as the spec spells it")
+    q = libraryVideoQuery({ sort: "newest" }, { unwatched: true }, uid(9))
+    assertEqual(q, { channelId: uid(9), sort: "newest", unwatched: true })
+    assertTrue(Instr(1, FormatJson(q), """unwatched"":true") > 0, "spelled as the spec spells it")
+    assertEqual(libraryVideoQuery({}, { progress: true }, invalid), {}, "In progress is no filter any more")
     assertEqual(libraryVideoQuery({}, {}, invalid), {}, "nothing on")
     assertEqual(libraryVideoQuery({}, { favorites: true }, invalid), {}, "Favorites is the app's own")
 end sub
@@ -291,14 +292,13 @@ sub testFilterMoviesByTheirOwnState()
     movies = [{ id: 1, kind: "movie" }, { id: 2, kind: "movie" }, { id: 3, kind: "movie" }]
     assertEqual(ids(libraryFilter(movies, {}, states, {})), [1, 2, 3], "no filter")
     assertEqual(ids(libraryFilter(movies, { unwatched: true }, states, {})), [2, 3])
-    assertEqual(ids(libraryFilter(movies, { progress: true }, states, {})), [2])
+    assertEqual(ids(libraryFilter(movies, { progress: true }, states, {})), [1, 2, 3], "In progress is no filter any more")
 end sub
 
-sub testFilterShowsByTheirProgress()
+sub testFilterShowsByTheirUnwatchedEpisodes()
     progress = { "1": { showId: 1, seasons: 1, episodes: 2, unwatched: 1, inProgress: true }, "2": { showId: 2, seasons: 1, episodes: 1, unwatched: 0, inProgress: false } }
     shows = [{ id: 1, kind: "show" }, { id: 2, kind: "show" }, { id: 3, kind: "show" }]
     assertEqual(ids(libraryFilter(shows, { unwatched: true }, {}, progress)), [1], "a show without progress counts for nothing")
-    assertEqual(ids(libraryFilter(shows, { progress: true }, {}, progress)), [1])
 end sub
 
 sub testStandingOfAMovieAndAShow()
@@ -329,8 +329,8 @@ sub testFiltersCombineSoEachOneOnMustHold()
     assertEqual(ids(libraryFilter(items, { unwatched: true, audience: "kids" }, states, {}, favorites)), [2, 4])
     assertEqual(ids(libraryFilter(items, { unwatched: true, audience: "kids", favorites: true }, states, {}, favorites)), [2, 4])
     assertEqual(ids(libraryFilter(items, { unwatched: true, favorites: true }, states, {}, favorites)), [2, 3, 4])
-    assertEqual(ids(libraryFilter(items, { progress: true, favorites: true, audience: "kids" }, states, {}, favorites)), [2])
-    assertEqual(ids(libraryFilter(items, { progress: true, favorites: true }, states, {}, { "1": true })), [], "the one in progress is not a favorite")
+    assertEqual(ids(libraryFilter(items, { unwatched: true, favorites: true, audience: "kids" }, states, {}, favorites)), [2, 4])
+    assertEqual(ids(libraryFilter(items, { unwatched: true, favorites: true }, states, {}, { "1": true })), [], "the one watched is not unwatched")
 end sub
 
 sub testKidsChipAsksTheServerOnlyWhileKidsContentIsHidden()
@@ -409,13 +409,13 @@ sub testTheLibraryFiltersAndCollectionsPlaylistsAndStationsDoNot()
     movies = libraryBar("movie", true, "library")
     assertEqual(texts(movies.views), ["Movies", "Collections", "Playlists", "Stations"])
     assertEqual(ids(movies.views), ["library", "collections", "playlists", "stations"])
-    assertEqual([movies.view, texts(movies.filters), movies.pick], ["library", ["Unwatched", "In progress", "Favorites"], "genre"])
-    assertEqual(ids(movies.filters), ["unwatched", "progress", "favorites"])
+    assertEqual([movies.view, texts(movies.filters), movies.pick], ["library", ["Unwatched", "Favorites"], "genre"])
+    assertEqual(ids(movies.filters), ["unwatched", "favorites"])
     assertEqual([movies.audience, libraryBar("show", true, "library").audience], [true, true], "an adult chooses For")
     assertEqual([libraryBar("movie", true, "collections").audience, libraryBar("music", true, "albums").audience, libraryBar("youtube", true, "videos").audience], [false, false, false])
     assertEqual(ids(libraryAudiences()), ["adults", "everyone", "kids"])
     kid = libraryBar("movie", false, "library", true)
-    assertEqual([texts(kid.views), ids(kid.filters), kid.pick], [["Movies", "Collections", "Playlists", "Stations"], ["unwatched", "progress", "favorites"], "genre"], "shared playlists for a kid")
+    assertEqual([texts(kid.views), ids(kid.filters), kid.pick], [["Movies", "Collections", "Playlists", "Stations"], ["unwatched", "favorites"], "genre"], "shared playlists for a kid")
     assertEqual(kid.audience, false, "no For for a kid")
     shows = libraryBar("show", true, "stations")
     assertEqual([texts(shows.views), shows.view, shows.filters, shows.pick], [["Shows", "Playlists", "Stations"], "stations", [], ""], "the order is the content")
@@ -451,7 +451,7 @@ sub testMusicAndYouTubeListsHaveTheirOwnFilters()
     assertEqual([ids(videos.views), texts(videos.views)], [["videos", "channels", "playlists", "stations"], ["Videos", "Channels", "Playlists", "Stations"]])
     assertEqual(ids(libraryBar("youtube", false, "videos").views), ["videos", "channels", "stations"], "no playlists unless shared")
     assertEqual(ids(libraryBar("youtube", false, "videos", true).views), ["videos", "channels", "playlists", "stations"], "shared")
-    assertEqual([texts(videos.filters), videos.pick], [["Unwatched", "In progress", "Favorites"], "channel"])
+    assertEqual([texts(videos.filters), videos.pick], [["Unwatched", "Favorites"], "channel"])
     channels = libraryBar("youtube", false, "channels")
     assertEqual([ids(channels.filters), channels.pick], [["unwatched", "favorites"], ""])
 end sub

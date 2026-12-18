@@ -326,7 +326,6 @@ function libraryVideoQuery(query as object, on as object, filterId as dynamic) a
     ' AddReplace keeps a key's case; dot assignment would lowercase it.
     if filterId <> invalid then query.AddReplace("channelId", filterId)
     if on.DoesExist("unwatched") then query.AddReplace("unwatched", true)
-    if on.DoesExist("progress") then query.AddReplace("inProgress", true)
     return query
 end function
 
@@ -563,7 +562,6 @@ end function
 ' stations, whose order is their content, have none.
 function libraryBar(screen as string, adult as boolean, view as string, shared = false as boolean) as object
     unwatched = { id: "unwatched", text: "Unwatched" }
-    progress = { id: "progress", text: "In progress" }
     favorites = { id: "favorites", text: "Favorites" }
     filters = []
     pick = ""
@@ -581,7 +579,7 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
         if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
         if view = "videos"
-            filters = [unwatched, progress, favorites]
+            filters = [unwatched, favorites]
             pick = "channel"
         end if
         if view = "channels" then filters = [unwatched, favorites]
@@ -591,7 +589,7 @@ function libraryBar(screen as string, adult as boolean, view as string, shared =
         if adult or shared then views.Push({ id: "playlists", text: "Playlists" })
         views.Push({ id: "stations", text: "Stations" })
         if view = "library"
-            filters = [unwatched, progress, favorites]
+            filters = [unwatched, favorites]
             audience = adult
             pick = "genre"
         end if
@@ -632,8 +630,8 @@ function libraryFilterText(filters as object, on as object, pickName as dynamic)
     return parts.Join(" · ")
 end function
 
-' The titles every filter on keeps: on is a set of "unwatched",
-' "progress" and "favorites", and "audience", one of libraryAudiences' ids.
+' The titles every filter on keeps: on is a set of "unwatched" and
+' "favorites", and "audience", one of libraryAudiences' ids.
 ' Favorites keeps the ids in favorites, as libraryFavoriteIds gives them;
 ' audience keeps what the server shows that audience, a title's override or
 ' its rating.
@@ -643,7 +641,6 @@ function libraryFilter(items as object, on as object, states as object, progress
         standing = libraryStanding(item, states, progress)
         keep = true
         if on.DoesExist("unwatched") and standing.unwatched = 0 then keep = false
-        if on.DoesExist("progress") and not standing.inProgress then keep = false
         if on.DoesExist("audience") and item.shownAudience <> on.audience then keep = false
         if on.DoesExist("favorites") and not favorites.DoesExist(item.id.ToStr()) then keep = false
         if keep then out.Push(item)
